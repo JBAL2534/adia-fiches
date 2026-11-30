@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Manuel d'utilisation – Fiches ADIA</title>
+<meta name="theme-color" content="#173a63">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{ --bleu:#173a63; --accent:#c9a227; --fond:#f4f6f9; --trait:#d5dce6; }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#1b2430;background:#eceff3;line-height:1.5;font-size:15px}
+  .page{max-width:860px;margin:0 auto;background:#fff;padding:28px 32px 48px}
+  .noprint-bar{display:flex;gap:8px;justify-content:flex-end;margin-bottom:10px}
+  .noprint-bar a,.noprint-bar button{font:inherit;font-size:14px;padding:8px 14px;border-radius:8px;border:1px solid var(--trait);background:var(--fond);color:var(--bleu);text-decoration:none;cursor:pointer}
+  .noprint-bar button{background:var(--bleu);color:#fff;border-color:var(--bleu);font-weight:700}
+  header{border-bottom:3px solid var(--bleu);padding-bottom:12px;margin-bottom:18px}
+  header .sur{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#6b7a90;font-weight:700}
+  h1{margin:4px 0 4px;font-size:28px;color:var(--bleu)}
+  header p{margin:0;color:#4a5668}
+  nav.sommaire{background:var(--fond);border:1px solid var(--trait);border-radius:10px;padding:12px 18px;margin:0 0 22px}
+  nav.sommaire b{color:var(--bleu)}
+  nav.sommaire ol{margin:6px 0 0;padding-left:22px;columns:2;column-gap:28px}
+  nav.sommaire a{color:var(--bleu);text-decoration:none}
+  h2{font-size:20px;color:var(--bleu);margin:30px 0 8px;padding-top:6px;border-top:1px solid var(--trait)}
+  h2 .n{display:inline-block;min-width:30px;color:var(--accent)}
+  h3{font-size:16px;color:var(--bleu);margin:18px 0 6px}
+  p{margin:6px 0}
+  ol,ul{margin:6px 0;padding-left:24px}
+  li{margin:3px 0}
+  .btn{display:inline-block;padding:1px 7px;border:1px solid #b9c4d4;border-radius:5px;background:#f7f9fc;font-size:13.5px;font-weight:600;color:var(--bleu);white-space:nowrap}
+  .encadre{border-left:4px solid var(--bleu);background:#eef4fb;padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0}
+  .attention{border-left:4px solid #b0243a;background:#fdeef0;padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0}
+  .attention b:first-child,.encadre b:first-child{display:block;margin-bottom:2px}
+  table{width:100%;border-collapse:collapse;margin:8px 0;font-size:14px}
+  th{background:var(--bleu);color:#fff;text-align:left;padding:7px 9px;font-size:13px}
+  td{border:1px solid var(--trait);padding:7px 9px;vertical-align:top}
+  code,.adr{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;background:var(--fond);padding:1px 5px;border-radius:4px;word-break:break-all}
+  .pied{margin-top:36px;padding-top:10px;border-top:1px solid var(--trait);font-size:12.5px;color:#6b7a90}
+  @media (max-width:640px){ .page{padding:18px 16px 40px} nav.sommaire ol{columns:1} }
+  @media print{
+    body{background:#fff;font-size:11pt}
+    .page{max-width:none;padding:0}
+    .noprint-bar{display:none}
+    h2{break-before:auto;break-after:avoid}
+    h3{break-after:avoid}
+    .encadre,.attention,table,tr{break-inside:avoid}
+    th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .encadre,.attention{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    a{color:inherit;text-decoration:none}
+    @page{size:A4;margin:15mm 16mm}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="noprint-bar">
+    <a href="index.html">← Accueil des fiches</a>
+    <button type="button" onclick="window.print()">🖨️ Imprimer ou enregistrer en PDF</button>
+  </div>
+
+  <header>
+    <div class="sur">ADIA · Fiches du cabinet</div>
+    <h1>Manuel d'utilisation</h1>
+    <p>Plan de traitement, devis, fiche d'intervention et documents qui en découlent, pour l'omnipratique et la chirurgie implantaire. Version du 30 novembre 2026.</p>
+  </header>
+
+  <nav class="sommaire">
+    <b>Sommaire</b>
+    <ol>
+      <li><a href="#principe">Le principe</a></li>
+      <li><a href="#ouvrir">Ouvrir et installer les fiches</a></li>
+      <li><a href="#reglages">Premiers réglages (une seule fois)</a></li>
+      <li><a href="#patient">Un patient, du plan aux documents</a></li>
+      <li><a href="#documents">Chaque document en détail</a></li>
+      <li><a href="#sortir">Imprimer, Word, dossier du patient</a></li>
+      <li><a href="#donnees">Où sont les données</a></li>
+      <li><a href="#connecteur">Le Connecteur ADIA</a></li>
+      <li><a href="#limites">Ce que les fiches ne font pas</a></li>
+      <li><a href="#probleme">En cas de problème</a></li>
+    </ol>
+  </nav>
+
+  <h2 id="principe"><span class="n">1</span>Le principe</h2>
+  <p>Les fiches sont des pages qui s'ouvrent dans le navigateur. <b>On saisit une fois, dans le plan de traitement</b> : le patient, ses alertes médicales et les actes dent par dent. Tous les autres documents se remplissent ensuite à partir du plan, sans rien recopier.</p>
+  <p>Il existe deux ensembles, présentés sur la page d'accueil :</p>
+  <ul>
+    <li><b>Omnipratique</b> : soins, endodontie, prothèse, parodontie, chirurgie, implants. Neuf documents.</li>
+    <li><b>Chirurgie implantaire</b> : la version d'origine, centrée sur la pose d'implants. Six documents.</li>
+  </ul>
+  <p>Les deux ensembles sont séparés : un patient saisi dans l'un n'apparaît pas dans l'autre. Choisissez celui qui correspond à votre exercice.</p>
+  <p>Une <b>barre bleue en haut de chaque page</b> permet de passer d'un document à l'autre du même patient, sans revenir en arrière.</p>
+
+  <h2 id="ouvrir"><span class="n">2</span>Ouvrir et installer les fiches</h2>
+  <h3>L'adresse</h3>
+  <p class="adr">https://jbal2534.github.io/adia-fiches/</p>
+  <p>Utilisez <b>Google Chrome</b> ou <b>Microsoft Edge</b>. Certaines fonctions (enregistrement direct dans le dossier du patient) n'existent pas dans Safari ni Firefox.</p>
+  <h3>L'installer comme une application</h3>
+  <p>Ouvrez de préférence la page du <b>plan de traitement</b> (la page d'accueil ne propose pas l'installation), puis :</p>
+  <ul>
+    <li><b>Chrome</b> : icône d'écran avec une flèche, à droite de la barre d'adresse, puis <span class="btn">Installer</span>. À défaut : menu <span class="btn">⋮</span> › <span class="btn">Caster, enregistrer et partager</span> › <span class="btn">Installer la page en tant qu'application</span>.</li>
+    <li><b>Edge</b> : menu <span class="btn">…</span> › <span class="btn">Applications</span> › <span class="btn">Installer ce site en tant qu'application</span>.</li>
+  </ul>
+  <p>L'application s'ouvre alors dans sa propre fenêtre, sans barre d'adresse. Elle a sa propre icône sur le bureau ou dans le Dock.</p>
+  <h3>Sans internet</h3>
+  <p>Après une première ouverture, les pages restent en mémoire : les fiches fonctionnent aussi sans connexion.</p>
+  <h3>Les mises à jour</h3>
+  <p>Elles arrivent seules. Pour être sûr d'avoir la dernière version, rechargez la page : <span class="btn">Ctrl</span> + <span class="btn">R</span> sur Windows, <span class="btn">⌘</span> + <span class="btn">R</span> sur Mac. Si rien ne change, fermez l'application, rouvrez-la et rechargez une seconde fois. Le numéro de version figure dans le titre de l'onglet ou en bas de page.</p>
+
+  <h2 id="reglages"><span class="n">3</span>Premiers réglages (une seule fois)</h2>
+  <div class="attention"><b>À faire avant tout autre chose : l'en-tête du cabinet.</b>Tant que l'en-tête n'est pas enregistré, les documents portent le nom et les coordonnées du cabinet d'origine des fiches (Dr Bitton). Dès qu'il est enregistré, ce sont les vôtres partout : plan, devis, fiche d'intervention, passeport implantaire, fiche de liaison, traçabilité.</div>
+  <h3>L'en-tête</h3>
+  <ol>
+    <li>Ouvrez la <b>fiche d'intervention</b>.</li>
+    <li>Dans le bandeau bleu du haut, cliquez sur <span class="btn">⚙ Modifier l'en-tête</span>. (Dans le plan de traitement, c'est le bouton <span class="btn">⚙ En-tête</span>, en bas à droite.)</li>
+    <li>Remplissez : nom du dentiste (par exemple « Dr Prénom NOM », nom en majuscules), nom du cabinet, spécialité, adresse, téléphone, e-mail. Ajoutez votre logo si vous en avez un.</li>
+    <li>Enregistrez. Le réglage vaut pour toutes les fiches de ce poste.</li>
+  </ol>
+  <h3>Le dossier des patients</h3>
+  <p>Pour que chaque plan et chaque fiche soient rangés dans le dossier du patient, sur votre serveur :</p>
+  <ol>
+    <li>En bas à gauche du plan de traitement (ou de la fiche d'intervention), un cadre indique <i>« Pour que chaque patient garde son plan : choisir le dossier « docpatient » du serveur »</i>.</li>
+    <li>Cliquez sur ce lien et désignez le dossier où votre logiciel range les documents des patients (souvent appelé <code>docpatient</code>).</li>
+    <li>Acceptez la demande d'autorisation du navigateur.</li>
+  </ol>
+  <p>Ensuite, le plan et la fiche s'enregistrent seuls dans un sous-dossier portant le <b>numéro de dossier</b> du patient. Il faut donc toujours remplir ce numéro. Le choix est à faire une fois par poste ; le navigateur redemandera parfois l'autorisation.</p>
+  <h3>Vos listes</h3>
+  <p>Tout est modifiable et retenu sur le poste. Rien n'est obligatoire au départ : réglez au fil de l'eau.</p>
+  <table>
+    <tr><th style="width:32%">Liste</th><th>Où la modifier</th></tr>
+    <tr><td>Actes du plan (boutons)</td><td>Plan : sous les dents, case <span class="btn">+ nouvel acte</span> ; la croix ✕ retire un bouton.</td></tr>
+    <tr><td>Alertes médicales</td><td>Plan et fiche d'intervention : case <span class="btn">+ nouvelle alerte</span>.</td></tr>
+    <tr><td>Correspondants</td><td>Plan : liste déroulante <span class="btn">Correspondant(e)</span> et case d'ajout.</td></tr>
+    <tr><td>Actes par discipline</td><td>Fiche d'intervention omnipratique : <span class="btn">✏️ Modifier les actes</span>, puis <span class="btn">✓ Terminer</span>.</td></tr>
+    <tr><td>Systèmes d'implants et favoris</td><td>Fiche d'intervention : <span class="btn">✎ Modifier la liste</span> ; étoile ☆ au bout d'une ligne d'implant pour le mettre en favori.</td></tr>
+    <tr><td>Matériel, produits, anesthésie</td><td>Fiche d'intervention : <span class="btn">✎ Modifier les listes</span>.</td></tr>
+    <tr><td>Honoraires du devis</td><td>Devis : volet <span class="btn">⚙ Grille du cabinet</span>.</td></tr>
+    <tr><td>Codes qui partent au laboratoire</td><td>Fiche de laboratoire : volet <span class="btn">⚙ Quels codes du plan partent au laboratoire ?</span></td></tr>
+    <tr><td>Textes des consignes</td><td>Consignes : cliquez dans un texte pour le corriger ; il devient votre modèle.</td></tr>
+  </table>
+
+  <h2 id="patient"><span class="n">4</span>Un patient, du plan aux documents</h2>
+  <div class="encadre"><b>L'ordre à suivre</b>Plan de traitement → devis → devis à prévoir pour le correspondant → fiche d'intervention → laboratoire, consignes, traçabilité → liaison implantaire et passeport, si des implants sont posés.</div>
+  <ol>
+    <li><b>Nouveau patient.</b> Dans le plan, bouton <span class="btn">＋ Nouveau patient</span> en haut à droite. Le plan et la fiche d'intervention repartent de zéro ; vos réglages et vos listes sont gardés.</li>
+    <li><b>Le patient.</b> Nom et prénom, <b>numéro de dossier</b>, date, correspondant.</li>
+    <li><b>Les alertes.</b> Cliquez sur les alertes concernées (elles passent en couleur), notez allergies et antécédents.</li>
+    <li><b>L'odontogramme.</b> Cliquez sur le numéro d'une dent, puis sur les boutons d'actes : ils s'inscrivent sur la ligne de la dent. Vous pouvez aussi écrire directement dans la case.</li>
+    <li><b>Les séances.</b> Cliquez dans la case « Actes » d'une séance, puis sur les boutons de la rangée <i>« Dents du plan — copier toute la ligne »</i> : la dent et tous ses actes s'y recopient. Ajoutez la durée.</li>
+    <li><b>Les autres documents</b> s'ouvrent ensuite par la barre du haut ou par les boutons en bas à droite du plan (<span class="btn">Devis →</span>, <span class="btn">Fiche de laboratoire →</span>, <span class="btn">Fiche d'intervention →</span>).</li>
+  </ol>
+  <p>Les alertes, les allergies et les antécédents du plan sont repris dans la fiche d'intervention, puis dans les consignes au patient.</p>
+
+  <h2 id="documents"><span class="n">5</span>Chaque document en détail</h2>
+  <h3>Devis (omnipratique)</h3>
+  <p>Le modèle conventionnel en entente directe, sur deux pages en paysage, avec une ligne par dent et par acte du plan.</p>
+  <ul>
+    <li><b>Aucun montant n'est fourni.</b> Remplissez une fois la grille du cabinet : cotation, description précise et détaillée de l'acte, matériau, panier, honoraires, part « dont DM » (dispositif médical, c'est-à-dire la prothèse elle-même), base de remboursement. Décochez les actes qui n'ont pas à figurer au devis.</li>
+    <li>Le taux de remboursement est réglé à 60 % par défaut : <b>vérifiez-le</b>.</li>
+    <li>Les montants remboursés, non remboursés et les totaux se calculent seuls.</li>
+    <li><span class="btn">+ Ajouter un acte au devis</span>, sous le tableau, ajoute une ligne ; les listes sous les deux tableaux du bas servent aux <b>alternatives thérapeutiques</b>.</li>
+    <li>Imprimez en paysage.</li>
+  </ul>
+  <h3>Devis prothétique à prévoir</h3>
+  <p>À joindre au courrier du correspondant : ce qu'il doit chiffrer (piliers, couronnes et bridges sur implants, Locator, prothèses amovibles, gouttière). Les dents se remplissent depuis le plan ; tout reste modifiable. <span class="btn">＋ Ajouter un élément</span> ajoute une ligne ; les éléments déjà utilisés sont reproposés d'un clic. Sans montant.</p>
+  <h3>Fiche d'intervention</h3>
+  <p>Le patient du plan est repris à l'ouverture. Elle comporte :</p>
+  <ul>
+    <li><b>Actes prévus</b> (omnipratique) : touchez une discipline, puis l'acte ; la ligne s'ajoute, il reste à noter la dent.</li>
+    <li><b>Implants</b> : bouton du système (<span class="btn">＋ NobelActive</span>…) ou favori <span class="btn">★</span> ; dent, diamètre × longueur, référence, lot.</li>
+    <li><b>Anesthésie, matériel, produits</b> : seuls les groupes utiles aux actes prévus s'affichent ; cochez.</li>
+    <li><b>Zone d'intervention</b> (omnipratique) : <span class="btn">✍ Rédiger depuis les actes</span> ou <span class="btn">⬇ Reprendre du plan</span> préparent le texte.</li>
+  </ul>
+  <h3>Fiche de laboratoire</h3>
+  <p>Remplie depuis une séance du plan (choisissez la séance) ou depuis la fiche d'intervention. Seuls les actes de prothèse partent au laboratoire ; une couronne sur implant est notée « à faire plus tard ». Option d'<b>anonymisation</b> : nom complet, initiales ou simple référence.</p>
+  <h3>Consignes au patient</h3>
+  <p>Rubriques choisies selon les actes de la fiche d'intervention. Un encadré « Votre traitement anticoagulant » s'ajoute si une alerte ou les antécédents mentionnent un anticoagulant ou un antiagrégant. <b>Relisez ces textes</b> : ce sont des propositions à adapter à votre pratique.</p>
+  <h3>Traçabilité</h3>
+  <p>Cassettes stérilisées par discipline et cadres pour les lots des produits utilisés. Une douchette de codes-barres peut remplir les lots.</p>
+  <h3>Fiche de liaison implantaire et passeport</h3>
+  <p>Apparaissent dans la barre dès qu'un implant est saisi. La liaison sert au correspondant ou à la préparation par l'assistante (transferts, analogues, délais) ; ses références de pièces sont celles de <b>Nobel Biocare</b>. Le passeport suit le modèle de l'Ordre.</p>
+
+  <h2 id="sortir"><span class="n">6</span>Imprimer, Word, dossier du patient</h2>
+  <table>
+    <tr><th style="width:36%">Bouton</th><th>Effet</th></tr>
+    <tr><td><span class="btn">🖨️ Imprimer</span></td><td>Impression, ou PDF en choisissant « Enregistrer au format PDF » comme imprimante. Les boutons et les aides n'apparaissent pas sur le papier.</td></tr>
+    <tr><td><span class="btn">📝 Word</span></td><td>Télécharge le document au format Word.</td></tr>
+    <tr><td><span class="btn">💾 Word dans le dossier</span></td><td>Enregistre le Word directement dans un dossier choisi (Chrome et Edge). <b>C'est la voie à utiliser pour ranger les documents dans le dossier du patient.</b></td></tr>
+    <tr><td><span class="btn">📁 Classer dans le dossier (ADIA)</span> et <span class="btn">Importer le patient (ADIA)</span></td><td>Ne fonctionnent qu'avec l'ancienne « Passerelle ADIA ». Voir la partie 8.</td></tr>
+  </table>
+  <p>Tout texte d'un document se corrige en cliquant dessus avant d'imprimer. Les corrections sont retenues pour le patient.</p>
+
+  <h2 id="donnees"><span class="n">7</span>Où sont les données</h2>
+  <ul>
+    <li><b>Tout reste sur votre poste</b>, dans le navigateur. Rien n'est envoyé sur internet : l'adresse sert seulement à charger les pages.</li>
+    <li><b>Un poste ne voit pas ce qui est saisi sur un autre.</b> D'où l'intérêt du dossier « docpatient » (partie 3), qui garde le plan et la fiche de chaque patient sur votre serveur.</li>
+    <li><b>Effacer les données de navigation</b> de Chrome ou d'Edge efface aussi le plan en cours et vos réglages. Ce qui a été rangé dans le dossier du patient est conservé.</li>
+    <li>Le navigateur est un outil de préparation de documents : il ne remplace ni votre logiciel métier ni son dossier patient.</li>
+  </ul>
+
+  <h2 id="connecteur"><span class="n">8</span>Le Connecteur ADIA</h2>
+  <p>Le Connecteur est un petit programme pour <b>Windows</b>, fourni avec ce manuel (fichier <code>ADIA_Connecteur.zip</code>, version 0.5.5). Il sert à <b>ADIA Clinic</b> : il lit le patient ouvert dans le logiciel <b>Julie</b> et range les documents d'ADIA Clinic dans le dossier du patient.</p>
+  <div class="attention"><b>Le Connecteur ne sert pas aux fiches.</b>Les fiches fonctionnent entièrement sans lui. Leurs boutons <span class="btn">📁 Classer dans le dossier (ADIA)</span> et <span class="btn">Importer le patient (ADIA)</span> s'adressent à l'ancienne Passerelle ADIA et répondent « Passerelle non trouvée » avec le Connecteur. Pour ranger un document, utilisez <span class="btn">💾 Word dans le dossier</span> et le dossier « docpatient » (partie 3). Installez le Connecteur seulement si vous utilisez ADIA Clinic avec Julie.</div>
+  <h3>Installation (2 minutes, sans droits d'administrateur)</h3>
+  <ol>
+    <li>Clic droit sur <code>ADIA_Connecteur.zip</code> › <span class="btn">Extraire tout…</span> › <span class="btn">Extraire</span>.</li>
+    <li>Dans le dossier obtenu, double-cliquez sur <code>INSTALLER_CONNECTEUR_ADIA</code>.</li>
+    <li>Si Windows affiche « Windows a protégé votre ordinateur » : <span class="btn">Informations complémentaires</span> › <span class="btn">Exécuter quand même</span>. Le programme n'a pas encore de certificat de signature, d'où cet avertissement.</li>
+    <li>Le Connecteur se lance. Il se relancera seul à chaque démarrage de l'ordinateur, réduit dans la barre des tâches.</li>
+    <li>Dans sa fenêtre, si le dossier des patients n'est pas réglé : <span class="btn">Choisir le dossier des patients…</span> et désignez le dossier « docpatient » de votre logiciel.</li>
+  </ol>
+  <p>À refaire sur chaque poste et dans chaque session Windows qui utilise ADIA Clinic. Ensuite il se met à jour seul.</p>
+  <h3>Utilisation avec ADIA Clinic</h3>
+  <ol>
+    <li>Dans Julie, ouvrez la fiche du patient.</li>
+    <li><span class="btn">Ctrl</span> + <span class="btn">Alt</span> + <span class="btn">J</span>, ou bouton <span class="btn">Lire le patient ouvert dans Julie</span> dans la fenêtre du Connecteur.</li>
+    <li>Passez dans ADIA Clinic : il affiche le patient reçu et demande confirmation. Vérifiez, puis <span class="btn">Appliquer au dossier</span>.</li>
+  </ol>
+  <p>La notice complète, avec la vérification après installation et la désinstallation, est dans le fichier <code>LISEZ-MOI - notice du connecteur.txt</code> du paquet.</p>
+
+  <h2 id="limites"><span class="n">9</span>Ce que les fiches ne font pas</h2>
+  <ul>
+    <li>Elles ne fournissent <b>aucun tarif ni aucune cotation</b> : vous saisissez et tenez à jour vos montants.</li>
+    <li>Pas de télétransmission, pas de lien avec l'Assurance Maladie ni les complémentaires.</li>
+    <li>Les listes d'actes, de matériel et les textes des consignes sont un point de départ : <b>à relire et adapter</b>.</li>
+    <li>Les références de pièces de la fiche de liaison sont celles de Nobel Biocare uniquement.</li>
+    <li>La dictée vocale ne remplit pas les lignes d'actes.</li>
+  </ul>
+
+  <h2 id="probleme"><span class="n">10</span>En cas de problème</h2>
+  <table>
+    <tr><th style="width:40%">Ce que vous voyez</th><th>Que faire</th></tr>
+    <tr><td>Une nouveauté annoncée n'apparaît pas</td><td>Rechargez (Ctrl + R), fermez l'application, rouvrez-la, rechargez encore.</td></tr>
+    <tr><td>Les documents portent les coordonnées du Dr Bitton</td><td>L'en-tête n'est pas enregistré : partie 3.</td></tr>
+    <tr><td>Le patient n'apparaît pas dans un document</td><td>Vérifiez qu'il est saisi dans le plan, avec son numéro de dossier, puis cliquez sur <span class="btn">↻ Recharger</span> dans le document.</td></tr>
+    <tr><td>Un bouton ne fait rien dans la fiche d'intervention</td><td>Vous êtes peut-être dans un écran de réglage des listes : cliquez sur <span class="btn">✓ Terminer</span> (bouton vert).</td></tr>
+    <tr><td>« Passerelle non trouvée »</td><td>Normal sans l'ancienne Passerelle : utilisez <span class="btn">💾 Word dans le dossier</span>.</td></tr>
+    <tr><td>Plan non enregistré dans le dossier du patient</td><td>Choisissez de nouveau le dossier « docpatient » et acceptez l'autorisation.</td></tr>
+  </table>
+
+  <div class="pied">Fiches ADIA — manuel d'utilisation, version du 30 novembre 2026. Les exemples de ce manuel ne contiennent aucune donnée de patient.</div>
+</div>
+</body>
+</html>

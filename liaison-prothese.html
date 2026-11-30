@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Fiche liaison prothèse – v1.1</title>
+<title>Fiche liaison prothèse – v1.2</title>
 <meta name="theme-color" content="#173a63">
 <link rel="icon" href="icon-192.png">
 <script src="references.js"></script>
@@ -223,13 +223,19 @@
   optH.value="3.0";
 
 
+  /* En-tête enregistré par le praticien : il remplace les coordonnées d'origine (references.js). */
+  function cabinetEnregistre(){
+    var e=null; try{ e=JSON.parse(localStorage.getItem(ENTETE_KEY)); }catch(x){}
+    if(!e || !(e.cabinet||e.dentiste||e.adresse||e.telephone||e.email)) return null;
+    return { praticien:e.dentiste||"", qualite:"Chirurgien-dentiste", titre2:e.specialite||"", id:e.cabinet||"", adresse:e.adresse||"", tel:e.telephone||"", mail:e.email||"" };
+  }
   function entete(){
-    var c=R.cabinet||{}, e=null;
+    var c=cabinetEnregistre()||R.cabinet||{}, e=null;
     try{ e=JSON.parse(localStorage.getItem(ENTETE_KEY)); }catch(x){}
     return '<div class="lh"><div class="l">'+esc(c.praticien||(e&&e.dentiste)||"")+'</div>'+
       '<div class="r">'+esc(c.qualite||"")+'<br>'+esc(c.titre2||"")+'<br><b>'+esc(c.id||"")+'</b></div></div>';
   }
-  function pied(){ var c=R.cabinet||{}; return '<div class="foot">'+esc(c.adresse||"")+'<br>Tel : '+esc(c.tel||"")+' – '+esc(c.mail||"")+'</div>'; }
+  function pied(){ var c=cabinetEnregistre()||R.cabinet||{}; return '<div class="foot">'+esc(c.adresse||"")+'<br>Tel : '+esc(c.tel||"")+' – '+esc(c.mail||"")+'</div>'; }
   function ed(v,ph){ return '<span class="ed" contenteditable="true" data-ph="'+esc(ph||"")+'">'+esc(v)+'</span>'; }
   function pic(key,h){ var src=(R.images||{})[key]; return src?'<img src="'+src+'" alt=""'+(h?' style="max-height:'+h+'px"':'')+'>':''; }
   function platBadge(key){ var p=R.plateformes[key]||{}; return '<span class="plat" style="background:'+(p.couleur||"#eee")+';color:'+(p.texte||"#333")+'">'+esc(p.libelle||key)+'</span>'; }

@@ -123,6 +123,12 @@ window.ADIA_FICHES = (function(){
     try{ var v=JSON.parse(localStorage.getItem("adia-entete-v1")); if(v && (v.cabinet||v.dentiste||v.specialite||v.adresse||v.telephone||v.email||v.logo)){ for(var k in d){ if(v[k]!=null) d[k]=v[k]; } } }catch(e){}
     return d;
   }
+  /* En-tête enregistré par le praticien (« Modifier l'en-tête »), ou null s'il ne l'a jamais réglé.
+     Quand il existe, il remplace les coordonnées écrites d'origine dans les documents (passeport, liaison, traçabilité). */
+  function enteteSauvee(){
+    try{ var v=JSON.parse(localStorage.getItem("adia-entete-v1")); if(v && (v.cabinet||v.dentiste||v.adresse||v.telephone||v.email)) return v; }catch(e){}
+    return null;
+  }
   function enteteHtml(){
     var e=entete(), l=[];
     if(e.cabinet) l.push(esc(e.cabinet)+(e.specialite?" · "+esc(e.specialite):""));
@@ -174,5 +180,5 @@ window.ADIA_FICHES = (function(){
 
   return { OMNI:OMNI, HANDOFF:HANDOFF, MOIS:MOIS, JOURS:JOURS, load:load, esc:esc, slug:slug, parseDateFr:parseDateFr,
     fmtLong:fmtLong, fmtCourt:fmtCourt, fmtJourCourt:fmtJourCourt, arcade:arcade, dentsOf:dentsOf, parseSpec:parseSpec,
-    cle:cle, titreFichier:titreFichier, entete:entete, enteteHtml:enteteHtml, barre:barre, lireGs1:lireGs1 };
+    cle:cle, titreFichier:titreFichier, entete:entete, enteteSauvee:enteteSauvee, enteteHtml:enteteHtml, barre:barre, lireGs1:lireGs1 };
 })();

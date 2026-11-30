@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Passeport chirurgie implantaire – v1.0</title>
+<title>Passeport chirurgie implantaire – v1.1</title>
 <meta name="theme-color" content="#173a63">
 <link rel="icon" href="icon-192.png">
 <script src="fiches-commun.js"></script>
@@ -123,15 +123,26 @@
     var duree = (arcs.maxillaire&&arcs.mandibule) ? "6 mois (maxillaire) · 3 mois (mandibule)" : (arcs.maxillaire?"6 mois":(arcs.mandibule?"3 mois":""));
     var mua=imps.filter(function(i){ return i.mua && i.mua!=="non"; });
 
+    /* ----- praticien : l'en-tête enregistré du cabinet ; à défaut, les coordonnées d'origine ----- */
+    var PR={nom:"BITTON", prenom:"Jacques", adr:"4 Rue Armand Bloch", ville:"25200 MONTBELIARD", tel:"0381986170", mail:"secretariatdrbitton@orange.fr"};
+    var ES=F.enteteSauvee();
+    if(ES){
+      var mots=String(ES.dentiste||"").replace(/^\s*(docteur|dr\.?)\s+/i,"").trim().split(/\s+/).filter(Boolean);
+      var majs=mots.filter(function(m){ return m.length>1 && m===m.toUpperCase(); });
+      var nomP=majs.length?majs.join(" "):(mots.length?mots[mots.length-1].toUpperCase():"");
+      var preP=mots.filter(function(m){ return majs.length ? majs.indexOf(m)<0 : m!==mots[mots.length-1]; }).join(" ");
+      var orig=PR, chezBitton=/bitton/i.test(ES.dentiste||"");   // votre propre en-tête incomplet : les coordonnées d'origine complètent
+      PR={nom:nomP, prenom:preP, adr:ES.adresse||(chezBitton?orig.adr:""), ville:ES.adresse?"":(chezBitton?orig.ville:""), tel:ES.telephone||(chezBitton?orig.tel:""), mail:ES.email||(chezBitton?orig.mail:"")};
+    }
     /* ----- colonne gauche ----- */
     var g='';
     g+='<div class="titre"><div class="t">Passeport<br>Chirurgie<br>implantaire</div><div class="m">Modèle proposé<br>par le conseil national de l\u2019Ordre des chirurgiens-dentistes</div></div>';
     g+='<div class="bloc"><div class="bande">Chirurgien-dentiste</div><div class="corps">'
-      +'<div class="l g"><div class="k petit">Nom</div><div class="gros">'+ed("p_nom","BITTON")+'</div></div>'
-      +'<div class="l g"><div class="k petit">Prénom</div><div>'+ed("p_prenom","Jacques")+'</div></div>'
-      +'<div class="l g"><div class="k petit">Adresse</div><div>'+ed("p_adr","4 Rue Armand Bloch")+'<br>'+ed("p_ville","25200 MONTBELIARD")+'</div></div>'
-      +'<div class="l g" style="margin-top:8px"><div class="k petit">Téléphone</div><div>'+ed("p_tel","0381986170")+'</div></div>'
-      +'<div class="l g"><div class="k petit">Mail</div><div>'+ed("p_mail","secretariatdrbitton@orange.fr")+'</div></div>'
+      +'<div class="l g"><div class="k petit">Nom</div><div class="gros">'+ed("p_nom",PR.nom)+'</div></div>'
+      +'<div class="l g"><div class="k petit">Prénom</div><div>'+ed("p_prenom",PR.prenom)+'</div></div>'
+      +'<div class="l g"><div class="k petit">Adresse</div><div>'+ed("p_adr",PR.adr)+'<br>'+ed("p_ville",PR.ville)+'</div></div>'
+      +'<div class="l g" style="margin-top:8px"><div class="k petit">Téléphone</div><div>'+ed("p_tel",PR.tel)+'</div></div>'
+      +'<div class="l g"><div class="k petit">Mail</div><div>'+ed("p_mail",PR.mail)+'</div></div>'
       +'</div></div>';
     g+='<div class="bloc"><div class="bande">Patient</div><div class="corps">'
       +'<div class="l g"><div class="k petit">Nom</div><div class="gros">'+ed("pt_nom",(data.nom||"").toUpperCase())+'</div></div>'

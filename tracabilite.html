@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Traçabilité intervention – v1.0</title>
+<title>Traçabilité intervention – v1.1</title>
 <meta name="theme-color" content="#173a63">
 <link rel="icon" href="icon-192.png">
 <script src="fiches-commun.js"></script>
@@ -144,7 +144,7 @@
     h+='<div class="feuille">'+tete(d,1);
     h+='<h3>Kit Bloc opératoire</h3>'+zone("kit","","haute");
     h+='<h3>Gants</h3><div class="ligne c2">'
-      +zone("gant1","Praticien : modèle, taille, réf, lot, péremption","", "Dr Bitton\n")
+      +zone("gant1","Praticien : modèle, taille, réf, lot, péremption","", ((F.enteteSauvee()||{}).dentiste||"Dr Bitton")+"\n")
       +zone("gant2","Assistante : modèle, taille, réf, lot, péremption","", "")
       +'</div>';
     h+='<h3>Trousse chirurgicale</h3><div class="ligne c12">'+zone("tr_chir","Étiquette de stérilisation")+zone("tr_chir_ind","Indicateur de stérilisation")+'</div>';
