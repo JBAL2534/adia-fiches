@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Devis prothétique à prévoir – v1.0</title>
+<title>Devis prothétique à prévoir – v1.1</title>
 <meta name="theme-color" content="#173a63">
 <link rel="icon" href="icon-192.png">
 <script src="fiches-commun.js"></script>
@@ -44,6 +44,15 @@
   .arc{display:flex;justify-content:space-between;align-items:center;gap:6px;cursor:pointer}
   input[type=checkbox]{margin:0;width:15px;height:15px;cursor:pointer}
   .vide-plan{color:#9aa3b0;font-style:italic;font-size:12px}
+  .ajout{width:72%;margin:8px auto 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .ajout input{flex:1 1 220px;padding:9px 10px;font-size:15px;border:1px solid #b9c4d4;border-radius:8px}
+  .ajout button{padding:9px 14px;font-size:15px;font-weight:700;color:#fff;background:var(--bleu);border:none;border-radius:8px;cursor:pointer}
+  .ajout .modeles{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px}
+  .ajout .modeles button{font-size:13px;font-weight:600;padding:5px 10px;background:#eef4fb;color:var(--bleu);border:1px solid #c9d8ea}
+  td.lib{outline:none}
+  td.lib:focus{background:#fff8d6}
+  .suppr{border:none;background:none;color:#b0243a;font-size:16px;cursor:pointer;padding:0}
+  @media (max-width:600px){ .ajout{width:100%} }
   .obs{margin-top:22px}
   .zone{border:1px solid #e0e4ea;min-height:110px;padding:6px 8px;white-space:pre-wrap;outline:none;overflow-wrap:anywhere;margin-top:4px}
   .chir{margin-top:26px}
@@ -77,7 +86,7 @@
       <button id="reload" title="Reprendre le plan de traitement">↻ Recharger le plan</button>
     </div>
     <div id="live" class="live"></div>
-    <div class="hint">À joindre au courrier du correspondant : les actes de prothèse qu'il doit chiffrer, remplis depuis le plan de traitement (implants, Locator, prothèses amovibles, gouttière). Tout reste modifiable : cliquez dans une case pour corriger les dents, cochez ou décochez les arcades. Vos corrections sont retenues pour ce patient.</div>
+    <div class="hint">À joindre au courrier du correspondant : les actes de prothèse qu'il doit chiffrer, remplis depuis le plan de traitement (implants, Locator, prothèses amovibles, gouttière). Tout reste modifiable : cliquez dans une case pour corriger les dents, cochez ou décochez les arcades. Vos corrections sont retenues pour ce patient. Pour un acte qui n’est pas dans le tableau, utilisez « ＋ Ajouter un élément » sous le tableau.</div>
   </div>
 
   <div id="doc" class="doc"></div>
@@ -90,6 +99,7 @@
   var F=window.ADIA_FICHES, esc=F.esc, OMNI=F.OMNI;
   var PLAN=OMNI?"omni_plan_current":"bitton_fiche_current";
   var STORE=OMNI?"omni-aprevoir-v1":"aprevoir-v1";
+  var LIBS=OMNI?"omni-aprevoir-libelles-v1":"aprevoir-libelles-v1";   // actes déjà ajoutés : proposés pour les patients suivants
   var doc=document.getElementById("doc");
   function texte(el){ return el.innerText!=null ? el.innerText : el.textContent; }
   function lire(k){ try{ return JSON.parse(localStorage.getItem(k)||"{}")||{}; }catch(e){ return {}; } }
@@ -154,8 +164,20 @@
       +'<tr><td>Pilier(s) Locator</td>'+cellDents("locator", r.locator)+'</tr>'
       +'<tr><td>Connexion des piliers Locator à la prothèse</td>'+cellDents("connexion", r.locator)+'</tr>'
       +'<tr><td rowspan="2">Gouttière de décompression</td><td><label class="arc">Maxillaire '+cb("gout_max", r.gout.max)+'</label></td></tr>'
-      +'<tr><td><label class="arc">Mandibulaire '+cb("gout_man", r.gout.man)+'</label></td></tr>'
-      +'</table>';
+      +'<tr><td><label class="arc">Mandibulaire '+cb("gout_man", r.gout.man)+'</label></td></tr>';
+    /* éléments ajoutés pour ce patient */
+    var plus=Array.isArray(saisies().plus)?saisies().plus:[];
+    plus.forEach(function(x){
+      h+='<tr><td class="lib" contenteditable="true" data-id="plus_'+esc(x.id)+'_lib">'+esc(val("plus_"+x.id+"_lib", x.lib))+'</td>'
+        +cellDents("plus_"+x.id+"_d", [])+'<td class="noprint" style="border:none;width:26px;padding:0 0 0 4px"><button type="button" class="suppr" data-suppr="'+esc(x.id)+'" title="Retirer cette ligne">✕</button></td></tr>';
+    });
+    h+='</table>';
+    var libs=[]; try{ libs=JSON.parse(localStorage.getItem(LIBS)||"[]")||[]; }catch(e){}
+    var deja={}; plus.forEach(function(x){ deja[String(val("plus_"+x.id+"_lib", x.lib)).toLowerCase()]=1; });
+    h+='<div class="ajout noprint"><input type="text" id="ajoutLib" placeholder="＋ Ajouter un élément (ex. Couronne céramo-céramique, Inlay-core…)"><button type="button" id="ajoutBtn">Ajouter</button>'
+      +(libs.filter(function(l){ return !deja[l.toLowerCase()]; }).length ? '<div class="modeles"><span style="font-size:12.5px;color:#667;align-self:center">Déjà utilisés :</span>'
+        +libs.filter(function(l){ return !deja[l.toLowerCase()]; }).map(function(l){ return '<button type="button" data-lib="'+esc(l)+'">'+esc(l)+'</button>'; }).join("")+'</div>' : '')
+      +'</div>';
     var rien=!(r.pilier.length||r.locator.length||r.pac.max||r.pac.man||r.pap.max.length||r.pap.man.length||r.gout.max||r.gout.man);
     if(rien) h+='<div class="vide-plan noprint" style="text-align:center;margin-top:6px">Aucun implant, Locator, prothèse amovible ni gouttière trouvé dans le plan : remplissez le tableau à la main.</div>';
     h+='<div class="obs">Observations :<div class="zone" contenteditable="true" data-id="obs" data-ph="précisions pour le correspondant">'+esc(val("obs",""))+'</div></div>';
@@ -166,6 +188,29 @@
     doc.innerHTML=h;
   }
 
+  function ajouter(lib){
+    lib=String(lib||"").trim(); if(!lib) return;
+    var o=lire(STORE), k=clePatient(); o[k]=o[k]||{};
+    var plus=Array.isArray(o[k].plus)?o[k].plus:[]; var id=Date.now().toString(36);
+    plus.push({id:id, lib:lib}); o[k].plus=plus;
+    try{ localStorage.setItem(STORE, JSON.stringify(o)); }catch(e){}
+    var libs=[]; try{ libs=JSON.parse(localStorage.getItem(LIBS)||"[]")||[]; }catch(e){}
+    if(!libs.some(function(l){ return l.toLowerCase()===lib.toLowerCase(); })){ libs.push(lib); try{ localStorage.setItem(LIBS, JSON.stringify(libs)); }catch(e){} }
+    render();
+    var c=doc.querySelector('[data-id="plus_'+id+'_d"]'); if(c){ try{ c.focus(); }catch(e){} }
+  }
+  doc.addEventListener("click", function(e){
+    var t=e.target;
+    if(t.id==="ajoutBtn"){ ajouter(document.getElementById("ajoutLib").value); return; }
+    if(t.hasAttribute("data-lib")){ ajouter(t.getAttribute("data-lib")); return; }
+    if(t.hasAttribute("data-suppr")){
+      e.preventDefault();
+      var o=lire(STORE), k=clePatient(), id=t.getAttribute("data-suppr");
+      if(o[k] && Array.isArray(o[k].plus)){ o[k].plus=o[k].plus.filter(function(x){ return x.id!==id; }); delete o[k]["plus_"+id+"_lib"]; delete o[k]["plus_"+id+"_d"]; try{ localStorage.setItem(STORE, JSON.stringify(o)); }catch(_){} }
+      render();
+    }
+  });
+  doc.addEventListener("keydown", function(e){ if(e.target.id==="ajoutLib" && e.key==="Enter"){ e.preventDefault(); ajouter(e.target.value); } });
   function memoriser(el){
     var id=el.getAttribute("data-id"); if(!id) return;
     var o=lire(STORE), k=clePatient(); o[k]=o[k]||{};
