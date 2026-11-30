@@ -9,12 +9,14 @@
   var DOCS = OMNI ? [
     ["plan-omnipratique.html","Plan"],
     ["devis-omnipratique.html","Devis"],
+    ["devis-a-prevoir.html?profil=omni","À prévoir"],
     ["fiche-omnipratique.html","Intervention"],
     ["labo-omnipratique.html","Labo"],
     ["consignes-omnipratique.html","Consignes"],
     ["tracabilite-omnipratique.html","Traçabilité"]
   ] : [
     ["plan-de-traitement.html","Plan"],
+    ["devis-a-prevoir.html","À prévoir"],
     ["fiche-intervention.html","Intervention"],
     ["liaison-prothese.html","Liaison"],
     ["passeport-implantaire.html","Passeport"],

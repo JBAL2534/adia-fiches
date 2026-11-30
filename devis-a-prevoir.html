@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Devis prothétique à prévoir – v1.0</title>
+<meta name="theme-color" content="#173a63">
+<link rel="icon" href="icon-192.png">
+<script src="fiches-commun.js"></script>
+<script src="fiches-nav.js" defer></script>
+<style>
+  :root{ --bleu:#173a63; --gris:#555; }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#111;background:#eceff3;line-height:1.4}
+  .page{max-width:860px;margin:0 auto;background:#fff;padding:18px 20px 40px}
+
+  .bar{background:#fff;padding:6px 0 10px;border-bottom:1px solid #ddd;margin-bottom:14px}
+  .btns{display:flex;gap:8px;flex-wrap:wrap}
+  .btns button{flex:1 1 auto;padding:11px 10px;font-size:15px;border:1px solid #ccc;background:#f4f6f9;border-radius:9px;cursor:pointer;min-width:120px}
+  .btns button.main{background:var(--bleu);color:#fff;border-color:var(--bleu);font-weight:700}
+  .btns button.green{background:#1a7a3a;color:#fff;border-color:#1a7a3a;font-weight:700}
+  .live{margin-top:8px;min-height:18px;font-size:13.5px;color:var(--gris);font-style:italic}
+  .hint{font-size:12.5px;color:#666;margin-top:6px}
+
+  .doc{font-size:14px}
+  .tete{border-top:1px solid #777;border-bottom:1px solid #777;padding:6px 0;margin-bottom:22px;display:flex;align-items:center;gap:14px;min-height:48px}
+  .tete img{max-height:44px;max-width:120px}
+  .tete .nom{flex:1;text-align:center;font-weight:700;font-size:13px;color:#555}
+  .ident{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;margin-bottom:6px}
+  .l{display:flex;gap:6px;align-items:baseline;padding:2px 0}
+  .ed{flex:1;display:inline-block;min-width:40px;min-height:18px;border-bottom:1px dotted #999;outline:none;padding:0 2px}
+  .ed:focus,.zone:focus{background:#fff8d6}
+  .ed:empty::before,.zone:empty::before{content:attr(data-ph);color:#b3b3b3;font-style:italic}
+  h1{font-size:23px;font-weight:400;text-align:center;margin:30px 0 34px;letter-spacing:.01em}
+  table.actes{width:72%;margin:0 auto;border-collapse:collapse;font-size:13px}
+  table.actes th{border:1px solid #000;color:#1f5fa8;font-weight:700;padding:3px 6px;text-align:center;background:#fff}
+  table.actes td{border:1px solid #000;padding:2px 6px;vertical-align:middle;height:20px}
+  table.actes td.dents{width:27%;outline:none}
+  table.actes td.dents:focus{background:#fff8d6}
+  table.actes td.libre{outline:none}
+  table.actes td.libre:focus{background:#fff8d6}
+  .arc{display:flex;justify-content:space-between;align-items:center;gap:6px;cursor:pointer}
+  input[type=checkbox]{margin:0;width:15px;height:15px;cursor:pointer}
+  .vide-plan{color:#9aa3b0;font-style:italic;font-size:12px}
+  .obs{margin-top:22px}
+  .zone{border:1px solid #e0e4ea;min-height:110px;padding:6px 8px;white-space:pre-wrap;outline:none;overflow-wrap:anywhere;margin-top:4px}
+  .chir{margin-top:26px}
+  .chir label{display:flex;align-items:center;gap:10px;margin:12px 0 0 0;cursor:pointer}
+  .chir .ed{max-width:240px}
+  .pied{margin-top:40px;border-top:1px solid #777}
+  .empty{padding:30px 10px;text-align:center;color:#666;font-size:15px}
+  .empty a{color:var(--bleu)}
+  @media (max-width:600px){ .ident{grid-template-columns:1fr} table.actes{width:100%} }
+  @media print{
+    body{background:#fff}
+    .page{max-width:none;padding:0}
+    .bar,.noprint{display:none !important}
+    .ed{border-bottom:none}
+    .ed:empty::before,.zone:empty::before{content:""}
+    .zone{border:none}
+    .vide-plan{display:none}
+    @page{size:A4;margin:14mm}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="bar noprint">
+    <div class="btns">
+      <button id="classerAdia" class="green">📁 Classer dans le dossier du patient (ADIA)</button>
+      <button id="savefolder" class="main" style="display:none">💾 Word dans le dossier</button>
+      <button id="word">📝 Word</button>
+      <button id="print">🖨️ Imprimer</button>
+      <button id="reload" title="Reprendre le plan de traitement">↻ Recharger le plan</button>
+    </div>
+    <div id="live" class="live"></div>
+    <div class="hint">À joindre au courrier du correspondant : les actes de prothèse qu'il doit chiffrer, remplis depuis le plan de traitement (implants, Locator, prothèses amovibles, gouttière). Tout reste modifiable : cliquez dans une case pour corriger les dents, cochez ou décochez les arcades. Vos corrections sont retenues pour ce patient.</div>
+  </div>
+
+  <div id="doc" class="doc"></div>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var F=window.ADIA_FICHES, esc=F.esc, OMNI=F.OMNI;
+  var PLAN=OMNI?"omni_plan_current":"bitton_fiche_current";
+  var STORE=OMNI?"omni-aprevoir-v1":"aprevoir-v1";
+  var doc=document.getElementById("doc");
+  function texte(el){ return el.innerText!=null ? el.innerText : el.textContent; }
+  function lire(k){ try{ return JSON.parse(localStorage.getItem(k)||"{}")||{}; }catch(e){ return {}; } }
+  function lirePlan(){ var o=null; try{ o=JSON.parse(localStorage.getItem(PLAN)||"null"); }catch(e){} return (o && o.p) ? o : null; }
+  var plan=lirePlan();
+
+  /* ---------- ce que le plan dit, dent par dent ---------- */
+  function trier(l){ return l.slice().sort(function(a,b){ return (+a)-(+b); }); }
+  function a(t,re){ return re.test(" "+String(t||"").toLowerCase().replace(/[,;+\/]+/g," ")+" "); }
+  var IMPLANT=/\s(imp|impna|implant|implants|ccmi|cci|cpri|pilier)\s/;
+  function lirePlanActes(){
+    var r={pilier:[],couronne:[],bridge:[],locator:[],pac:{max:false,man:false},pap:{max:[],man:[]},gout:{max:false,man:false}};
+    if(!plan) return r;
+    Object.keys(plan.teeth||{}).forEach(function(d){
+      var t=plan.teeth[d], arc=F.arcade(d), max=(arc==="maxillaire");
+      if(!String(t||"").trim()) return;
+      var loc=a(t,/locator/);
+      if(loc){ r.locator.push(d); }
+      else if(a(t,IMPLANT)){
+        r.pilier.push(d);
+        if(a(t,/bridge/)) r.bridge.push(d); else r.couronne.push(d);
+      }
+      if(a(t,/\s(pac|complète|complete)\s/)) r.pac[max?"max":"man"]=true;
+      if(a(t,/\s(pap|partielle|stellite)\s/)) r.pap[max?"max":"man"].push(d);
+      if(a(t,/goutti/)) r.gout[max?"max":"man"]=true;
+    });
+    return r;
+  }
+
+  /* ---------- saisies propres au patient (corrections, cases) ---------- */
+  function clePatient(){ return plan ? [F.slug(plan.p.dossier), F.slug(plan.p.nom).toUpperCase()].join("|") : ""; }
+  function saisies(){ return lire(STORE)[clePatient()]||{}; }
+  function val(id, defaut){ var s=saisies(); return (id in s) ? s[id] : defaut; }
+  function ed(id, defaut, ph, cls){ return '<span class="ed'+(cls?" "+cls:"")+'" contenteditable="true" data-id="'+esc(id)+'" data-ph="'+esc(ph||"")+'">'+esc(val(id, defaut==null?"":defaut))+'</span>'; }
+  function cb(id, defaut){ return '<input type="checkbox" data-id="'+esc(id)+'"'+(val(id, !!defaut)?" checked":"")+'>'; }
+  function cellDents(id, liste){
+    var v=val(id, trier(liste).join(", "));
+    return '<td class="dents" contenteditable="true" data-id="'+esc(id)+'">'+esc(v)+'</td>';
+  }
+
+  function render(){
+    plan=lirePlan();
+    if(!plan || (!String(plan.p.nom||"").trim() && !Object.keys(plan.teeth||{}).length)){
+      doc.innerHTML='<div class="empty">Aucun plan de traitement à reprendre.<br>Ouvrez le <a href="'+(OMNI?"plan-omnipratique.html":"plan-de-traitement.html")+'">plan de traitement</a>, saisissez le patient et les actes par dent, puis revenez ici.</div>';
+      return;
+    }
+    var e=F.entete(), r=lirePlanActes(), h='';
+    h+='<div class="tete">'+(e.logo?'<img src="'+esc(e.logo)+'" alt="">':'<span style="width:1px"></span>')+'<div class="nom">'+esc(e.dentiste||"")+'</div>'+(e.logo?'<span style="width:60px"></span>':'')+'</div>';
+    h+='<div class="ident"><div class="l">Nom et Prénom du patient : '+ed("patient", plan.p.nom||"")+'</div>'
+      +'<div class="l">Correspondant(e) : '+ed("correspondant", plan.p.correspondant||"", "nom du correspondant")+'</div>'
+      +'<div class="l">Date : '+ed("date", F.fmtCourt(new Date()), "jj/mm/aaaa")+'</div><div></div></div>';
+    h+='<h1>DEVIS PROTHETIQUE A PREVOIR</h1>';
+    h+='<table class="actes"><tr><th>Actes</th><th>Dent(s)</th></tr>'
+      +'<tr><td>Pilier(s) implantaire(s)</td>'+cellDents("pilier", r.pilier)+'</tr>'
+      +'<tr><td>Couronne(s) sur implant</td>'+cellDents("couronne", r.couronne)+'</tr>'
+      +'<tr><td>Bridge(s) sur implants</td>'+cellDents("bridge", r.bridge)+'</tr>'
+      +'<tr><td class="libre" contenteditable="true" data-id="libre1">'+esc(val("libre1",""))+'</td>'+cellDents("libre1_d", [])+'</tr>'
+      +'<tr><td rowspan="2">Prothèse complète amovible</td><td><label class="arc">Maxillaire '+cb("pac_max", r.pac.max)+'</label></td></tr>'
+      +'<tr><td><label class="arc">Mandibulaire '+cb("pac_man", r.pac.man)+'</label></td></tr>'
+      +'<tr><td>Prothèse partielle amovible maxillaire</td>'+cellDents("pap_max", r.pap.max)+'</tr>'
+      +'<tr><td>Prothèse partielle amovible mandibulaire</td>'+cellDents("pap_man", r.pap.man)+'</tr>'
+      +'<tr><td>Pilier(s) Locator</td>'+cellDents("locator", r.locator)+'</tr>'
+      +'<tr><td>Connexion des piliers Locator à la prothèse</td>'+cellDents("connexion", r.locator)+'</tr>'
+      +'<tr><td rowspan="2">Gouttière de décompression</td><td><label class="arc">Maxillaire '+cb("gout_max", r.gout.max)+'</label></td></tr>'
+      +'<tr><td><label class="arc">Mandibulaire '+cb("gout_man", r.gout.man)+'</label></td></tr>'
+      +'</table>';
+    var rien=!(r.pilier.length||r.locator.length||r.pac.max||r.pac.man||r.pap.max.length||r.pap.man.length||r.gout.max||r.gout.man);
+    if(rien) h+='<div class="vide-plan noprint" style="text-align:center;margin-top:6px">Aucun implant, Locator, prothèse amovible ni gouttière trouvé dans le plan : remplissez le tableau à la main.</div>';
+    h+='<div class="obs">Observations :<div class="zone" contenteditable="true" data-id="obs" data-ph="précisions pour le correspondant">'+esc(val("obs",""))+'</div></div>';
+    h+='<div class="chir">Date de chirurgie :'
+      +'<label>'+cb("chir_fixee", false)+' Fixée : '+ed("chir_date","","jj/mm/aaaa")+'</label>'
+      +'<label>'+cb("chir_attente", false)+' En attente</label></div>';
+    h+='<div class="pied"></div>';
+    doc.innerHTML=h;
+  }
+
+  function memoriser(el){
+    var id=el.getAttribute("data-id"); if(!id) return;
+    var o=lire(STORE), k=clePatient(); o[k]=o[k]||{};
+    o[k][id] = el.type==="checkbox" ? el.checked : texte(el).replace(/\u00a0/g," ").replace(/\n+$/,"");
+    try{ localStorage.setItem(STORE, JSON.stringify(o)); }catch(e){}
+  }
+  doc.addEventListener("input", function(e){ var el=e.target.closest("[data-id]"); if(el && el.type!=="checkbox") memoriser(el); });
+  doc.addEventListener("change", function(e){
+    var t=e.target; if(!t.matches("input[type=checkbox][data-id]")) return;
+    memoriser(t);
+    /* « Fixée » et « En attente » s'excluent */
+    var autre=t.getAttribute("data-id")==="chir_fixee"?"chir_attente":(t.getAttribute("data-id")==="chir_attente"?"chir_fixee":"");
+    if(autre && t.checked){ var o=doc.querySelector('[data-id="'+autre+'"]'); if(o && o.checked){ o.checked=false; memoriser(o); } }
+  });
+
+  var bar=F.barre({
+    titre:function(){ var parts=[]; if(plan){ if(plan.p.dossier) parts.push(F.slug(plan.p.dossier)); if(plan.p.nom) parts.push(F.slug(plan.p.nom).toUpperCase()); } parts.push("Devis_prothetique_a_prevoir"); return parts.join("_"); },
+    dossier:function(){ return plan && plan.p.dossier; },
+    recharger:function(){
+      /* recharger reprend le plan : les cases de dents redeviennent celles du plan (les observations et la date sont gardées) */
+      var o=lire(STORE), k=clePatient();
+      if(o[k]){ ["pilier","couronne","bridge","pap_max","pap_man","locator","connexion","pac_max","pac_man","gout_max","gout_man","patient","correspondant"].forEach(function(x){ delete o[k][x]; }); try{ localStorage.setItem(STORE, JSON.stringify(o)); }catch(e){} }
+      render(); bar.dire(plan?"✓ Plan de traitement repris.":"Aucun plan de traitement.");
+    }
+  });
+  render();
+})();
+</script>
+</body>
+</html>
