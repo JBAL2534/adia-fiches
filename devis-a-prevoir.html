@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Devis à prévoir – v2.0</title>
+<title>Devis prothétique à prévoir – v1.1</title>
 <meta name="theme-color" content="#173a63">
 <link rel="icon" href="icon-192.png">
 <script src="fiches-commun.js"></script>
@@ -41,9 +41,6 @@
   table.actes td.dents:focus{background:#fff8d6}
   table.actes td.libre{outline:none}
   table.actes td.libre:focus{background:#fff8d6}
-  table.actes tr.sect th{background:#eef3fa;color:var(--bleu);text-align:left;letter-spacing:.06em;text-transform:uppercase;font-size:12px;padding:4px 6px}
-  .opt{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13.5px;color:#334;cursor:pointer}
-  .opt input{width:16px;height:16px}
   .arc{display:flex;justify-content:space-between;align-items:center;gap:6px;cursor:pointer}
   input[type=checkbox]{margin:0;width:15px;height:15px;cursor:pointer}
   .vide-plan{color:#9aa3b0;font-style:italic;font-size:12px}
@@ -89,8 +86,7 @@
       <button id="reload" title="Reprendre le plan de traitement">↻ Recharger le plan</button>
     </div>
     <div id="live" class="live"></div>
-    <div class="hint">À joindre au courrier du correspondant : la chirurgie (extractions, greffes, sinus), les implants et la prothèse à prévoir, remplis depuis le plan de traitement. Tout reste modifiable : cliquez dans une case pour corriger les dents, cochez ou décochez les arcades. Vos corrections sont retenues pour ce patient. Pour un acte qui n’est pas dans le tableau, utilisez « ＋ Ajouter un élément » sous le tableau.</div>
-    <label class="opt"><input type="checkbox" id="masquerVides"> Imprimer seulement les lignes remplies (les lignes vides restent visibles à l’écran)</label>
+    <div class="hint">À joindre au courrier du correspondant : les actes de prothèse qu'il doit chiffrer, remplis depuis le plan de traitement (implants, Locator, prothèses amovibles, gouttière). Tout reste modifiable : cliquez dans une case pour corriger les dents, cochez ou décochez les arcades. Vos corrections sont retenues pour ce patient. Pour un acte qui n’est pas dans le tableau, utilisez « ＋ Ajouter un élément » sous le tableau.</div>
   </div>
 
   <div id="doc" class="doc"></div>
@@ -114,26 +110,12 @@
   function trier(l){ return l.slice().sort(function(a,b){ return (+a)-(+b); }); }
   function a(t,re){ return re.test(" "+String(t||"").toLowerCase().replace(/[,;+\/]+/g," ")+" "); }
   var IMPLANT=/\s(imp|impna|implant|implants|ccmi|cci|cpri|pilier)\s/;
-  /* Matériaux de greffe reconnus dans le plan, repris dans le libellé de la ligne « Greffe osseuse ». */
-  var MATERIAUX=[[/porcin/,"os porcin"],[/bovin/,"os bovin"],[/biobank/,"Biobank"],[/creos/,"Creos"],[/purgo/,"Purgo"],[/\sgto\s/,"GTO"],[/autog/,"os autogène"]];
   function lirePlanActes(){
-    var r={pilier:[],couronne:[],bridge:[],locator:[],pac:{max:false,man:false},pap:{max:[],man:[]},gout:{max:false,man:false},
-      ext:[],extc:[],greffe:[],materiaux:[],prf:[],sinus:[],gencive:[],implant:[]};
+    var r={pilier:[],couronne:[],bridge:[],locator:[],pac:{max:false,man:false},pap:{max:[],man:[]},gout:{max:false,man:false}};
     if(!plan) return r;
     Object.keys(plan.teeth||{}).forEach(function(d){
       var t=plan.teeth[d], arc=F.arcade(d), max=(arc==="maxillaire");
       if(!String(t||"").trim()) return;
-      var n=" "+String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ")+" ";
-      /* chirurgie */
-      if(/\s(decoupe|separer|separation|alveolectomie)\s/.test(n)) r.extc.push(d);
-      else if(/\s(exp|ext|extraction|extractions|avulsion)\s/.test(n)) r.ext.push(d);
-      if(/\s(porcin|bovin|biobank|greffe osseuse|comblement|rog|creos|purgo|gto|autogene)\s/.test(n) && !/\ssinus\s/.test(n)) r.greffe.push(d);
-      MATERIAUX.forEach(function(m){ if(m[0].test(n) && r.materiaux.indexOf(m[1])<0) r.materiaux.push(m[1]); });
-      if(/\s(bprf|prf|i prf|a prf)\s/.test(n)) r.prf.push(d);
-      if(/\s(sinus|sl)\s/.test(n)) r.sinus.push(d);
-      if(/\s(conjonctif|epithelio|greffe gingivale)\s/.test(n)) r.gencive.push(d);
-      /* implants */
-      if(/\s(imp|impna|implant|implants)\s/.test(n)) r.implant.push(d);
       var loc=a(t,/locator/);
       if(loc){ r.locator.push(d); }
       else if(a(t,IMPLANT)){
@@ -169,35 +151,24 @@
     h+='<div class="ident"><div class="l">Nom et Prénom du patient : '+ed("patient", plan.p.nom||"")+'</div>'
       +'<div class="l">Correspondant(e) : '+ed("correspondant", plan.p.correspondant||"", "nom du correspondant")+'</div>'
       +'<div class="l">Date : '+ed("date", F.fmtCourt(new Date()), "jj/mm/aaaa")+'</div><div></div></div>';
-    h+='<h1>DEVIS A PREVOIR</h1>';
-    var libGreffe="Greffe osseuse / comblement"+(r.materiaux.length?" ("+r.materiaux.join(", ")+")":"");
+    h+='<h1>DEVIS PROTHETIQUE A PREVOIR</h1>';
     h+='<table class="actes"><tr><th>Actes</th><th>Dent(s)</th></tr>'
-      +'<tr class="sect" data-sect="chir"><th colspan="2">Chirurgie</th></tr>'
-      +'<tr data-s="chir"><td>Extraction(s)</td>'+cellDents("ext", r.ext)+'</tr>'
-      +'<tr data-s="chir"><td>Extraction(s) avec séparation de racines</td>'+cellDents("extc", r.extc)+'</tr>'
-      +'<tr data-s="chir"><td class="libre" contenteditable="true" data-id="greffe_lib">'+esc(val("greffe_lib", libGreffe))+'</td>'+cellDents("greffe", r.greffe)+'</tr>'
-      +'<tr data-s="chir"><td>Comblement sinusien (sinus lift)</td>'+cellDents("sinus", r.sinus)+'</tr>'
-      +'<tr data-s="chir"><td>Greffe de gencive (conjonctif, épithélio-conjonctive)</td>'+cellDents("gencive", r.gencive)+'</tr>'
-      +'<tr data-s="chir"><td>Concentrés plaquettaires (PRF)</td>'+cellDents("prf", r.prf)+'</tr>'
-      +'<tr class="sect" data-sect="imp"><th colspan="2">Implantologie</th></tr>'
-      +'<tr data-s="imp"><td>Implant(s)</td>'+cellDents("implant", r.implant)+'</tr>'
-      +'<tr class="sect" data-sect="pro"><th colspan="2">Prothèse</th></tr>'
-      +'<tr data-s="pro"><td>Pilier(s) implantaire(s)</td>'+cellDents("pilier", r.pilier)+'</tr>'
-      +'<tr data-s="pro"><td>Couronne(s) sur implant</td>'+cellDents("couronne", r.couronne)+'</tr>'
-      +'<tr data-s="pro"><td>Bridge(s) sur implants</td>'+cellDents("bridge", r.bridge)+'</tr>'
-      +'<tr data-s="pro"><td class="libre" contenteditable="true" data-id="libre1">'+esc(val("libre1",""))+'</td>'+cellDents("libre1_d", [])+'</tr>'
-      +'<tr data-s="pro" data-g="pac"><td rowspan="2">Prothèse complète amovible</td><td><label class="arc">Maxillaire '+cb("pac_max", r.pac.max)+'</label></td></tr>'
-      +'<tr data-s="pro" data-g="pac"><td><label class="arc">Mandibulaire '+cb("pac_man", r.pac.man)+'</label></td></tr>'
-      +'<tr data-s="pro"><td>Prothèse partielle amovible maxillaire</td>'+cellDents("pap_max", r.pap.max)+'</tr>'
-      +'<tr data-s="pro"><td>Prothèse partielle amovible mandibulaire</td>'+cellDents("pap_man", r.pap.man)+'</tr>'
-      +'<tr data-s="pro"><td>Pilier(s) Locator</td>'+cellDents("locator", r.locator)+'</tr>'
-      +'<tr data-s="pro"><td>Connexion des piliers Locator à la prothèse</td>'+cellDents("connexion", r.locator)+'</tr>'
-      +'<tr data-s="pro" data-g="gout"><td rowspan="2">Gouttière de décompression</td><td><label class="arc">Maxillaire '+cb("gout_max", r.gout.max)+'</label></td></tr>'
-      +'<tr data-s="pro" data-g="gout"><td><label class="arc">Mandibulaire '+cb("gout_man", r.gout.man)+'</label></td></tr>';
+      +'<tr><td>Pilier(s) implantaire(s)</td>'+cellDents("pilier", r.pilier)+'</tr>'
+      +'<tr><td>Couronne(s) sur implant</td>'+cellDents("couronne", r.couronne)+'</tr>'
+      +'<tr><td>Bridge(s) sur implants</td>'+cellDents("bridge", r.bridge)+'</tr>'
+      +'<tr><td class="libre" contenteditable="true" data-id="libre1">'+esc(val("libre1",""))+'</td>'+cellDents("libre1_d", [])+'</tr>'
+      +'<tr><td rowspan="2">Prothèse complète amovible</td><td><label class="arc">Maxillaire '+cb("pac_max", r.pac.max)+'</label></td></tr>'
+      +'<tr><td><label class="arc">Mandibulaire '+cb("pac_man", r.pac.man)+'</label></td></tr>'
+      +'<tr><td>Prothèse partielle amovible maxillaire</td>'+cellDents("pap_max", r.pap.max)+'</tr>'
+      +'<tr><td>Prothèse partielle amovible mandibulaire</td>'+cellDents("pap_man", r.pap.man)+'</tr>'
+      +'<tr><td>Pilier(s) Locator</td>'+cellDents("locator", r.locator)+'</tr>'
+      +'<tr><td>Connexion des piliers Locator à la prothèse</td>'+cellDents("connexion", r.locator)+'</tr>'
+      +'<tr><td rowspan="2">Gouttière de décompression</td><td><label class="arc">Maxillaire '+cb("gout_max", r.gout.max)+'</label></td></tr>'
+      +'<tr><td><label class="arc">Mandibulaire '+cb("gout_man", r.gout.man)+'</label></td></tr>';
     /* éléments ajoutés pour ce patient */
     var plus=Array.isArray(saisies().plus)?saisies().plus:[];
     plus.forEach(function(x){
-      h+='<tr data-s="plus"><td class="lib" contenteditable="true" data-id="plus_'+esc(x.id)+'_lib">'+esc(val("plus_"+x.id+"_lib", x.lib))+'</td>'
+      h+='<tr><td class="lib" contenteditable="true" data-id="plus_'+esc(x.id)+'_lib">'+esc(val("plus_"+x.id+"_lib", x.lib))+'</td>'
         +cellDents("plus_"+x.id+"_d", [])+'<td class="noprint" style="border:none;width:26px;padding:0 0 0 4px"><button type="button" class="suppr" data-suppr="'+esc(x.id)+'" title="Retirer cette ligne">✕</button></td></tr>';
     });
     h+='</table>';
@@ -207,50 +178,15 @@
       +(libs.filter(function(l){ return !deja[l.toLowerCase()]; }).length ? '<div class="modeles"><span style="font-size:12.5px;color:#667;align-self:center">Déjà utilisés :</span>'
         +libs.filter(function(l){ return !deja[l.toLowerCase()]; }).map(function(l){ return '<button type="button" data-lib="'+esc(l)+'">'+esc(l)+'</button>'; }).join("")+'</div>' : '')
       +'</div>';
-    var rien=!(r.pilier.length||r.locator.length||r.pac.max||r.pac.man||r.pap.max.length||r.pap.man.length||r.gout.max||r.gout.man
-      ||r.ext.length||r.extc.length||r.greffe.length||r.sinus.length||r.gencive.length||r.prf.length||r.implant.length);
-    if(rien) h+='<div class="vide-plan noprint" style="text-align:center;margin-top:6px">Aucun acte de chirurgie, d’implantologie ou de prothèse trouvé dans le plan : remplissez le tableau à la main.</div>';
+    var rien=!(r.pilier.length||r.locator.length||r.pac.max||r.pac.man||r.pap.max.length||r.pap.man.length||r.gout.max||r.gout.man);
+    if(rien) h+='<div class="vide-plan noprint" style="text-align:center;margin-top:6px">Aucun implant, Locator, prothèse amovible ni gouttière trouvé dans le plan : remplissez le tableau à la main.</div>';
     h+='<div class="obs">Observations :<div class="zone" contenteditable="true" data-id="obs" data-ph="précisions pour le correspondant">'+esc(val("obs",""))+'</div></div>';
     h+='<div class="chir">Date de chirurgie :'
       +'<label>'+cb("chir_fixee", false)+' Fixée : '+ed("chir_date","","jj/mm/aaaa")+'</label>'
       +'<label>'+cb("chir_attente", false)+' En attente</label></div>';
     h+='<div class="pied"></div>';
     doc.innerHTML=h;
-    marquerVides();
   }
-
-  /* Lignes vides : avec l'option cochée, elles ne partent ni à l'impression ni dans le Word
-     (classe « noprint »). Les deux lignes d'une même arcade (maxillaire / mandibulaire) vont ensemble,
-     et le titre d'une partie disparaît quand toutes ses lignes sont vides. */
-  var MASQUER="aprevoir-masquer-vides-v1";
-  function masquerActif(){ try{ return localStorage.getItem(MASQUER)!=="0"; }catch(e){ return true; } }
-  function ligneVide(tr){
-    var cases=tr.querySelectorAll("input[type=checkbox]");
-    if(cases.length) return ![].some.call(cases, function(c){ return c.checked; });
-    if(tr.getAttribute("data-s")==="plus") return false;       // un élément ajouté à la main part toujours
-    var dents=tr.querySelector("td.dents"), libre=tr.querySelector('td.libre[data-id="libre1"]');
-    if(libre && texte(libre).trim()) return false;
-    return !dents || !texte(dents).trim();
-  }
-  function marquerVides(){
-    var actif=masquerActif(), rows=[].slice.call(doc.querySelectorAll("table.actes tr[data-s]"));
-    var vide=rows.map(ligneVide);
-    rows.forEach(function(tr,i){
-      var g=tr.getAttribute("data-g"), v=vide[i];
-      if(g){ v=rows.every(function(o,j){ return o.getAttribute("data-g")!==g || vide[j]; }); }
-      tr.classList.toggle("noprint", actif && v);
-    });
-    [].forEach.call(doc.querySelectorAll("table.actes tr.sect"), function(th){
-      var k=th.getAttribute("data-sect");
-      var tous=rows.filter(function(tr){ return tr.getAttribute("data-s")===k; });
-      th.classList.toggle("noprint", actif && tous.length>0 && tous.every(function(tr){ return tr.classList.contains("noprint"); }));
-    });
-  }
-  (function(){
-    var c=document.getElementById("masquerVides"); if(!c) return;
-    c.checked=masquerActif();
-    c.addEventListener("change", function(){ try{ localStorage.setItem(MASQUER, c.checked?"1":"0"); }catch(e){} marquerVides(); });
-  })();
 
   function ajouter(lib){
     lib=String(lib||"").trim(); if(!lib) return;
@@ -281,22 +217,22 @@
     o[k][id] = el.type==="checkbox" ? el.checked : texte(el).replace(/\u00a0/g," ").replace(/\n+$/,"");
     try{ localStorage.setItem(STORE, JSON.stringify(o)); }catch(e){}
   }
-  doc.addEventListener("input", function(e){ var el=e.target.closest("[data-id]"); if(el && el.type!=="checkbox") memoriser(el); marquerVides(); });
+  doc.addEventListener("input", function(e){ var el=e.target.closest("[data-id]"); if(el && el.type!=="checkbox") memoriser(el); });
   doc.addEventListener("change", function(e){
     var t=e.target; if(!t.matches("input[type=checkbox][data-id]")) return;
-    memoriser(t); marquerVides();
+    memoriser(t);
     /* « Fixée » et « En attente » s'excluent */
     var autre=t.getAttribute("data-id")==="chir_fixee"?"chir_attente":(t.getAttribute("data-id")==="chir_attente"?"chir_fixee":"");
     if(autre && t.checked){ var o=doc.querySelector('[data-id="'+autre+'"]'); if(o && o.checked){ o.checked=false; memoriser(o); } }
   });
 
   var bar=F.barre({
-    titre:function(){ var parts=[]; if(plan){ if(plan.p.dossier) parts.push(F.slug(plan.p.dossier)); if(plan.p.nom) parts.push(F.slug(plan.p.nom).toUpperCase()); } parts.push("Devis_a_prevoir"); return parts.join("_"); },
+    titre:function(){ var parts=[]; if(plan){ if(plan.p.dossier) parts.push(F.slug(plan.p.dossier)); if(plan.p.nom) parts.push(F.slug(plan.p.nom).toUpperCase()); } parts.push("Devis_prothetique_a_prevoir"); return parts.join("_"); },
     dossier:function(){ return plan && plan.p.dossier; },
     recharger:function(){
       /* recharger reprend le plan : les cases de dents redeviennent celles du plan (les observations et la date sont gardées) */
       var o=lire(STORE), k=clePatient();
-      if(o[k]){ ["ext","extc","greffe","greffe_lib","sinus","gencive","prf","implant","pilier","couronne","bridge","pap_max","pap_man","locator","connexion","pac_max","pac_man","gout_max","gout_man","patient","correspondant"].forEach(function(x){ delete o[k][x]; }); try{ localStorage.setItem(STORE, JSON.stringify(o)); }catch(e){} }
+      if(o[k]){ ["pilier","couronne","bridge","pap_max","pap_man","locator","connexion","pac_max","pac_man","gout_max","gout_man","patient","correspondant"].forEach(function(x){ delete o[k][x]; }); try{ localStorage.setItem(STORE, JSON.stringify(o)); }catch(e){} }
       render(); bar.dire(plan?"✓ Plan de traitement repris.":"Aucun plan de traitement.");
     }
   });

@@ -2,7 +2,7 @@
   "id": "/adia-fiches/chirurgie",
   "name": "ADIA Chirurgie",
   "short_name": "Chirurgie",
-  "description": "Chirurgie orale et implantaire : plan de traitement, devis à prévoir, fiche d'intervention, consignes post-opératoires, liaison prothèse, passeport implantaire, traçabilité.",
+  "description": "Chirurgie orale et implantaire : plan de traitement, devis de chirurgie, devis prothétique à prévoir, fiche d'intervention, consignes post-opératoires, liaison prothèse, passeport implantaire, traçabilité.",
   "start_url": "chirurgie.html",
   "scope": "./",
   "display": "standalone",
