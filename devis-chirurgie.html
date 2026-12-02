@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Devis de chirurgie – v1.0</title>
+<title>Devis – chirurgie – v1.0</title>
 <meta name="theme-color" content="#173a63">
 <link rel="icon" href="icon-192.png">
 <script src="fiches-commun.js"></script>
@@ -113,7 +113,7 @@
       <button id="reload" title="Recharger depuis le plan de traitement">↻ Recharger le plan</button>
     </div>
     <div id="live" class="live"></div>
-    <div class="hint">Devis du chirurgien, modèle conventionnel (entente directe), rempli depuis l'odontogramme du plan de traitement : extractions, greffes, sinus, PRF, implants. La prothèse que chiffre le correspondant est dans le « Devis à prévoir » ; elle est décochée ici au départ. <b>Les cotations, honoraires et bases de remboursement viennent de votre grille</b> : remplissez-la une fois ci-dessous, elle est retenue sur ce poste. Tout reste modifiable dans le devis avant impression ; les cases grisées se calculent seules. Imprimez en paysage.</div>
+    <div class="hint">Devis conventionnel (entente directe), rempli depuis l'odontogramme du plan de traitement : extractions, greffes, sinus, PRF, implants. La prothèse que réalise le correspondant figure sur la fiche « Devis prothétique à prévoir » qui lui est destinée ; elle est décochée ici au départ. <b>Les cotations, honoraires et bases de remboursement viennent de votre grille</b> : remplissez-la une fois ci-dessous, elle est retenue sur ce poste. Tout reste modifiable dans le devis avant impression ; les cases grisées se calculent seules. Imprimez en paysage.</div>
     <div id="reglages"></div>
   </div>
 
@@ -137,7 +137,7 @@
     "imp":"Pose d’implant", "bprf":"Concentrés plaquettaires (PRF)", "porcin":"Greffe osseuse / comblement (substitut d’origine porcine)",
     "bovin":"Greffe osseuse / comblement (substitut d’origine bovine)", "biobank":"Greffe osseuse / comblement (Biobank)",
     "sinus":"Comblement sinusien (sinus lift)", "pilier":"Pilier implantaire" };
-  /* La prothèse sur implant est chiffrée par le correspondant (« Devis à prévoir ») : hors de ce devis au départ, cochez-la dans la grille si vous la réalisez. */
+  /* La prothèse sur implant est chiffrée par le correspondant (fiche « Devis prothétique à prévoir ») : hors de ce devis au départ, cochez-la dans la grille si vous la réalisez. */
   var HORS_DEVIS={ "pilier":1, "cpri":1, "ccmi":1, "bridge cpri":1, "bridge ccmi":1, "locator":1, "pac":1, "pap":1 };
   function lirePlan(){ var o=null; try{ o=JSON.parse(localStorage.getItem("bitton_fiche_current")||"null"); }catch(e){} return (o && o.p) ? o : null; }
   var plan=lirePlan();
