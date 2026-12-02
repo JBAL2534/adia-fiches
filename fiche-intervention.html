@@ -825,9 +825,9 @@
   function taillesDe(sys){
     return (tailles[sys]||[]).slice().sort(function(a,b){ var x=a.replace(",",".").split(" × "), y=b.replace(",",".").split(" × "); return (+x[0]-+y[0]) || (+x[1]-+y[1]); });
   }
-  /* Plateforme NP : Ø3,5 chez NobelActive, Ø3,75 chez NobelParallel. En changeant de système,
+  /* Plateforme NP : Ø3,5 chez NobelActive (et Active S), Ø3,75 chez NobelParallel (et Parallel S). En changeant de système,
      le diamètre NP suit (la longueur est gardée). */
-  var NP_DIAM={"NobelActive":"3,5","NobelParallel":"3,75"};
+  var NP_DIAM={"NobelActive":"3,5","NobelParallel":"3,75","NobelActive S":"3,5","NobelParallel S":"3,75"};   /* gamme S : mêmes diamètres NP */
   function equivalentNP(avant, apres, spec){
     var de=NP_DIAM[avant], vers=NP_DIAM[apres]; if(!de || !vers || de===vers) return spec;
     var c=couperSpec(spec); if(!c.taille) return spec;
