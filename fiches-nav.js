@@ -16,8 +16,9 @@
     ["tracabilite-omnipratique.html","Traçabilité"]
   ] : [
     ["plan-de-traitement.html","Plan"],
-    ["devis-a-prevoir.html","À prévoir"],
+    ["devis-a-prevoir.html","Devis"],
     ["fiche-intervention.html","Intervention"],
+    ["consignes-chirurgie.html","Consignes"],
     ["liaison-prothese.html","Liaison"],
     ["passeport-implantaire.html","Passeport"],
     ["tracabilite.html","Traçabilité"]

@@ -1355,7 +1355,9 @@
     function v(id){ var el=document.getElementById(id); return el?el.value.trim():""; }
     return { version:1, exporte:new Date().toISOString(),
       nom:v("nom"), prenom:v("prenom"), dossier:v("dossier"), date:v("date"), correspondant:v("correspondant"),
-      description:v("description"), avulsion:(document.getElementById("avul_oui")||{}).checked?"oui":((document.getElementById("avul_non")||{}).checked?"non":""),
+      description:v("description"),
+      alertes:(typeof alertModel!=="undefined" && alertModel ? alertModel : []).filter(function(it){ var c=document.getElementById(it.id); return c&&c.checked; }).map(function(it){ return it.label; }),
+      avulsion:(document.getElementById("avul_oui")||{}).checked?"oui":((document.getElementById("avul_non")||{}).checked?"non":""),
       implants:implants.map(function(i){ return {sys:i.sys||"", dent:i.dent||"", spec:i.spec||"", plat:i.plat||"auto", mua:i.mua||""}; }),
       materiel:matModel.map(function(g){ return {titre:g.title||"", items:g.items.filter(function(it){ var e=document.getElementById(it.id); return e&&e.checked; }).map(function(it){ return {id:it.id, label:it.label}; })}; }).filter(function(g){ return g.items.length; }),
       prf:prfModel.filter(function(it){ var e=document.getElementById(it.id); return e&&e.checked; }).map(function(it){ return {label:it.label, n:v(it.id+"_n")}; }) };

@@ -1,0 +1,15 @@
+{
+  "id": "/adia-fiches/chirurgie",
+  "name": "ADIA Chirurgie",
+  "short_name": "Chirurgie",
+  "description": "Chirurgie orale et implantaire : plan de traitement, devis à prévoir, fiche d'intervention, consignes post-opératoires, liaison prothèse, passeport implantaire, traçabilité.",
+  "start_url": "chirurgie.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#173a63",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

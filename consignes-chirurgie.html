@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Consignes après chirurgie – v1.0</title>
+<meta name="theme-color" content="#173a63">
+<link rel="icon" href="icon-192.png">
+<script src="fiches-commun.js"></script>
+<script src="fiches-nav.js" defer></script>
+<style>
+  :root{ --bleu:#173a63; --gris:#555; }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#111;background:#eceff3;line-height:1.45}
+  .page{max-width:860px;margin:0 auto;background:#fff;padding:18px 20px 40px}
+
+  .bar{background:#fff;padding:6px 0 10px;border-bottom:1px solid #ddd;margin-bottom:14px}
+  .btns{display:flex;gap:8px;flex-wrap:wrap}
+  .btns button{flex:1 1 auto;padding:11px 10px;font-size:15px;border:1px solid #ccc;background:#f4f6f9;border-radius:9px;cursor:pointer;min-width:120px}
+  .btns button.main{background:var(--bleu);color:#fff;border-color:var(--bleu);font-weight:700}
+  .btns button.green{background:#1a7a3a;color:#fff;border-color:#1a7a3a;font-weight:700}
+  .live{margin-top:8px;min-height:18px;font-size:13.5px;color:var(--gris);font-style:italic}
+  .hint{font-size:12.5px;color:#666;margin-top:6px}
+  .avalider{margin-top:8px;font-size:13px;color:#7a5a00;background:#fff7e0;border:1px solid #ecd58a;border-radius:8px;padding:7px 10px}
+  .choix{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:10px}
+  .choix label{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 13px;border:1.5px solid #cbd2dc;border-radius:999px;font-size:14px;cursor:pointer;user-select:none}
+  .choix label:has(input:checked){border-color:var(--bleu);background:#eaf1fa;font-weight:600;color:var(--bleu)}
+  .choix input{margin:0;width:16px;height:16px}
+
+  .doc{font-size:15px}
+  .entete{display:flex;gap:12px;align-items:center;border-bottom:2px solid var(--bleu);padding-bottom:8px;margin-bottom:12px}
+  .entete img{max-height:56px;max-width:180px}
+  .entete-nom{font-weight:800;font-size:17px;color:var(--bleu)}
+  .entete-ligne{font-size:12px;color:#444}
+  h1{font-size:21px;color:var(--bleu);margin:8px 0 2px}
+  .pour{font-size:14px;color:#333;margin:0 0 12px}
+  h3{font-size:15px;color:#fff;background:var(--bleu);margin:16px 0 0;padding:6px 10px;border-radius:6px 6px 0 0}
+  ul{margin:0;padding:8px 12px 8px 30px;border:1px solid #c9d3e2;border-top:none;border-radius:0 0 6px 6px}
+  li{margin:3px 0;outline:none}
+  li:focus,.ed:focus{background:#fff8d6}
+  .ed{outline:none;border-bottom:1px dotted #999;padding:0 2px}
+  .urgence{margin-top:18px;border:1.5px solid #b0243a;border-radius:6px;padding:9px 12px;background:#fdf1f2}
+  .urgence b{color:#b0243a}
+  .bloc{break-inside:avoid}
+  .empty{padding:30px 10px;text-align:center;color:#666;font-size:15px}
+  .empty a{color:var(--bleu)}
+
+  @media print{
+    body{background:#fff}
+    .page{max-width:none;padding:0}
+    .bar,.noprint{display:none !important}
+    .ed{border-bottom:none}
+    h3,.urgence{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    @page{size:A4;margin:14mm}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="bar noprint">
+    <div class="btns">
+      <button id="classerAdia" class="green">📁 Classer dans le dossier du patient (ADIA)</button>
+      <button id="savefolder" class="main" style="display:none">💾 Word dans le dossier</button>
+      <button id="word">📝 Word</button>
+      <button id="print">🖨️ Imprimer</button>
+      <button id="reload" title="Reprendre la fiche d'intervention et le plan de traitement">↻ Recharger</button>
+      <button id="origine" title="Revient aux textes d'origine pour toutes les rubriques">↺ Textes d'origine</button>
+    </div>
+    <div id="live" class="live"></div>
+    <div class="hint">Les rubriques suivent la fiche d'intervention (implants, avulsion, comblement, membrane, description) et les actes du plan ; cochez ou décochez pour ce patient. <b>Vos corrections de texte sont retenues pour les patients suivants</b> : relisez chaque rubrique une fois, elle devient la vôtre.</div>
+    <div class="avalider">⚠️ Textes proposés comme point de départ : ils sont à relire et à valider par le praticien avant d'être remis aux patients.</div>
+    <div id="choix" class="choix"></div>
+  </div>
+
+  <div id="doc" class="doc"></div>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var F=window.ADIA_FICHES, esc=F.esc;
+  var MODELES="chir-consignes-modeles-v1", STORE="chir-consignes-v1", PLAN="bitton_fiche_current";
+  var doc=document.getElementById("doc"), choix=document.getElementById("choix");
+  function texte(el){ return el.innerText!=null ? el.innerText : el.textContent; }
+  function norm(s){ return " "+String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ")+" "; }
+  function lirePlan(){ var o=null; try{ o=JSON.parse(localStorage.getItem(PLAN)||"null"); }catch(e){} return (o && o.p) ? o : null; }
+
+  /* Le patient : la fiche d'intervention d'abord, le plan de traitement à défaut. */
+  var data, plan;
+  function charger(){
+    data=F.load(); plan=lirePlan();
+    if((!data || !String(data.nom||"").trim()) && plan && String(plan.p.nom||"").trim()){
+      data={ nom:plan.p.nom, prenom:"", dossier:plan.p.dossier||"", date:plan.p.date||"", implants:[], materiel:[], prf:[], description:"", avulsion:"", alertes:[] };
+    }
+  }
+
+  /* Ce que l'intervention comporte : fiche d'intervention + actes du plan, dent par dent. */
+  function gestes(){
+    var g={}, d=data||{};
+    if((d.implants||[]).length) g.implant=1;
+    if(d.avulsion==="oui") g.extraction=1;
+    (d.materiel||[]).forEach(function(m){ if(/comblement|membrane/i.test(m.titre||"")) g.greffe=1; });
+    var desc=norm(d.description);
+    if(/ sinus| sl /.test(desc)) g.sinus=1;
+    if(/ (extraction|avulsion|dent de sagesse|dents de sagesse)/.test(desc)) g.extraction=1;
+    if(/ (greffe osseuse|comblement|rog|regeneration osseuse|bloc osseux)/.test(desc)) g.greffe=1;
+    if(/ (conjonctif|greffe gingivale|greffe de gencive|palais|epithelio)/.test(desc)) g.gencive=1;
+    if(/ (provisoire|amovible|appareil)/.test(desc)) g.appareil=1;
+    if(/ implant/.test(desc)) g.implant=1;
+    if(plan){
+      Object.keys(plan.teeth||{}).forEach(function(k){
+        var t=norm(plan.teeth[k]);
+        if(/ (exp|ext|extraction|avulsion|decoupe|separer) /.test(t)) g.extraction=1;
+        if(/ (imp|impna|implant|implants) /.test(t)) g.implant=1;
+        if(/ (porcin|bovin|biobank|bprf|greffe|comblement|rog|creos|purgo|gto) /.test(t)) g.greffe=1;
+        if(/ (sinus|sl) /.test(t)) g.sinus=1;
+        if(/ (conjonctif|epithelio|greffe gingivale) /.test(t)) g.gencive=1;
+      });
+    }
+    return g;
+  }
+  /* Alertes : celles de la fiche d'intervention, celles cochées dans le plan, et les antécédents notés au plan. */
+  function alertesTexte(){
+    var l=[].concat((data&&data.alertes)||[]);
+    if(plan){
+      (plan.alertsList||[]).forEach(function(a){ if(plan.alerts && plan.alerts[a.key]) l.push(a.label); });
+      if(plan.p.atcd) l.push(plan.p.atcd);
+    }
+    /* Les allergies ne comptent pas : « allergie à l'aspirine » n'est pas un traitement anticoagulant. */
+    return l.filter(function(a){ return !/^\s*allergies?\b/i.test(String(a)); }).join(", ");
+  }
+  var ANTICOAG=/anticoag|antiagr|avk|aod|eliquis|xarelto|pradaxa|lixiana|apixaban|rivaroxaban|dabigatran|edoxaban|previscan|coumadine|sintrom|kardegic|plavix|clopidogrel|ticagr|brilique|aspirine/i;
+
+  /* Textes d'origine : un point de départ à relire, adapter et valider par le praticien. */
+  var RUBRIQUES=[
+    {id:"heures", court:"Premières heures", titre:"Les premières heures", quand:function(){ return true; }, lignes:[
+      "Mordez sur la compresse pendant 30 minutes, sans la changer. S'il saigne encore, placez une compresse propre roulée et mordez à nouveau 30 minutes.",
+      "Un léger saignement teintant la salive est normal pendant 24 à 48 heures.",
+      "Ne crachez pas, ne rincez pas et ne faites pas de bain de bouche pendant les premières 24 heures.",
+      "Ne touchez pas la zone opérée avec la langue ou les doigts, et ne tirez pas sur la lèvre pour regarder.",
+      "Ne mangez pas tant que l'anesthésie n'a pas disparu (2 à 4 heures) : vous pourriez vous mordre sans vous en rendre compte."
+    ]},
+    {id:"douleur", court:"Douleur", titre:"Douleur et médicaments", quand:function(){ return true; }, lignes:[
+      "Prenez le premier antalgique avant que l'anesthésie ne se dissipe.",
+      "Suivez l'ordonnance : doses et horaires. Si des antibiotiques sont prescrits, prenez-les jusqu'au bout.",
+      "Ne prenez pas d'aspirine ni d'autre médicament sans avis médical.",
+      "La douleur est habituellement modérée et diminue nettement après 2 à 3 jours."
+    ]},
+    {id:"gonflement", court:"Gonflement", titre:"Gonflement et bleus", quand:function(){ return true; }, lignes:[
+      "Appliquez du froid sur la joue (poche de glace dans un linge) par périodes de 10 à 15 minutes, pendant les 48 premières heures.",
+      "Le gonflement est maximal vers le 2e ou le 3e jour, puis diminue. Un bleu sur la joue ou le cou peut apparaître : il disparaît en une à deux semaines.",
+      "Dormez la tête surélevée (deux oreillers) les deux premières nuits."
+    ]},
+    {id:"alimentation", court:"Alimentation", titre:"Alimentation", quand:function(){ return true; }, lignes:[
+      "Pendant 48 à 72 heures : aliments froids ou tièdes, mous, mastiqués du côté opposé.",
+      "Évitez les aliments durs, croquants, épicés ou à petits grains, ainsi que l'alcool.",
+      "Buvez suffisamment, sans utiliser de paille.",
+      "Reprenez une alimentation normale progressivement, selon votre confort."
+    ]},
+    {id:"hygiene", court:"Hygiène", titre:"Hygiène de la bouche", quand:function(){ return true; }, lignes:[
+      "Brossez les autres dents normalement dès le soir de l'intervention.",
+      "Sur la zone opérée : brosse chirurgicale très souple à partir du lendemain, sans appuyer sur la gencive ni sur les fils.",
+      "Le bain de bouche prescrit commence le lendemain, sans gargariser ni rincer vigoureusement.",
+      "Une bonne hygiène est la meilleure protection contre l'infection."
+    ]},
+    {id:"activite", court:"Repos et tabac", titre:"Repos, sport et tabac", quand:function(){ return true; }, lignes:[
+      "Reposez-vous le jour de l'intervention. Pas de sport ni d'effort physique pendant 3 à 5 jours.",
+      "Ne fumez pas : au minimum 72 heures, et si possible jusqu'au retrait des fils. Le tabac retarde la cicatrisation et augmente le risque d'échec.",
+      "Pas de sauna, de hammam ni de bain très chaud pendant la première semaine."
+    ]},
+    {id:"extraction", court:"Extraction", titre:"Après une extraction", quand:function(g){ return g.extraction; }, lignes:[
+      "Un caillot se forme dans l'alvéole : c'est lui qui cicatrise. Ne l'aspirez pas, ne le touchez pas, ne crachez pas.",
+      "Une douleur qui réapparaît ou augmente vers le 3e ou le 4e jour doit nous être signalée.",
+      "Si vous sentez un petit fragment osseux pointer dans les semaines qui suivent, ce n'est pas grave : signalez-le au rendez-vous de contrôle."
+    ]},
+    {id:"implant", court:"Implant", titre:"Après la pose d'un implant", quand:function(g){ return g.implant; }, lignes:[
+      "Mastiquez de l'autre côté jusqu'à ce que nous vous autorisions à charger l'implant.",
+      "Si une petite vis de cicatrisation dépasse de la gencive, nettoyez-la délicatement avec la brosse souple dès le lendemain.",
+      "Si une pièce se dévisse ou bouge, ne la jetez pas et appelez le cabinet.",
+      "Le contrôle de l'intégration de l'implant se fait aux rendez-vous prévus : ne les manquez pas."
+    ]},
+    {id:"greffe", court:"Greffe osseuse", titre:"Après une greffe osseuse ou un comblement", quand:function(g){ return g.greffe; }, lignes:[
+      "Ne pressez pas sur la zone greffée : ni langue, ni doigt, ni mastication de ce côté.",
+      "Quelques petits grains de matériau de greffe peuvent sortir les premiers jours : c'est sans gravité.",
+      "Le gonflement peut être plus marqué qu'après une simple extraction.",
+      "Si une membrane ou un fil apparaît dans la bouche, ne tirez pas dessus et appelez le cabinet."
+    ]},
+    {id:"sinus", court:"Sinus", titre:"Après une greffe de sinus", quand:function(g){ return g.sinus; }, lignes:[
+      "Ne vous mouchez pas pendant 2 à 3 semaines. Essuyez simplement le nez.",
+      "Si vous devez éternuer, faites-le la bouche ouverte, sans pincer le nez.",
+      "N'aspirez pas avec une paille, ne soufflez pas fort (instrument à vent, ballon) et ne fumez pas.",
+      "Pas d'avion ni de plongée sous-marine pendant 3 à 4 semaines, sauf accord du chirurgien.",
+      "Un léger saignement par le nez les premiers jours est possible. Une fièvre, un écoulement nasal sale ou une douleur de la joue qui augmente doivent nous être signalés.",
+      "Prenez les médicaments prescrits pour le nez et le sinus en suivant l'ordonnance."
+    ]},
+    {id:"gencive", court:"Greffe de gencive", titre:"Après une greffe de gencive", quand:function(g){ return g.gencive; }, lignes:[
+      "Le site de prélèvement (palais) est souvent plus sensible que la zone greffée : portez la plaque palatine si elle vous a été remise.",
+      "Ne brossez pas la zone greffée avant l'accord du praticien ; brossez normalement les autres dents.",
+      "Ne tirez pas sur la lèvre ou la joue pour regarder la greffe.",
+      "Évitez les aliments chauds, acides ou épicés tant que le palais est sensible."
+    ]},
+    {id:"appareil", court:"Appareil", titre:"Votre appareil provisoire", quand:function(g){ return g.appareil; }, lignes:[
+      "Ne portez votre appareil amovible sur la zone opérée qu'avec notre accord.",
+      "S'il appuie sur la gencive ou blesse, retirez-le et appelez le cabinet : ne le retouchez pas vous-même.",
+      "Retirez-le pour dormir et nettoyez-le après chaque repas, sauf consigne contraire."
+    ]},
+    {id:"anticoag", court:"Anticoagulant", titre:"Votre traitement anticoagulant ou antiagrégant", quand:function(){ return ANTICOAG.test(alertesTexte()); }, lignes:[
+      "Ne modifiez pas et n'arrêtez pas votre traitement sans avis médical.",
+      "Si un saignement ne s'arrête pas après 20 minutes de compression ferme sur une compresse, appelez le cabinet."
+    ]}
+  ];
+
+  function lire(k){ try{ return JSON.parse(localStorage.getItem(k)||"{}")||{}; }catch(e){ return {}; } }
+  function ecrire(k,o){ try{ localStorage.setItem(k, JSON.stringify(o)); }catch(e){} }
+  function saisies(){ return lire(STORE)[F.cle(data)]||{}; }
+  function lignesDe(r){ var m=lire(MODELES)[r.id]; return (Array.isArray(m) && m.length) ? m : r.lignes; }
+  function retenue(r, g){ var s=saisies(); return ("r_"+r.id in s) ? !!s["r_"+r.id] : !!r.quand(g); }
+
+  function render(){
+    if(!data || (!String(data.nom||"").trim() && !(data.implants||[]).length)){
+      choix.innerHTML="";
+      doc.innerHTML='<div class="empty">Aucune intervention à reprendre.<br>Ouvrez le <a href="plan-de-traitement.html">plan de traitement</a> ou la <a href="fiche-intervention.html">fiche d’intervention</a>, saisissez le patient, puis revenez ici.</div>';
+      return;
+    }
+    var g=gestes();
+    choix.innerHTML=RUBRIQUES.map(function(r){ return '<label><input type="checkbox" data-r="'+r.id+'"'+(retenue(r,g)?" checked":"")+'> '+esc(r.court)+'</label>'; }).join("");
+    var d=F.parseDateFr(data.date), e=F.entete(), s=saisies();
+    var h=F.enteteHtml();
+    h+='<h1>Vos consignes après l’intervention</h1>';
+    h+='<p class="pour">'+esc(((data.prenom||"")+" "+(data.nom||"").toUpperCase()).trim())+(d?' — intervention du '+esc(F.fmtLong(d)):'')+'</p>';
+    RUBRIQUES.filter(function(r){ return retenue(r,g); }).forEach(function(r){
+      h+='<div class="bloc"><h3>'+esc(r.titre)+'</h3><ul data-r="'+r.id+'">'
+        +lignesDe(r).map(function(l){ return '<li contenteditable="true">'+esc(l)+'</li>'; }).join("")+'</ul></div>';
+    });
+    var tel=("tel" in s)?s.tel:(e.telephone||"");
+    h+='<div class="urgence bloc"><b>Appelez le cabinet</b> en cas de saignement qui ne s’arrête pas malgré la compression, de douleur forte malgré le traitement, de fièvre, ou de gonflement qui augmente après le 3<sup>e</sup> jour.'
+      +'<br>Cabinet : <span class="ed" contenteditable="true" data-id="tel">'+esc(tel)+'</span>'
+      +' — en dehors des horaires : <span class="ed" contenteditable="true" data-id="garde">'+esc(("garde" in s)?s.garde:"service de garde dentaire, ou le 15")+'</span>.</div>';
+    h+='<p class="pour" style="margin-top:14px">Rendez-vous de contrôle et retrait des fils : <span class="ed" contenteditable="true" data-id="rdv">'+esc(s.rdv||"")+'</span></p>';
+    doc.innerHTML=h;
+  }
+
+  /* Une correction de texte devient le modèle du cabinet pour cette rubrique. */
+  doc.addEventListener("input", function(ev){
+    var ul=ev.target.closest("ul[data-r]");
+    if(ul){
+      var m=lire(MODELES); m[ul.getAttribute("data-r")]=[].map.call(ul.querySelectorAll("li"), function(li){ return texte(li).replace(/ /g," ").trim(); }).filter(Boolean);
+      ecrire(MODELES, m); return;
+    }
+    var el=ev.target.closest("[data-id]");
+    if(el && data){ var o=lire(STORE), k=F.cle(data); o[k]=o[k]||{}; o[k][el.getAttribute("data-id")]=texte(el).replace(/ /g," ").trim(); ecrire(STORE,o); }
+  });
+  choix.addEventListener("change", function(ev){
+    var c=ev.target; if(!c.matches("input[data-r]") || !data) return;
+    var o=lire(STORE), k=F.cle(data); o[k]=o[k]||{}; o[k]["r_"+c.getAttribute("data-r")]=c.checked; ecrire(STORE,o); render();
+  });
+
+  charger();
+  var bar=F.barre({
+    titre:function(){ return F.titreFichier(data,"Consignes_post_operatoires"); },
+    dossier:function(){ return data&&data.dossier; },
+    recharger:function(){ charger(); render(); bar.dire(data?"✓ Fiche d’intervention et plan repris.":"Aucune intervention à reprendre."); }
+  });
+  document.getElementById("origine").addEventListener("click", function(){
+    if(!confirm("Revenir aux textes d'origine pour toutes les rubriques ? Vos corrections seront effacées.")) return;
+    try{ localStorage.removeItem(MODELES); }catch(e){}
+    render(); bar.dire("Textes d'origine rétablis.");
+  });
+  render();
+})();
+</script>
+</body>
+</html>

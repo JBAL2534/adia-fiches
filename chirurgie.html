@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADIA — Chirurgie</title>
+<link rel="manifest" href="chirurgie.webmanifest">
+<meta name="theme-color" content="#173a63">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#eef1f5;color:#111;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+  .card{max-width:640px;margin:40px auto;background:#fff;border-radius:18px;overflow:hidden;
+    box-shadow:0 12px 34px rgba(20,40,80,.12)}
+  .hdr{background:linear-gradient(160deg,#22528f,#173a63);color:#fff;padding:24px 26px}
+  .hdr h1{margin:0;font-size:20px;letter-spacing:.02em}
+  .hdr p{margin:4px 0 0;font-size:13px;color:#cfe2f6}
+  .body{padding:22px 26px 28px}
+  a.doc{display:block;text-decoration:none;border:1px solid #dbe2ec;border-radius:14px;
+    padding:18px 20px;margin:0 0 14px;background:#f7f9fc;transition:border-color .1s, background .1s}
+  a.doc:hover{border-color:#22528f;background:#eef3fa}
+  a.doc .t{display:block;font-weight:800;font-size:17px;color:#173a63}
+  a.doc .s{display:block;font-size:13px;color:#5a6b85;margin-top:3px}
+  h2.grp{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#5a6b85;margin:18px 0 8px}
+  h2.grp:first-child{margin-top:0}
+  .ordre{font-size:13px;color:#44546c;margin:0 0 12px;line-height:1.4}
+  a.doc .n{display:inline-block;width:26px;height:26px;line-height:26px;margin-right:9px;border-radius:50%;background:#173a63;color:#fff;font-size:13px;text-align:center;vertical-align:1px}
+  .note{font-size:12px;color:#6b7a90;margin:6px 0 0}
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="hdr">
+      <h1>ADIA — Chirurgie</h1>
+      <p>Chirurgie orale et implantaire — choisissez le document à ouvrir</p>
+    </div>
+    <div class="body">
+      <h2 class="grp">Chirurgie implantaire</h2>
+      <p class="ordre">Dans l'ordre : le plan de traitement, puis le devis à prévoir pour le correspondant, puis la fiche d'intervention, qui remplit les documents suivants. Une barre en haut de chaque page permet de passer de l'un à l'autre.</p>
+      <a class="doc" href="plan-de-traitement.html">
+        <span class="t"><span class="n">1</span>Plan de traitement</span>
+        <span class="s">Odontogramme, actes par dent, séances et rendez-vous.</span>
+      </a>
+      <a class="doc" href="devis-a-prevoir.html">
+        <span class="t"><span class="n">2</span>Devis à prévoir</span>
+        <span class="s">À joindre au courrier du correspondant : chirurgie (extractions, greffes, sinus), implants et prothèse, repris du plan de traitement.</span>
+      </a>
+      <a class="doc" href="fiche-intervention.html">
+        <span class="t"><span class="n">3</span>Fiche d'intervention</span>
+        <span class="s">Préparation opératoire : implants, matériel, PRF, alertes médicales, dictée.</span>
+      </a>
+      <a class="doc" href="consignes-chirurgie.html">
+        <span class="t"><span class="n">4</span>Consignes post-opératoires</span>
+        <span class="s">À remettre au patient : conseils après extraction, implant, greffe osseuse, sinus, greffe de gencive.</span>
+      </a>
+      <a class="doc" href="liaison-prothese.html">
+        <span class="t"><span class="n">5</span>Fiche de liaison prothèse</span>
+        <span class="s">Pour le correspondant ou le laboratoire : transferts, scan bodies, analogues, délais.</span>
+      </a>
+      <a class="doc" href="passeport-implantaire.html">
+        <span class="t"><span class="n">6</span>Passeport chirurgie implantaire</span>
+        <span class="s">Modèle de l'Ordre : implants, greffe, mise en charge.</span>
+      </a>
+      <a class="doc" href="tracabilite.html">
+        <span class="t"><span class="n">7</span>Traçabilité de l'intervention</span>
+        <span class="s">Trousses, forets, implants, biomatériaux : lots scannés à la douchette ou cadres à étiquettes.</span>
+      </a>
+      <p class="note"><a href="manuel-chirurgie.html" style="color:#173a63;font-weight:700">📘 Manuel d'utilisation</a> — premiers réglages, parcours d'un patient, impression et rangement.</p>
+      <p class="note">Pour l'installer comme une application, ouvrez cette page dans Chrome ou Edge, puis l'icône ⊕ dans la barre d'adresse.</p>
+    </div>
+  </div>
+<script>
+// Pages gardées en mémoire : après une première ouverture, tout fonctionne sans internet.
+if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
+  window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
+}
+</script>
+</body>
+</html>
