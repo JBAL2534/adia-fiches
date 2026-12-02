@@ -647,7 +647,10 @@ document.addEventListener('DOMContentLoaded', async function() {
     var hosts=["http://127.0.0.1:8765/classer-fiche","http://localhost:8765/classer-fiche"];
     for(var i=0;i<hosts.length;i++){
       try{
-        var res=await fetch(hosts[i]+"?folder_id="+encodeURIComponent(n)+"&filename="+encodeURIComponent(FICHIER),{method:"POST",headers:{"Content-Type":"application/json"},body:new Blob([txt],{type:"application/json"})});
+        /* 2 secondes au plus par adresse : sans programme ADIA sur le poste (ou si Chrome attend l'autorisation « réseau local »), on n'attend pas indéfiniment */
+        var ctl=window.AbortController?new AbortController():null, minu=ctl?setTimeout(function(){ ctl.abort(); },2000):0;
+        var res=await fetch(hosts[i]+"?folder_id="+encodeURIComponent(n)+"&filename="+encodeURIComponent(FICHIER),{method:"POST",headers:{"Content-Type":"application/json"},body:new Blob([txt],{type:"application/json"}),signal:ctl?ctl.signal:undefined});
+        clearTimeout(minu);
         if(res.ok){ setVu(n, o.enregistre); return true; }
       }catch(e){}
     }
@@ -717,15 +720,23 @@ document.addEventListener('DOMContentLoaded', async function() {
   elDos.addEventListener("change", function(){ if(!DEPUIS_FICHIER) ouvrir(num(), true); });
 
   /* ---- bouton « Nouveau patient » : plan vierge, après avoir rangé le plan en cours dans son dossier ---- */
+  var npEnCours=false;
   window.adiaNouveauPatient=async function(){
+    if(npEnCours) return;
     var cur=etatPlan(), pp=cur.p||{}, ancien=proprio()||num();
     var qui=[pp.nom, pp.dossier?("n° "+pp.dossier):""].filter(Boolean).join(" / ");
     var rempli=!!(qui || Object.keys(cur.teeth||{}).length);
-    if(rempli && !confirm("Commencer un plan vierge pour un nouveau patient ?"+(qui?"\n\nLe plan de "+qui+" et sa fiche d\u2019intervention quittent l\u2019écran : tout repart de zéro.":""))) return;
-    if(ancien && !DEPUIS_FICHIER){
-      var sauve=await ecrire(ancien, snap(), false);
-      if(!sauve && rempli && !confirm("Le plan du patient n° "+ancien+" n\u2019a pas pu être enregistré dans son dossier (dossier « docpatient » non choisi ou passerelle éteinte).\n\nContinuer quand même ? Ce plan serait perdu.")) return;
-    }
+    if(rempli && !confirm("Commencer un plan vierge pour un nouveau patient ?"+(qui?"\n\nLe plan de "+qui+" et sa fiche d\u2019intervention quittent l\u2019écran : tout repart de zéro.":""))){ dire("Nouveau patient annulé : le plan en cours reste à l\u2019écran.", true); return; }
+    npEnCours=true;
+    try{
+      if(ancien && !DEPUIS_FICHIER){
+        dire("Nouveau patient : rangement du plan en cours…");
+        var sauve=false; try{ sauve=await ecrire(ancien, snap(), false); }catch(e){}
+        if(!sauve && rempli && !confirm("Le plan du patient n° "+ancien+" n\u2019a pas pu être rangé dans son dossier (dossier « docpatient » non choisi, ou programme ADIA absent).\n\nUne copie de secours est gardée sur ce poste.\n\nCommencer quand même le nouveau patient ?")){ dire("Nouveau patient annulé : le plan en cours reste à l\u2019écran.", true); return; }
+      }
+    } finally { npEnCours=false; }
+    /* copie de secours du plan qui quitte l'écran (le dernier seulement), sur ce poste */
+    try{ if(rempli) localStorage.setItem("adia-plan-precedent-"+KEYS[0], JSON.stringify({quitte:new Date().toISOString(), plan:cur})); }catch(e){}
     var vierge={ teeth:{}, alerts:{}, bprf:"", sessions:[{duree:"",actes:""}], activeTooth:null, activeSession:0,
       p:{ nom:"", dossier:"", correspondant:"", date:"", allergies:"", atcd:"", complements:"" } };
     ["actsList","alertsList","correspondents"].forEach(function(k){ if(cur[k]) vierge[k]=cur[k]; });
