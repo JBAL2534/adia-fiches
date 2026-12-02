@@ -4,7 +4,7 @@
    répond pas en 3 secondes, ou s'il renvoie une page d'erreur (panne de l'hébergeur),
    on sert la copie gardée. Aucune donnée de patient ici :
    seuls les fichiers de l'application sont concernés. */
-var CACHE="adia-fiches-v43";
+var CACHE="adia-fiches-v44";
 var FICHIERS=[
   "./","index.html",
   "fiche-intervention.html","plan-de-traitement.html","liaison-prothese.html",

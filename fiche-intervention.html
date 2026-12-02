@@ -7,6 +7,7 @@
 <title>Fiche intervention – v6.5</title>
 <link rel="manifest" href="manifest.webmanifest">
 <script src="fiches-nav.js" defer></script>
+<script src="references.js"></script>
 <meta name="theme-color" content="#173a63">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -802,7 +803,8 @@
     var m=String(t||"").replace(/,/g,".").match(/(\d+(?:\.\d+)?)\s*[x×X*]\s*(\d+(?:\.\d+)?)/);
     if(!m) return "";
     function f(n){ n=+n; return String(n).replace(".",","); }
-    return f(m[1])+" × "+f(m[2]);
+    var d=+m[1], dt=(Math.round(d)===d) ? d.toFixed(1) : String(d);   /* diamètre : toujours une décimale (3,0 · 5,0) */
+    return dt.replace(".",",")+" × "+f(m[2]);
   }
   /* « 4,3 × 10 / réf 123 / lot 45 » -> {taille:"4,3 × 10", reste:"réf 123 / lot 45"} */
   function couperSpec(spec){
@@ -813,6 +815,7 @@
   }
   function joindreSpec(taille, reste){ return [taille, String(reste||"").trim()].filter(Boolean).join(" / "); }
   var tailles=lireTailles();
+  if(tailles){ Object.keys(tailles).forEach(function(k){ var vu={}; tailles[k]=(tailles[k]||[]).map(normTaille).filter(function(t){ if(!t||vu[t]) return false; vu[t]=1; return true; }); }); }
   if(!tailles){   /* premier passage : on part des tailles déjà utilisées sur ce poste (favoris, implants en cours) */
     tailles={};
     (function(){ try{ var f=JSON.parse(localStorage.getItem("fiche-implants-favoris-v1")); return Array.isArray(f)?f:[]; }catch(e){ return []; } })().concat(implants).forEach(function(it){ var t=couperSpec(it.spec).taille; if(it.sys && t){ (tailles[it.sys]=tailles[it.sys]||[]); if(tailles[it.sys].indexOf(t)<0) tailles[it.sys].push(t); } });
@@ -834,6 +837,20 @@
     var p=c.taille.split(" × "); if(p[0]!==de) return spec;
     var t=vers+" × "+p[1]; retenirTaille(apres, t);
     return joindreSpec(t, c.reste);
+  }
+  /* Plateforme que la fiche de liaison déduira en « auto » (même règle que liaison-prothese.html) */
+  function plateformeDeduite(it){
+    var R=window.ADIA_REFS||{}, s=String(it.spec||"").replace(/,/g,".");
+    var p=s.match(/\b(NP|RP|WP)\b/i); if(p) return p[1].toUpperCase();
+    var info=(R.systemes||{})[it.sys]||{famille:"autre"};
+    if(info.plateforme) return info.plateforme;
+    if(info.famille!=="conique") return "";
+    var xy=s.match(/(\d+(?:\.\d+)?)\s*[x×X]\s*(\d+(?:\.\d+)?)/); if(!xy) return "";
+    var d=+xy[1];
+    if(d<=3.1) return info.actif?"3.0":"NP";
+    if(d<=(info.np_max||3.6)+0.01) return "NP";
+    if(d<=5.2) return "RP";
+    return "WP";
   }
   var DERNIER_SYS="fiche-dernier-systeme-v1";
   function noterSysteme(sys){ try{ if(sys) localStorage.setItem(DERNIER_SYS, sys); }catch(e){} }
@@ -910,6 +927,9 @@
       var plat=document.createElement("select"); plat.className="impsys"; plat.title="Plateforme prothétique";
       [["auto","Plateforme : auto"],["NP","NP"],["RP","RP"],["WP","WP"],["3.0","Active 3.0"]].forEach(function(o){
         var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; if((it.plat||"auto")===o[0]) op.selected=true; plat.appendChild(op); });
+      /* « auto » montre la plateforme trouvée d'après le système et le diamètre */
+      function majAuto(){ var d=plateformeDeduite(implants[idx]); plat.options[0].textContent="Plateforme : auto"+(d?" ("+(d==="3.0"?"Active 3.0":d)+")":" (choisir la taille)"); }
+      majAuto();
       plat.addEventListener("change", function(){ implants[idx].plat=plat.value; saveImplants(); });
       // Multi-unit déjà en place : la liaison bascule sur les composants MUA.
       var mua=document.createElement("select"); mua.className="impsys"; mua.title="Pilier Multi-unit posé";
@@ -924,6 +944,7 @@
       var fav=document.createElement("button"); fav.type="button"; fav.className="del"; fav.style.color="#e0a800"; fav.style.fontSize="20px";
       function majFav(){ var on=favIndex(implants[idx])>=0; fav.textContent=on?"★":"☆"; fav.title=on?"Retirer des favoris":"Mettre cet implant en favori"; }
       majFav();
+      taille.addEventListener("change", majAuto); spec.addEventListener("input", majAuto);
       taille.addEventListener("change", majFav); spec.addEventListener("input", majFav); plat.addEventListener("change", majFav);
       fav.addEventListener("click", function(ev){ ev.preventDefault();
         var cur=implants[idx], k=favIndex(cur);
