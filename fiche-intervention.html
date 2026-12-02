@@ -825,6 +825,16 @@
   function taillesDe(sys){
     return (tailles[sys]||[]).slice().sort(function(a,b){ var x=a.replace(",",".").split(" × "), y=b.replace(",",".").split(" × "); return (+x[0]-+y[0]) || (+x[1]-+y[1]); });
   }
+  /* Plateforme NP : Ø3,5 chez NobelActive, Ø3,75 chez NobelParallel. En changeant de système,
+     le diamètre NP suit (la longueur est gardée). */
+  var NP_DIAM={"NobelActive":"3,5","NobelParallel":"3,75"};
+  function equivalentNP(avant, apres, spec){
+    var de=NP_DIAM[avant], vers=NP_DIAM[apres]; if(!de || !vers || de===vers) return spec;
+    var c=couperSpec(spec); if(!c.taille) return spec;
+    var p=c.taille.split(" × "); if(p[0]!==de) return spec;
+    var t=vers+" × "+p[1]; retenirTaille(apres, t);
+    return joindreSpec(t, c.reste);
+  }
   var DERNIER_SYS="fiche-dernier-systeme-v1";
   function noterSysteme(sys){ try{ if(sys) localStorage.setItem(DERNIER_SYS, sys); }catch(e){} }
   /* ---- Implants favoris : les plus utilisés, ajoutés d'un clic (système + Ø × L / réf + plateforme) ---- */
@@ -868,7 +878,12 @@
         var op=document.createElement("option"); op.value=o; op.textContent=o;
         if(o===it.sys) op.selected=true; sel.appendChild(op);
       });
-      sel.addEventListener("change", function(){ implants[idx].sys=sel.value; noterSysteme(sel.value); saveImplants(); renderImplants(); });
+      sel.addEventListener("change", function(){
+        var avant=implants[idx].sys;
+        implants[idx].sys=sel.value; noterSysteme(sel.value);
+        implants[idx].spec=equivalentNP(avant, sel.value, implants[idx].spec);
+        saveImplants(); renderImplants();
+      });
       var dent=document.createElement("input"); dent.type="text"; dent.className="sm";
       dent.placeholder="N° dent"; dent.value=it.dent||"";
       dent.addEventListener("input", function(){ implants[idx].dent=dent.value; saveImplants(); });
