@@ -163,7 +163,7 @@
 
   /* Ø et longueur depuis le texte libre « Ø × L / réf » de la fiche. */
   function parseSpec(spec){
-    var s=String(spec||"").replace(",",".");
+    var s=String(spec||"").replace(/,/g,".");   /* toutes les virgules : « 3,5 × 11,5 » */
     var o={d:null,l:null,ref:null,lot:null,plat:null};
     var xy=s.match(/(\d+(?:\.\d+)?)\s*[x×X]\s*(\d+(?:\.\d+)?)/);
     if(xy){ o.d=+xy[1]; o.l=+xy[2]; }
@@ -182,6 +182,7 @@
     var sp=parseSpec(imp.spec);
     if(sp.plat) return sp.plat;
     var sysInfo=(R.systemes||{})[imp.sys]||{famille:"autre"};
+    if(sysInfo.plateforme) return sysInfo.plateforme;   /* gamme S : connexion unique, quel que soit le diamètre */
     if(sysInfo.famille!=="conique") return null;
     if(sp.d!=null){
       if(sp.d<=3.1) return sysInfo.actif?"3.0":"NP";

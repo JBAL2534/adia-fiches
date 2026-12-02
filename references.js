@@ -78,6 +78,9 @@ window.ADIA_REFS = {
     "NobelActive":   { famille: "conique", actif: true },
     "NobelParallel": { famille: "conique", actif: false },
     "NA":            { famille: "conique", actif: true },
+    /* Gamme S (Nobel Biocare) : une seule connexion prothétique NP pour tous les diamètres. */
+    "NobelActive S":   { famille: "conique", actif: true,  plateforme: "NP" },
+    "NobelParallel S": { famille: "conique", actif: false, plateforme: "NP" },
     "Replace":       { famille: "conique", actif: false },
     "TBR":           { famille: "autre" },
     "Autre":         { famille: "autre" }
