@@ -1,9 +1,10 @@
 /* ADIA Fiches — fonctionnement sans internet.
    Les pages sont gardées en mémoire sur le poste. Avec internet, on prend toujours
    la version en ligne (donc la plus récente) ; sans internet, ou si le réseau ne
-   répond pas en 3 secondes, on sert la copie gardée. Aucune donnée de patient ici :
+   répond pas en 3 secondes, ou s'il renvoie une page d'erreur (panne de l'hébergeur),
+   on sert la copie gardée. Aucune donnée de patient ici :
    seuls les fichiers de l'application sont concernés. */
-var CACHE="adia-fiches-v42";
+var CACHE="adia-fiches-v43";
 var FICHIERS=[
   "./","index.html",
   "fiche-intervention.html","plan-de-traitement.html","liaison-prothese.html",
@@ -40,8 +41,10 @@ self.addEventListener("fetch", function(e){
   });
   var attente=new Promise(function(res){ setTimeout(res, 3000); }).then(copie);
 
+  /* Une page d'erreur du serveur (panne de GitHub, 5xx…) ne remplace jamais la copie gardée. */
+  var reseauBon=reseau.then(function(rep){ return (rep && rep.ok) ? rep : null; }).catch(function(){ return null; });
   e.respondWith(
-    Promise.race([reseau.catch(function(){ return null; }), attente]).then(function(rep){
+    Promise.race([reseauBon, attente]).then(function(rep){
       if(rep) return rep;
       return copie().then(function(c){ return c || reseau; });
     })
