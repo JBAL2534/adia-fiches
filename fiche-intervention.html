@@ -927,25 +927,34 @@
     var box=document.getElementById("implantList");
     if(box.lastChild) flash(box.lastChild.querySelector("input"));
   }
-  /* ---- Implants repris du plan de traitement : une ligne par dent notée « imp » ou « impna »,
-     seulement si la fiche n'a encore aucun implant et qu'elle concerne le même patient que le plan.
-     Une ligne retirée à la main n'est pas recréée (on retient ce qui a déjà été repris). */
+  /* ---- Implants repris du plan de traitement : une ligne par dent notée « imp », « impna » ou « implant ».
+     À chaque ouverture de la fiche, les dents ajoutées au plan depuis la dernière fois arrivent aussi.
+     Jamais pour une fiche d'un autre patient ; une dent déjà présente n'est pas doublée ;
+     une ligne retirée à la main n'est pas recréée (on retient les dents déjà reprises pour ce patient). */
   function implantsDuPlan(){
     try{
-      if(implants.length) return;
       var plan=JSON.parse(localStorage.getItem("bitton_fiche_current")||"null"); if(!plan || !plan.teeth) return;
-      var pd=String((plan.p&&plan.p.dossier)||"").trim(), fd=((document.getElementById("dossier")||{}).value||"").trim();
-      var fn=((document.getElementById("nom")||{}).value||"").trim();
-      if(fd ? (pd && fd!==pd) : !!fn) return;     // la fiche est déjà celle d'un autre patient
-      var dents=Object.keys(plan.teeth).filter(function(d){ return /(^|[\s,;+\/])(imp|impna|implant)(?=$|[\s,;+\/])/i.test(String(plan.teeth[d]||"")); })
+      var pd=String((plan.p&&plan.p.dossier)||"").trim(), pn=String((plan.p&&plan.p.nom)||"").trim();
+      var fd=((document.getElementById("dossier")||{}).value||"").trim(), fn=((document.getElementById("nom")||{}).value||"").trim();
+      /* la fiche est celle d'un autre patient : n° de dossier différent, ou, sans n° de dossier, un nom absent du plan */
+      if(fd ? (pd && fd!==pd) : (fn && pn.toLowerCase().indexOf(fn.toLowerCase())<0)) return;
+      var dents=Object.keys(plan.teeth).filter(function(d){ return /(^|[\s,;+\/])(imp|impna|implant|implants)(?=$|[\s,;+\/])/i.test(String(plan.teeth[d]||"")); })
         .sort(function(a,b){ return (+a)-(+b); });
-      if(!dents.length) return;
-      var sig=[pd, (plan.p&&plan.p.nom)||"", dents.join(",")].join("|");
-      if(localStorage.getItem("fiche-implants-depuis-plan-v1")===sig) return;
-      var sys=localStorage.getItem(DERNIER_SYS)||""; if(SYSTEMES.indexOf(sys)<0) sys=SYSTEMES[0]||"NobelActive";
-      dents.forEach(function(d){ implants.push({sys:sys, dent:d, spec:"", plat:"auto", mua:""}); });
-      localStorage.setItem("fiche-implants-depuis-plan-v1", sig);
-      saveImplants();
+      var KEY="fiche-implants-depuis-plan-v2", patient=pd+"|"+pn, deja=[];
+      try{ var m=JSON.parse(localStorage.getItem(KEY)||"null"); if(m && m.patient===patient && Array.isArray(m.dents)) deja=m.dents; }catch(e){}
+      if(!deja.length){   /* reprise de l'ancienne mémoire (v1 : « dossier|nom|dents ») */
+        var v1=String(localStorage.getItem("fiche-implants-depuis-plan-v1")||"").split("|");
+        if(v1.length===3 && v1[0]+"|"+v1[1]===patient) deja=v1[2].split(",").filter(Boolean);
+      }
+      var presentes={}; implants.forEach(function(it){ String(it.dent||"").split(/[\s,;+\/]+/).forEach(function(d){ if(d) presentes[d]=1; }); });
+      var nouvelles=dents.filter(function(d){ return deja.indexOf(d)<0 && !presentes[d]; });
+      if(nouvelles.length){
+        var sys=localStorage.getItem(DERNIER_SYS)||""; if(SYSTEMES.indexOf(sys)<0) sys=SYSTEMES[0]||"NobelActive";
+        nouvelles.forEach(function(d){ implants.push({sys:sys, dent:d, spec:"", plat:"auto", mua:""}); });
+        implants.sort(function(a,b){ var x=parseInt(a.dent,10), y=parseInt(b.dent,10); if(isNaN(x)) return 1; if(isNaN(y)) return -1; return x-y; });
+        saveImplants();
+      }
+      localStorage.setItem(KEY, JSON.stringify({patient:patient, dents:deja.concat(dents.filter(function(d){ return deja.indexOf(d)<0; }))}));
     }catch(e){}
   }
   implantsDuPlan();
