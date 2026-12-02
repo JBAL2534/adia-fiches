@@ -12,7 +12,7 @@ window.ADIA_REFS = {
   plateformes: {
     "NP": {
       libelle: "NP", img_transfert: "transfert-np", img_analogue: "analogue-np", couleur: "#f3b5c6", texte: "#7a1f3f",
-      diametres_implant: [3.5],
+      diametres_implant: [3.5, 3.75],   /* NobelActive 3,5 · NobelParallel 3,75 */
       transfert: { titre: "Transfert d'empreinte fermé",
         lignes: [ { d: "Ø3,6", long: "36 538" }, { d: "Ø5", long: "36 539" } ] },
       scanbody: "IO 2B-A SA (ou IO 2B-A)",
@@ -76,7 +76,7 @@ window.ADIA_REFS = {
   /* Comment reconnaître un système dans la fiche d'intervention. */
   systemes: {
     "NobelActive":   { famille: "conique", actif: true },
-    "NobelParallel": { famille: "conique", actif: false },
+    "NobelParallel": { famille: "conique", actif: false, np_max: 3.75 },   /* NP = Ø3,75 (NobelActive NP = Ø3,5) */
     "NA":            { famille: "conique", actif: true },
     /* Gamme S (Nobel Biocare) : une seule connexion prothétique NP pour tous les diamètres. */
     "NobelActive S":   { famille: "conique", actif: true,  plateforme: "NP" },

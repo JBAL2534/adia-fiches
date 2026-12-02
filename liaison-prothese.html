@@ -186,7 +186,7 @@
     if(sysInfo.famille!=="conique") return null;
     if(sp.d!=null){
       if(sp.d<=3.1) return sysInfo.actif?"3.0":"NP";
-      if(sp.d<=3.6) return "NP";
+      if(sp.d<=(sysInfo.np_max||3.6)+0.01) return "NP";   /* NP : Ø3,5 NobelActive, Ø3,75 NobelParallel */
       if(sp.d<=5.2) return "RP";
       return "WP";
     }
