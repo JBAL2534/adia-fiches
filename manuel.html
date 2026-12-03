@@ -191,7 +191,7 @@
     <tr><td><span class="btn">🖨️ Imprimer</span></td><td>Impression, ou PDF en choisissant « Enregistrer au format PDF » comme imprimante. Les boutons et les aides n'apparaissent pas sur le papier.</td></tr>
     <tr><td><span class="btn">📝 Word</span></td><td>Télécharge le document au format Word.</td></tr>
     <tr><td><span class="btn">💾 Word dans le dossier</span></td><td>Enregistre le Word directement dans un dossier choisi (Chrome et Edge). <b>C'est la voie à utiliser pour ranger les documents dans le dossier du patient.</b></td></tr>
-    <tr><td><span class="btn">📁 Classer dans le dossier (ADIA)</span> et <span class="btn">Importer le patient (ADIA)</span></td><td>Ne fonctionnent qu'avec l'ancienne « Passerelle ADIA ». Voir la partie 8.</td></tr>
+    <tr><td><span class="btn">📁 Classer dans le dossier (ADIA)</span> et <span class="btn">Importer le patient (ADIA)</span></td><td>Avec le Connecteur ADIA (version 0.5.6 ou plus) sur un poste Windows : <b>Importer</b> reprend le patient lu dans Julie, <b>Classer</b> range le document directement dans son dossier. Voir la partie 8.</td></tr>
   </table>
   <p>Tout texte d'un document se corrige en cliquant dessus avant d'imprimer. Les corrections sont retenues pour le patient.</p>
 
@@ -204,8 +204,8 @@
   </ul>
 
   <h2 id="connecteur"><span class="n">8</span>Le Connecteur ADIA</h2>
-  <p>Le Connecteur est un petit programme pour <b>Windows</b>, fourni avec ce manuel (fichier <code>ADIA_Connecteur.zip</code>, version 0.5.5). Il sert à <b>ADIA Clinic</b> : il lit le patient ouvert dans le logiciel <b>Julie</b> et range les documents d'ADIA Clinic dans le dossier du patient.</p>
-  <div class="attention"><b>Le Connecteur ne sert pas aux fiches.</b>Les fiches fonctionnent entièrement sans lui. Leurs boutons <span class="btn">📁 Classer dans le dossier (ADIA)</span> et <span class="btn">Importer le patient (ADIA)</span> s'adressent à l'ancienne Passerelle ADIA et répondent « Passerelle non trouvée » avec le Connecteur. Pour ranger un document, utilisez <span class="btn">💾 Word dans le dossier</span> et le dossier « docpatient » (partie 3). Installez le Connecteur seulement si vous utilisez ADIA Clinic avec Julie.</div>
+  <p>Le Connecteur est un petit programme pour <b>Windows</b>, fourni avec ce manuel (fichier <code>ADIA_Connecteur.zip</code>, version 0.5.6). Il lit le patient ouvert dans le logiciel <b>Julie</b> et range les documents dans le dossier du patient, pour <b>ADIA Clinic</b> comme pour les fiches.</p>
+  <div class="attention"><b>Le Connecteur est facultatif.</b>Les fiches fonctionnent entièrement sans lui, avec <span class="btn">💾 Word dans le dossier</span> et le dossier « docpatient » (partie 3). Il apporte deux boutons utiles si vous travaillez sous Windows avec Julie : <span class="btn">Importer le patient (ADIA)</span> et <span class="btn">📁 Classer dans le dossier (ADIA)</span>.</div>
   <h3>Installation (2 minutes, sans droits d'administrateur)</h3>
   <ol>
     <li>Clic droit sur <code>ADIA_Connecteur.zip</code> › <span class="btn">Extraire tout…</span> › <span class="btn">Extraire</span>.</li>
@@ -220,6 +220,13 @@
     <li>Dans Julie, ouvrez la fiche du patient.</li>
     <li><span class="btn">Ctrl</span> + <span class="btn">Alt</span> + <span class="btn">J</span>, ou bouton <span class="btn">Lire le patient ouvert dans Julie</span> dans la fenêtre du Connecteur.</li>
     <li>Passez dans ADIA Clinic : il affiche le patient reçu et demande confirmation. Vérifiez, puis <span class="btn">Appliquer au dossier</span>.</li>
+  </ol>
+  <h3>Utilisation avec les fiches</h3>
+  <ol>
+    <li>Dans Julie, ouvrez la fiche du patient, puis <span class="btn">Ctrl</span> + <span class="btn">Alt</span> + <span class="btn">J</span>.</li>
+    <li>Dans le plan de traitement ou une fiche : <span class="btn">Importer le patient (ADIA)</span>. Le nom et le numéro de dossier sont repris. Vérifiez que c'est le bon patient.</li>
+    <li>Document terminé : <span class="btn">📁 Classer dans le dossier (ADIA)</span>. Il est rangé dans le dossier du patient. Un document déjà présent n'est jamais écrasé : la nouvelle version est gardée à côté, avec la date et l'heure.</li>
+    <li>La première fois, Chrome peut demander d'autoriser le site des fiches à accéder au réseau local : répondez <span class="btn">Autoriser</span>.</li>
   </ol>
   <p>La notice complète, avec la vérification après installation et la désinstallation, est dans le fichier <code>LISEZ-MOI - notice du connecteur.txt</code> du paquet.</p>
 
@@ -239,7 +246,7 @@
     <tr><td>Les documents portent les coordonnées du Dr Bitton</td><td>L'en-tête n'est pas enregistré : partie 3.</td></tr>
     <tr><td>Le patient n'apparaît pas dans un document</td><td>Vérifiez qu'il est saisi dans le plan, avec son numéro de dossier, puis cliquez sur <span class="btn">↻ Recharger</span> dans le document.</td></tr>
     <tr><td>Un bouton ne fait rien dans la fiche d'intervention</td><td>Vous êtes peut-être dans un écran de réglage des listes : cliquez sur <span class="btn">✓ Terminer</span> (bouton vert).</td></tr>
-    <tr><td>« Passerelle non trouvée »</td><td>Normal sans l'ancienne Passerelle : utilisez <span class="btn">💾 Word dans le dossier</span>.</td></tr>
+    <tr><td>« Connecteur ADIA non trouvé »</td><td>Le Connecteur n'est pas installé, pas lancé, ou en version antérieure à 0.5.6 : vérifiez son icône dans la barre des tâches (partie 8). En attendant, utilisez <span class="btn">💾 Word dans le dossier</span>.</td></tr>
     <tr><td>Plan non enregistré dans le dossier du patient</td><td>Choisissez de nouveau le dossier « docpatient » et acceptez l'autorisation.</td></tr>
   </table>
 

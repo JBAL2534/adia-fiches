@@ -589,7 +589,7 @@
   async function importPatientFromAdia(){
     var msg=document.getElementById("importAdiaMsg");
     function say(t){ if(msg) msg.textContent=t; }
-    say("Lecture de la passerelle…");
+    say("Lecture du Connecteur ADIA…");
     var bases=["http://127.0.0.1:8765","http://localhost:8765"];
     for(var i=0;i<bases.length;i++){
       try{
@@ -601,7 +601,7 @@
         if(folder || label){ var nm=adiaApplyPatient(label,folder); say("Patient importé : "+nm+(folder?(" / "+folder):"")); return; }
         var cv=Number(d && d.captureVersion || 0);
         if(cv>0 && window.adiaModeCabinet && window.adiaModeCabinet()){
-          say("Mode cabinet : la lecture d’écran par IA est désactivée (elle enverrait la capture hors du cabinet). Ouvrez la fiche du patient dans le logiciel, synchronisez avec Ctrl+Alt+A, ou saisissez le nom et le n° à la main.");
+          say("Mode cabinet : la lecture d’écran par IA est désactivée (elle enverrait la capture hors du cabinet). Ouvrez la fiche du patient dans le logiciel, lisez-la avec Ctrl+Alt+J (Connecteur ADIA), ou saisissez le nom et le n° à la main.");
           return;
         }
         if(cv>0){
@@ -611,15 +611,15 @@
             var nm2=adiaApplyPatient(p.patient_label, p.patient_folder_id);
             say("Patient lu : "+(nm2||p.patient_label||"")+(p.patient_folder_id?(" / "+p.patient_folder_id):"")+(p.confidence==="faible"?" — à vérifier":""));
           } else {
-            say("Écran capturé, mais aucune fiche patient claire (nom + n°). Ouvrez la FICHE du patient dans le logiciel, faites Ctrl+Alt+A, puis réessayez.");
+            say("Écran capturé, mais aucune fiche patient claire (nom + n°). Ouvrez la FICHE du patient dans le logiciel, faites Ctrl+Alt+J, puis réessayez.");
           }
           return;
         }
-        say("La passerelle répond, mais aucun patient synchronisé. Ouvrez la fiche du patient, faites Ctrl+Alt+A, puis recliquez ici.");
+        say("Le Connecteur répond, mais aucun patient lu. Ouvrez la fiche du patient dans Julie, faites Ctrl+Alt+J, puis recliquez ici.");
         return;
       }catch(e){ /* essayer l'URL suivante */ }
     }
-    say("Passerelle non trouvée. Lancez « ADIA - Passerelle logiciel » et vérifiez « Activer lien local ADIA ».");
+    say("Connecteur ADIA non trouvé. Vérifiez qu'il est lancé (icône dans la barre des tâches, version 0.5.6 ou plus).");
   }
   (function(){ var b=document.getElementById("importAdia"); if(b) b.addEventListener("click", importPatientFromAdia); })();
   (function(){ var b=document.getElementById("reprendrePlan"); if(!b) return;
@@ -1673,7 +1673,7 @@
       var url=host+"?folder_id="+encodeURIComponent(dossier)+"&filename="+encodeURIComponent(name);
       var r=await fetch(url,{method:"POST",headers:{"Content-Type":type},body:bytes});
       if(!r.ok){ var e={}; try{ e=await r.json(); }catch(_){}
-        throw new Error(e.error||("Erreur passerelle (HTTP "+r.status+")")); }
+        throw new Error(e.error||("Erreur du Connecteur (HTTP "+r.status+")")); }
       return r.json();
     }
     async function envoiDouble(bytes,name,type){
@@ -1692,7 +1692,7 @@
     }catch(e){
       var msg=String(e&&e.message||e);
       if(/Failed to fetch|NetworkError|load failed/i.test(msg))
-        say("Passerelle non trouvée. Lancez « ADIA - Passerelle logiciel » et cochez « Activer lien local ADIA », puis réessayez.",true);
+        say("Connecteur ADIA non trouvé. Vérifiez qu'il est lancé (icône dans la barre des tâches, version 0.5.6 ou plus), puis réessayez.",true);
       else
         say("Classement impossible : "+msg,true);
     }
@@ -2507,7 +2507,7 @@ window.adiaRetourCabinet=function(){ try{ localStorage.removeItem("adia-mode-cab
   }
 
   async function etat(){
-    if(!FS){ box.innerHTML="🗄️ La fiche s\u2019enregistre dans le dossier du patient par la passerelle ADIA. <span id='srvMsg'></span><div id='srvOffre'></div>"; return; }
+    if(!FS){ box.innerHTML="🗄️ La fiche s\u2019enregistre dans le dossier du patient par le Connecteur ADIA. <span id='srvMsg'></span><div id='srvOffre'></div>"; return; }
     var h=await getRoot(), ok=h && await perm(h,false);
     box.innerHTML=(h
       ? "🗄️ Dossiers patients : « "+esc(h.name)+" »"+(ok?" — enregistrement automatique":" — <a href='#' id='srvAuth'>autoriser l\u2019accès</a>")+" · <a href='#' id='srvChg'>changer</a>"
@@ -2576,7 +2576,7 @@ window.adiaRetourCabinet=function(){ try{ localStorage.removeItem("adia-mode-cab
     var ok=await ecrire(n, JSON.parse(cur), false);
     enCours=false;
     if(ok){ dernier=cur; dire("✓ Enregistré dans le dossier n° "+n+" à "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+"."); }
-    else if(!bloque){ dire("⚠️ Pas d\u2019accès au dossier du patient : choisissez « docpatient » ou lancez la passerelle ADIA.", true); }
+    else if(!bloque){ dire("⚠️ Pas d\u2019accès au dossier du patient : choisissez « docpatient » ou lancez le Connecteur ADIA.", true); }
   }, 2500);
 
   /* ---- ouvrir la fiche d'un patient (ou une fiche vierge) ---- */

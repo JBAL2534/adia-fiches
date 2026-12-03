@@ -34,7 +34,7 @@
     var res=await fetchPatient();
     if(res && (res.label||res.folder)){ waitFill(res.label,res.folder,20);
       if(b){ b.textContent='✓ '+(res.label||res.folder); setTimeout(function(){b.textContent='Importer patient (ADIA)';},2600); }
-    } else if(b){ b.textContent = res&&res.empty ? 'Aucun patient synchronisé (Ctrl+Alt+A)' : 'Passerelle non trouvée';
+    } else if(b){ b.textContent = res&&res.empty ? 'Aucun patient lu (Ctrl+Alt+J dans Julie)' : 'Connecteur ADIA non trouvé';
       setTimeout(function(){b.textContent='Importer patient (ADIA)';},3200); }
   }
   function addBtn(){
@@ -151,7 +151,7 @@
       toast('✓ Plan classé dans le dossier n° '+dossier+' : version ré-ouvrable (.html) + Word.');
     }catch(e){
       files.forEach(function(f){ download(new Blob([f.body],{type:f.ct}), f.name); });
-      if(/Failed to fetch|NetworkError|load failed/i.test(String(e&&e.message||e))) toast('Passerelle non trouvée — plan téléchargé. Lancez la passerelle pour le classer.',true);
+      if(/Failed to fetch|NetworkError|load failed/i.test(String(e&&e.message||e))) toast('Connecteur ADIA non trouvé — plan téléchargé. Lancez le Connecteur pour le classer.',true);
       else toast('Classement refusé ('+String(e.message||e).slice(0,40)+') — plan téléchargé.',true);
     }
   }
