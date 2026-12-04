@@ -972,8 +972,14 @@
       var plan=JSON.parse(localStorage.getItem("bitton_fiche_current")||"null"); if(!plan || !plan.teeth) return;
       var pd=String((plan.p&&plan.p.dossier)||"").trim(), pn=String((plan.p&&plan.p.nom)||"").trim();
       var fd=((document.getElementById("dossier")||{}).value||"").trim(), fn=((document.getElementById("nom")||{}).value||"").trim();
-      /* la fiche est celle d'un autre patient : n° de dossier différent, ou, sans n° de dossier, un nom absent du plan */
-      if(fd ? (pd && fd!==pd) : (fn && pn.toLowerCase().indexOf(fn.toLowerCase())<0)) return;
+      /* La fiche doit être CELLE du patient du plan. On compare les n° de dossier quand les deux en ont un,
+         sinon les noms. Une fiche déjà identifiée que le plan ne peut pas confirmer (plan sans n° ni nom
+         correspondant) ne reçoit rien : les implants d'un patient n'arrivent jamais chez un autre. */
+      var autre;
+      if(fd && pd) autre = fd!==pd;
+      else if(fn && pn) autre = pn.toLowerCase().indexOf(fn.toLowerCase())<0;
+      else autre = !!(fd || fn);   /* fiche identifiée, plan muet sur ce point : on ne devine pas */
+      if(autre) return;
       var dents=Object.keys(plan.teeth).filter(function(d){ return /(^|[\s,;+\/])(imp|impna|implant|implants)(?=$|[\s,;+\/])/i.test(String(plan.teeth[d]||"")); })
         .sort(function(a,b){ return (+a)-(+b); });
       var KEY="fiche-implants-depuis-plan-v2", patient=pd+"|"+pn, deja=[];
