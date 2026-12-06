@@ -26,15 +26,32 @@
   .ordre{font-size:13px;color:#44546c;margin:0 0 12px;line-height:1.4}
   a.doc .n{display:inline-block;width:26px;height:26px;line-height:26px;margin-right:9px;border-radius:50%;background:#173a63;color:#fff;font-size:13px;text-align:center;vertical-align:1px}
   .note{font-size:12px;color:#6b7a90;margin:6px 0 0}
+  /* Sélecteur Implantologie / Omnipratique */
+  .choix{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:0 0 18px;background:#eef1f5;border:1px solid #dbe2ec;border-radius:12px}
+  .choix button{appearance:none;border:0;border-radius:9px;background:transparent;min-height:48px;padding:8px 10px;cursor:pointer;
+    font:inherit;font-weight:700;font-size:15px;color:#44546c;line-height:1.2}
+  .choix button small{display:block;font-weight:500;font-size:12px;color:#5a6b85;margin-top:2px}
+  .choix button:hover{color:#173a63;background:#e3e9f1}
+  .choix button[aria-selected="true"]{background:#173a63;color:#fff;box-shadow:0 1px 3px rgba(20,40,80,.25)}
+  .choix button[aria-selected="true"] small{color:#cfe2f6}
+  .choix button:focus-visible, a.doc:focus-visible{outline:3px solid #1b4f82;outline-offset:2px}
+  [role="tabpanel"][hidden]{display:none}
+  @media (max-width:480px){ .choix .desc{display:none} .card{margin:0;border-radius:0} .hdr,.body{padding-left:18px;padding-right:18px} }
 </style>
 </head>
 <body>
   <div class="card">
     <div class="hdr">
       <h1>ADIA — Fiches patient</h1>
-      <p>Choisissez le document à ouvrir</p>
+      <p>Choisissez votre exercice, puis le document à ouvrir</p>
     </div>
     <div class="body">
+      <div class="choix" role="tablist" aria-label="Exercice">
+        <button type="button" role="tab" id="onglet-implantologie" aria-controls="fiches-implantologie" aria-selected="true">Implantologie<small><span class="desc">Chirurgie, implants · </span>8 fiches</small></button>
+        <button type="button" role="tab" id="onglet-omnipratique" aria-controls="fiches-omnipratique" aria-selected="false" tabindex="-1">Omnipratique<small><span class="desc">Soins, prothèse · </span>9 fiches</small></button>
+      </div>
+
+      <section id="fiches-omnipratique" role="tabpanel" aria-labelledby="onglet-omnipratique" hidden>
       <h2 class="grp">Omnipratique</h2>
       <p class="ordre">Dans l'ordre : le plan de traitement, puis la fiche d'intervention, qui remplit les documents suivants. Une barre en haut de chaque page permet de passer de l'un à l'autre.</p>
       <a class="doc" href="plan-omnipratique.html">
@@ -74,7 +91,10 @@
         <span class="s">Modèle de l'Ordre, seulement si des implants sont posés.</span>
       </a>
 
-      <h2 class="grp">Chirurgie implantaire</h2>
+      </section>
+
+      <section id="fiches-implantologie" role="tabpanel" aria-labelledby="onglet-implantologie">
+      <h2 class="grp">Implantologie — chirurgie implantaire</h2>
       <p class="ordre">Dans l'ordre : le plan de traitement, puis le devis (modèle conventionnel) et la fiche « devis prothétique à prévoir » qui indique au correspondant les éléments de son devis, puis la fiche d'intervention, qui remplit les documents suivants. <a href="chirurgie.html" style="color:#173a63;font-weight:700">Ouvrir la chirurgie seule →</a></p>
       <a class="doc" href="plan-de-traitement.html">
         <span class="t"><span class="n">1</span>Plan de traitement</span>
@@ -108,10 +128,38 @@
         <span class="t"><span class="n">8</span>Traçabilité de l'intervention</span>
         <span class="s">Trousses, forets, implants, biomatériaux : lots scannés à la douchette ou cadres à étiquettes.</span>
       </a>
+      </section>
+
       <p class="note"><a href="manuel.html" style="color:#173a63;font-weight:700">📘 Manuel d'utilisation</a> — premiers réglages, parcours d'un patient, impression et rangement.</p>
       <p class="note">Chaque document s'installe comme une application (icône ⊕ dans la barre d'adresse).</p>
     </div>
   </div>
+<script>
+// Sélecteur Implantologie / Omnipratique : on retient le dernier choix sur ce poste.
+(function(){
+  var CLE="adia-accueil-exercice", onglets=[].slice.call(document.querySelectorAll('.choix [role="tab"]'));
+  function choisir(id, focus){
+    onglets.forEach(function(o){
+      var oui=o.getAttribute("aria-controls")==="fiches-"+id;
+      o.setAttribute("aria-selected", oui?"true":"false"); o.tabIndex=oui?0:-1;
+      document.getElementById(o.getAttribute("aria-controls")).hidden=!oui;
+      if(oui && focus) o.focus();
+    });
+    try{ localStorage.setItem(CLE,id); }catch(e){}
+    if(history.replaceState) history.replaceState(null,"","#"+id);
+  }
+  onglets.forEach(function(o,i){
+    o.addEventListener("click",function(){ choisir(o.getAttribute("aria-controls").slice(7)); });
+    o.addEventListener("keydown",function(ev){
+      if(ev.key!=="ArrowRight"&&ev.key!=="ArrowLeft") return;
+      ev.preventDefault(); choisir(onglets[(i+1)%onglets.length].getAttribute("aria-controls").slice(7),true);
+    });
+  });
+  var depart=(location.hash||"").slice(1);
+  if(!/^(implantologie|omnipratique)$/.test(depart)){ try{ depart=localStorage.getItem(CLE)||""; }catch(e){} }
+  if(/^(implantologie|omnipratique)$/.test(depart)) choisir(depart);
+})();
+</script>
 <script>
 // Pages gardées en mémoire : après une première ouverture, tout fonctionne sans internet.
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
