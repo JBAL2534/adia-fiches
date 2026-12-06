@@ -152,6 +152,10 @@
     return appel("/v1/auth/login", { email: email, password: motDePasse });
   }
 
+  function inscrire(email, motDePasse, nomCabinet, adresseCabinet){
+    return appel("/v1/auth/register", { email: email, password: motDePasse, organisation: { nom: nomCabinet, adresse: adresseCabinet } });
+  }
+
   function activer(jetonAcces, cleLicence, nomPoste){
     return empreinte().then(function(fp){
       return appel("/v1/licenses/activate", { license_key: cleLicence, machine_fingerprint: fp, machine_label: nomPoste }, jetonAcces);
@@ -319,7 +323,7 @@
   /* ---------- Garde des pages ---------- */
 
   window.ADIA_ACCES = {
-    service: SERVICE, etat: etat, evaluer: evaluer, battement: battement, connecter: connecter,
+    service: SERVICE, etat: etat, evaluer: evaluer, battement: battement, connecter: connecter, inscrire: inscrire,
     activer: activer, liberer: liberer, poserCookie: poserCookie, contenuJeton: contenuJeton,
     exporterReglages: exporterReglages, importerReglages: importerReglages, REGLAGES: REGLAGES
   };

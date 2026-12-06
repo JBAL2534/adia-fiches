@@ -96,8 +96,26 @@
         <button class="principal" type="submit" id="activer">Activer ce poste</button>
       </form>
       <div class="msg" id="msg" role="alert"></div>
-      <p class="note">Pas encore de compte ou de licence ? Écrivez à contact@adia-academie.ai.<br>
+      <p class="note">Pas encore de compte ADIA ? <a href="#" id="ouvrir-inscription" style="color:#173a63;font-weight:700">Créer mon compte</a>. Pas encore de code de licence ? Écrivez à contact@adia-academie.ai.<br>
       Ce qui part sur internet : votre e-mail, votre mot de passe, le code de licence et un identifiant anonyme du poste. Aucune donnée de patient.</p>
+    </section>
+
+    <section id="bloc-inscription" hidden>
+      <h2>Créer mon compte ADIA</h2>
+      <p class="aide" style="margin-top:0">Une seule fois, pour vous. Vous recevrez un e-mail de confirmation ; ADIA vous enverra ensuite votre code de licence.</p>
+      <form id="form-inscription" novalidate>
+        <label for="i-email">Votre e-mail</label>
+        <input type="email" id="i-email" autocomplete="email" required>
+        <label for="i-mdp">Choisissez un mot de passe</label>
+        <input type="password" id="i-mdp" autocomplete="new-password" minlength="12" required>
+        <p class="aide">12 caractères au moins. Une phrase facile à retenir convient très bien.</p>
+        <label for="i-cabinet">Nom du cabinet</label>
+        <input type="text" id="i-cabinet" autocomplete="organization" maxlength="200" required>
+        <label for="i-adresse">Adresse du cabinet</label>
+        <input type="text" id="i-adresse" autocomplete="street-address" maxlength="500" required>
+        <button class="principal" type="submit" id="creer">Créer mon compte</button>
+      </form>
+      <div class="msg" id="msg-inscription" role="alert"></div>
     </section>
 
     <section data-acces-libre>
@@ -172,6 +190,8 @@
       return "Tous les postes de votre licence sont occupés (" + c.seats.used + " sur " + c.seats.max + ") : " + noms + ". Libérez un poste depuis celui-ci (page Accès ADIA, « Libérer ce poste »), ou demandez une place de plus.";
     }
     if(r.statut === 429) return "Trop d'essais. Patientez une minute puis recommencez.";
+    if(code === "VALIDATION_ERROR") return "Une case est mal remplie : vérifiez l'e-mail (les adresses jetables sont refusées), le mot de passe (12 caractères au moins) et, pour la licence, le code complet.";
+    if(code === "EMAIL_ALREADY_REGISTERED" || r.statut === 409) return (c.error && c.error.message) || "Un compte existe déjà avec cette adresse : utilisez « Activer ce poste ».";
     return (c.error && c.error.message) || "Une erreur est survenue (" + r.statut + ").";
   }
 
@@ -210,6 +230,25 @@
     }).catch(function(r){
       message("msg", texteErreur(r && r.statut !== undefined ? r : { statut: 0 }));
     }).then(function(){ $("activer").disabled = false; });
+  });
+
+  $("ouvrir-inscription").addEventListener("click", function(ev){
+    ev.preventDefault(); $("bloc-inscription").hidden = false; $("i-email").focus();
+  });
+  $("form-inscription").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var email = $("i-email").value.trim(), mdp = $("i-mdp").value, nom = $("i-cabinet").value.trim(), adresse = $("i-adresse").value.trim();
+    if(!email || !nom || !adresse){ message("msg-inscription", "Remplissez toutes les cases."); return; }
+    if(mdp.length < 12){ message("msg-inscription", "Le mot de passe doit compter au moins 12 caractères."); return; }
+    $("creer").disabled = true; message("msg-inscription", "");
+    A.inscrire(email, mdp, nom, adresse).then(function(r){
+      if(r.statut === 201 || r.statut === 200){
+        $("i-mdp").value = "";
+        $("email").value = email;
+        message("msg-inscription", "Compte créé. Un e-mail de confirmation vient d'être envoyé à " + email + " : cliquez sur son lien. ADIA vous enverra ensuite votre code de licence ; vous pourrez alors activer ce poste ci-dessus.", true);
+      } else message("msg-inscription", texteErreur(r));
+    }).catch(function(){ message("msg-inscription", texteErreur({ statut: 0 })); })
+      .then(function(){ $("creer").disabled = false; });
   });
 
   $("ouvrir").addEventListener("click", function(){ location.href = retour; });
