@@ -568,7 +568,7 @@ document.addEventListener('DOMContentLoaded', async function() {
   "use strict";
   var FICHIER="ADIA-plan-de-traitement.json", PREC="ADIA-plan-de-traitement.precedent.json", RACC="Ouvrir le plan de traitement.html";
   var KEYS=["bitton_fiche_current"];
-  var PROP="adia-srv-plan-proprietaire", URLF="https://jbal2534.github.io/adia-fiches/plan-de-traitement.html";
+  var PROP="adia-srv-plan-proprietaire", URLF=location.origin+location.pathname.replace(/[^\/]*$/,"")+"plan-de-traitement.html";
   var DEPUIS_FICHIER=!!window.__FICHE_DATA__;   // plan ouvert depuis un ancien fichier .html du dossier : on enregistre, sans changer de patient
   var box=document.createElement("div"); box.id="dossierSrvPlan";
   box.style.cssText="position:fixed;left:12px;bottom:46px;z-index:99998;max-width:min(560px,70vw);padding:8px 11px;font:13px/1.4 -apple-system,Segoe UI,Arial,sans-serif;color:#334;background:#fff;border:1px solid #cfdbec;border-radius:10px;box-shadow:0 3px 10px rgba(0,0,0,.15)";
@@ -606,7 +606,7 @@ document.addEventListener('DOMContentLoaded', async function() {
   }
 
   async function etat(){
-    if(!FS){ box.innerHTML="🗄️ Le plan s\u2019enregistre dans le dossier du patient par la passerelle ADIA. <span id='srvMsg'></span><div id='srvOffre'></div>"; return; }
+    if(!FS){ box.innerHTML="🗄️ Le plan s\u2019enregistre dans le dossier du patient par le Connecteur ADIA. <span id='srvMsg'></span><div id='srvOffre'></div>"; return; }
     var h=await getRoot(), ok=h && await perm(h,false);
     box.innerHTML=(h
       ? "🗄️ Dossiers patients : « "+esc(h.name)+" »"+(ok?" — enregistrement automatique":" — <a href='#' id='srvAuth'>autoriser l\u2019accès</a>")+" · <a href='#' id='srvChg'>changer</a>"
@@ -678,7 +678,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     var ok=await ecrire(n, JSON.parse(cur), false);
     enCours=false;
     if(ok){ dernier=cur; dire("✓ Enregistré dans le dossier n° "+n+" à "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+"."); }
-    else if(!bloque){ dire("⚠️ Plan non enregistré : pas d\u2019accès au dossier du patient : choisissez « docpatient » ou lancez la passerelle ADIA.", true); }
+    else if(!bloque){ dire("⚠️ Plan non enregistré : pas d\u2019accès au dossier du patient : choisissez « docpatient » ou lancez le Connecteur ADIA.", true); }
   }, 2500);
 
   /* ---- ouvrir la fiche d'un patient (ou une fiche vierge) ---- */

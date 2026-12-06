@@ -2219,7 +2219,7 @@ window.adiaRetourCabinet=function(){ try{ localStorage.removeItem("adia-mode-cab
   "use strict";
   var FICHIER="ADIA-fiche-intervention.json", PREC="ADIA-fiche-intervention.precedente.json", RACC="Ouvrir la fiche d'intervention.html";
   var KEYS=["fiche-intervention-v1","fiche-intervention-implants-v1","fiche-intervention-customs-v1"];
-  var PROP="adia-srv-proprietaire", URLF="https://jbal2534.github.io/adia-fiches/fiche-intervention.html";
+  var PROP="adia-srv-proprietaire", URLF=location.origin+location.pathname.replace(/[^\/]*$/,"")+"fiche-intervention.html";
   var box=document.getElementById("dossierSrv"), elDos=document.getElementById("dossier");
   if(!box || !elDos) return;
   var FS=!!window.showDirectoryPicker;

@@ -2478,7 +2478,7 @@ window.adiaRetourCabinet=function(){ try{ localStorage.removeItem("adia-mode-cab
   "use strict";
   var FICHIER="ADIA-fiche-omnipratique.json", PREC="ADIA-fiche-omnipratique.precedente.json", RACC="Ouvrir la fiche omnipratique.html";
   var KEYS=["omni-fiche-v1","omni-fiche-implants-v1","omni-fiche-customs-v1","omni-fiche-actes-v1"];
-  var PROP="adia-srv-omni-proprietaire", URLF="https://jbal2534.github.io/adia-fiches/fiche-omnipratique.html";
+  var PROP="adia-srv-omni-proprietaire", URLF=location.origin+location.pathname.replace(/[^\/]*$/,"")+"fiche-omnipratique.html";
   var box=document.getElementById("dossierSrv"), elDos=document.getElementById("dossier");
   if(!box || !elDos) return;
   var FS=!!window.showDirectoryPicker;
