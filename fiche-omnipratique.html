@@ -384,7 +384,7 @@
 
   // ===== En-tête personnalisable (cabinet / dentiste / spécialité), partagé avec le plan =====
   var ENTETE_KEY="adia-entete-v1";
-  function getEntete(){ var d={cabinet:"La Clé du Sourire", dentiste:"Dr Jacques BITTON", specialite:"", adresse:"", telephone:"", email:"", logo:"", logoW:0, logoH:0}; try{ var v=JSON.parse(localStorage.getItem(ENTETE_KEY)); if(v&&(v.cabinet||v.dentiste||v.specialite||v.adresse||v.telephone||v.email||v.logo)) return {cabinet:v.cabinet||"",dentiste:v.dentiste||"",specialite:v.specialite||"",adresse:v.adresse||"",telephone:v.telephone||"",email:v.email||"",logo:v.logo||"",logoW:v.logoW||0,logoH:v.logoH||0}; }catch(e){} return d; }
+  function getEntete(){ var CO=/(^|\.)jbal2534\.github\.io$/i.test(location.hostname); var d={cabinet:CO?"La Clé du Sourire":"Nom du cabinet", dentiste:CO?"Dr Jacques BITTON":"Dr Prénom NOM", specialite:"", adresse:"", telephone:"", email:"", logo:"", logoW:0, logoH:0}; try{ var v=JSON.parse(localStorage.getItem(ENTETE_KEY)); if(v&&(v.cabinet||v.dentiste||v.specialite||v.adresse||v.telephone||v.email||v.logo)) return {cabinet:v.cabinet||"",dentiste:v.dentiste||"",specialite:v.specialite||"",adresse:v.adresse||"",telephone:v.telephone||"",email:v.email||"",logo:v.logo||"",logoW:v.logoW||0,logoH:v.logoH||0}; }catch(e){} return d; }
   function saveEntete(v){ try{ localStorage.setItem(ENTETE_KEY, JSON.stringify(v)); }catch(e){} }
   function renderEntete(){
     var e=getEntete(), el=document.getElementById("entete"); if(!el) return;

@@ -227,10 +227,13 @@
       }
     }catch(_){}
   })();
+  /* Sans en-tête enregistré : coordonnées d'origine seulement sur l'adresse d'origine (jbal2534.github.io), en-tête neutre ailleurs. */
+  var CHEZ_ORIGINE=/(^|\.)jbal2534\.github\.io$/i.test(location.hostname);
+  var NEUTRE_ENTETE={cabinet:"Nom du cabinet", dentiste:"Dr Prénom NOM", specialite:"", _neutre:true};
   function getEntete(){
     try{ var g=window.__ADIA_ENTETE__; if(g&&(g.cabinet||g.dentiste||g.specialite)) return g; }catch(e){}
     try{ var v=JSON.parse(localStorage.getItem(ENTETE_KEY)); if(v&&(v.cabinet||v.dentiste||v.specialite)) return v; }catch(e){}
-    return null;
+    return CHEZ_ORIGINE ? null : NEUTRE_ENTETE;
   }
   function bakeEntete(e){
     var want='window.__ADIA_ENTETE__='+JSON.stringify(e)+';';
@@ -280,7 +283,7 @@
       else if(t===ORIG.specialite){ if((e.specialite||"")!==t) sp.textContent=(e.specialite||""); }
     });
     injectLogoCoord(e);
-    bakeEntete(e);
+    if(!e._neutre) bakeEntete(e);
   }
   var _enteteIv;
   function startEntetePatching(){

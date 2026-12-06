@@ -125,6 +125,7 @@
 
     /* ----- praticien : l'en-tête enregistré du cabinet ; à défaut, les coordonnées d'origine ----- */
     var PR={nom:"BITTON", prenom:"Jacques", adr:"4 Rue Armand Bloch", ville:"25200 MONTBELIARD", tel:"0381986170", mail:"secretariatdrbitton@orange.fr"};
+    if(!/(^|\.)jbal2534\.github\.io$/i.test(location.hostname)) PR={nom:"", prenom:"", adr:"", ville:"", tel:"", mail:""};   /* hors adresse d'origine : rien du cabinet d'origine */
     var ES=F.enteteSauvee();
     if(ES){
       var mots=String(ES.dentiste||"").replace(/^\s*(docteur|dr\.?)\s+/i,"").trim().split(/\s+/).filter(Boolean);

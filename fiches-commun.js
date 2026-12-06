@@ -119,7 +119,8 @@ window.ADIA_FICHES = (function(){
 
   /* ---- en-tête du cabinet (réglé dans la fiche d'intervention, « Modifier l'en-tête ») ---- */
   function entete(){
-    var d={cabinet:"La Clé du Sourire", dentiste:"Dr Jacques BITTON", specialite:"", adresse:"", telephone:"", email:"", logo:""};
+    var CO=/(^|\.)jbal2534\.github\.io$/i.test(location.hostname);   /* coordonnées d'origine seulement sur l'adresse d'origine */
+    var d={cabinet:CO?"La Clé du Sourire":"Nom du cabinet", dentiste:CO?"Dr Jacques BITTON":"Dr Prénom NOM", specialite:"", adresse:"", telephone:"", email:"", logo:""};
     try{ var v=JSON.parse(localStorage.getItem("adia-entete-v1")); if(v && (v.cabinet||v.dentiste||v.specialite||v.adresse||v.telephone||v.email||v.logo)){ for(var k in d){ if(v[k]!=null) d[k]=v[k]; } } }catch(e){}
     return d;
   }

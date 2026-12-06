@@ -110,7 +110,7 @@ window.ADIA_REFS = {
   },
 
   /* En-tête et pied de page du cabinet (repris des fiches papier). */
-  cabinet: {
+  cabinet: (/(^|\.)jbal2534\.github\.io$/i.test(location.hostname)) ? {
     praticien: "Docteur Jacques BITTON",
     qualite: "Chirurgien-dentiste",
     titre2: "Expert près la Cour d'Appel de BESANÇON",
@@ -118,5 +118,8 @@ window.ADIA_REFS = {
     adresse: "4 rue Armand BLOCH · 25200 MONTBELIARD",
     tel: "03.81.98.61.70",
     mail: "secretariatdrbitton@orange.fr"
+  } : {
+    /* hors adresse d'origine : en-tête neutre tant que le praticien n'a pas enregistré le sien */
+    praticien: "Docteur Prénom NOM", qualite: "Chirurgien-dentiste", titre2: "", id: "", adresse: "", tel: "", mail: ""
   }
 };
