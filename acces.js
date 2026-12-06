@@ -162,7 +162,11 @@
     }).then(function(r){
       if(r.statut === 200){
         if(!r.corps.license || r.corps.license.app !== APP){
-          return { statut: 400, corps: { error: { message: "Ce code n'est pas une licence ADIA Fiches." } } };
+          // Code d'une autre application ADIA : on rend tout de suite la place occupée.
+          var erreur = { statut: 400, corps: { error: { message: "Ce code n'est pas une licence ADIA Fiches : vérifiez le code reçu par e-mail (il commence par « ADIA-FICH »)." } } };
+          return empreinte().then(function(fp){
+            return appel("/v1/licenses/deactivate", { activation_token: r.corps.activation_token, machine_fingerprint: fp });
+          }).catch(function(){}).then(function(){ return erreur; });
         }
         var e = enregistrer(r.corps);
         e.poste = nomPoste; ecrire(CLE_ETAT, JSON.stringify(e));

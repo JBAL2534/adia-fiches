@@ -226,6 +226,11 @@
       $("mdp").value = ""; jetonDefi = null;
       message("msg", "Poste activé.", true);
       afficher();
+      // Les fiches étaient refusées avant l'activation : on les met maintenant en mémoire pour le travail sans internet.
+      if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
+        navigator.serviceWorker.register("sw.js").then(function(){ return navigator.serviceWorker.ready; })
+          .then(function(reg){ if(reg.active) reg.active.postMessage("precharger"); }).catch(function(){});
+      }
       setTimeout(function(){ location.replace(retour); }, 600);
     }).catch(function(r){
       message("msg", texteErreur(r && r.statut !== undefined ? r : { statut: 0 }));

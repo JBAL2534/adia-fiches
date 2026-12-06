@@ -17,8 +17,26 @@ var FICHIERS=[
   "icon-192.png","icon-512.png","logo-cds.png"
 ];
 
+/* Mise en mémoire fichier par fichier : sur un poste pas encore activé, l'hébergeur
+   refuse les fiches (401) ; on garde alors ce qui est permis (page d'accès, manuels,
+   icônes) au lieu d'échouer en bloc, ce qui laisserait l'ancienne version en place.
+   Après l'activation, la page d'accès redemande la mise en mémoire (« precharger »). */
+function precharger(){
+  return caches.open(CACHE).then(function(c){
+    return Promise.all(FICHIERS.map(function(f){
+      return fetch(f,{cache:"no-cache",credentials:"same-origin"}).then(function(rep){
+        if(rep && rep.ok) return c.put(f, rep);
+      }).catch(function(){});
+    }));
+  });
+}
+
 self.addEventListener("install", function(e){
-  e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(FICHIERS); }).then(function(){ return self.skipWaiting(); }));
+  e.waitUntil(precharger().then(function(){ return self.skipWaiting(); }));
+});
+
+self.addEventListener("message", function(e){
+  if(e.data === "precharger") e.waitUntil(precharger());
 });
 
 self.addEventListener("activate", function(e){
