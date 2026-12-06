@@ -12,7 +12,7 @@ var FICHIERS=[
   "fiche-omnipratique.html","plan-omnipratique.html","labo-omnipratique.html","devis-omnipratique.html","devis-a-prevoir.html","manuel.html",
   "consignes-omnipratique.html","tracabilite-omnipratique.html",
   "chirurgie.html","consignes-chirurgie.html","devis-chirurgie.html","manuel-chirurgie.html","chirurgie.webmanifest",
-  "fiches-commun.js","fiches-nav.js","references.js",
+  "fiches-commun.js","fiches-nav.js","references.js","acces.html","acces.js",
   "manifest.webmanifest","plan.webmanifest","omni.webmanifest","plan-omni.webmanifest",
   "icon-192.png","icon-512.png","logo-cds.png"
 ];

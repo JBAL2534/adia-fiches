@@ -1,0 +1,355 @@
+/* ADIA Fiches — accès réservé aux praticiens titulaires d'une licence ADIA.
+
+   Fonctionnement (validé par le praticien le 06/12/2026) :
+   - première ouverture sur un poste : connexion au compte ADIA + code de licence
+     « Fiches » (page acces.html) ; le poste occupe une place de la licence ;
+   - ensuite plus rien à saisir : l'accès se renouvelle seul quand internet est là ;
+   - sans internet : 30 jours de fonctionnement normal, bandeau dès le 20e jour ;
+   - licence expirée ou retirée : LECTURE SEULE — on consulte, imprime et exporte
+     ce qui est enregistré, on ne crée plus de document ; rien n'est jamais effacé.
+
+   Ce qui part sur internet (licences.adia-academie.ai) : e-mail et mot de passe à
+   la connexion, code de licence, identifiant anonyme du poste, nom du poste.
+   AUCUNE donnée de patient : ce fichier ne lit ni n'envoie rien des fiches.
+
+   Le jeton d'accès est aussi posé dans un cookie (« adia_acces ») : l'hébergeur
+   (Vercel, middleware.js) le vérifie avant d'envoyer les pages. */
+(function(){
+  "use strict";
+
+  var JOUR = 24*60*60*1000;
+  var CLE_ETAT = "adia-acces-v1";
+  var CLE_POSTE = "adia-acces-poste-id";
+  var CLE_SERVICE = "adia-acces-service";
+  var COOKIE = "adia_acces";
+  var APP = "fiches";
+  var AVERTIR_APRES_JOURS = 20;
+  var BATTEMENT_TOUTES_LES = 6*60*60*1000;
+
+  var local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  // Adresse du service : réglable uniquement sur un poste d'essai local.
+  var SERVICE = (local && lire(CLE_SERVICE)) || "https://licences.adia-academie.ai";
+
+  function lire(cle){ try { return localStorage.getItem(cle); } catch(e){ return null; } }
+  function ecrire(cle, valeur){ try { localStorage.setItem(cle, valeur); } catch(e){} }
+
+  /* ---------- État local ---------- */
+
+  function etat(){
+    try { var e = JSON.parse(lire(CLE_ETAT) || "null"); return (e && e.jeton) ? e : null; } catch(err){ return null; }
+  }
+
+  function contenuJeton(jeton){
+    try {
+      var p = jeton.split(".")[1].replace(/-/g,"+").replace(/_/g,"/");
+      while(p.length % 4) p += "=";
+      return JSON.parse(decodeURIComponent(escape(atob(p))));
+    } catch(e){ return null; }
+  }
+
+  function poserCookie(jeton){
+    var secure = location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = COOKIE + "=" + (jeton || "") + "; Path=/; Max-Age=" + (jeton ? 400*24*60*60 : 0) + "; SameSite=Lax" + secure;
+  }
+
+  function enregistrer(reponse){
+    var avant = etat() || {};
+    var e = {
+      jeton: reponse.activation_token,
+      etat: reponse.state,
+      raison: reponse.readonly_reason || null,
+      message: reponse.message || null,
+      expire: Date.parse(reponse.expires_at),
+      dernierContact: Date.now(),
+      licence: reponse.license ? { prefixe: reponse.license.key_prefix, expire: reponse.license.expires_at } : avant.licence || null,
+      postes: reponse.seats || avant.postes || null,
+      poste: avant.poste || null
+    };
+    ecrire(CLE_ETAT, JSON.stringify(e));
+    poserCookie(e.jeton);
+    return e;
+  }
+
+  /* Évaluation hors ligne. On retient l'instant le plus tardif connu (horloge du
+     poste ou dernier contact) : reculer l'horloge ne rend jamais l'écriture. */
+  function evaluer(e){
+    if(!e) return { acces: "aucun" };
+    var c = contenuJeton(e.jeton);
+    if(!c || c.app !== APP) return { acces: "aucun" };
+    var maintenant = Math.max(Date.now(), e.dernierContact || 0);
+    var jours = Math.floor((maintenant - (e.dernierContact || maintenant)) / JOUR);
+    var expire = (c.exp ? c.exp*1000 : e.expire) || 0;
+    if(maintenant > expire){
+      return { acces: "lecture", jours: jours,
+        message: "Ce poste n'a pas pu vérifier sa licence depuis plus de 30 jours. Connectez-le à internet pour retrouver toutes les fonctions." };
+    }
+    if(e.etat === "readonly"){
+      return { acces: "lecture", jours: jours,
+        message: e.message || "Votre licence ADIA Fiches n'est plus active." };
+    }
+    return { acces: "complet", jours: jours, avertir: jours >= AVERTIR_APRES_JOURS,
+      resteJours: Math.max(0, Math.ceil((expire - maintenant) / JOUR)) };
+  }
+
+  /* ---------- Poste ---------- */
+
+  function idPoste(){
+    var id = lire(CLE_POSTE);
+    if(!id){
+      var o = new Uint8Array(32); crypto.getRandomValues(o);
+      id = Array.prototype.map.call(o, function(b){ return ("0"+b.toString(16)).slice(-2); }).join("");
+      ecrire(CLE_POSTE, id);
+    }
+    return id;
+  }
+
+  // Empreinte anonyme : condensat d'un nombre tiré au hasard sur ce poste. Ne
+  // décrit ni la machine ni son utilisateur.
+  function empreinte(){
+    var donnees = new TextEncoder().encode("adia-fiches:" + idPoste());
+    return crypto.subtle.digest("SHA-256", donnees).then(function(h){
+      return Array.prototype.map.call(new Uint8Array(h), function(b){ return ("0"+b.toString(16)).slice(-2); }).join("");
+    });
+  }
+
+  /* ---------- Service de licences ---------- */
+
+  function appel(chemin, corps, jetonAcces){
+    var entetes = { "content-type": "application/json" };
+    if(jetonAcces) entetes.authorization = "Bearer " + jetonAcces;
+    return fetch(SERVICE + chemin, { method: "POST", headers: entetes, body: JSON.stringify(corps), cache: "no-store", credentials: "omit" })
+      .then(function(r){
+        return r.json().catch(function(){ return {}; }).then(function(json){ return { statut: r.status, corps: json }; });
+      });
+  }
+
+  function battement(force){
+    var e = etat();
+    if(!e) return Promise.resolve(null);
+    if(!force && Date.now() - (e.dernierContact || 0) < BATTEMENT_TOUTES_LES) return Promise.resolve(e);
+    if(navigator.onLine === false) return Promise.resolve(e);
+    return empreinte().then(function(fp){
+      return appel("/v1/licenses/heartbeat", { activation_token: e.jeton, machine_fingerprint: fp });
+    }).then(function(r){
+      if(r.statut === 200) return enregistrer(r.corps);
+      if(r.statut === 401 || r.statut === 403 || r.statut === 404){
+        // Le service ne reconnaît plus ce poste (libéré ailleurs, jeton refusé) :
+        // lecture seule, jamais d'effacement.
+        e.etat = "readonly";
+        e.message = "Ce poste n'est plus reconnu par votre licence. Reconnectez-le depuis la page Accès ADIA.";
+        e.dernierContact = Date.now();
+        ecrire(CLE_ETAT, JSON.stringify(e));
+        return e;
+      }
+      return e;
+    }).catch(function(){ return e; });
+  }
+
+  function connecter(email, motDePasse, codeSecondFacteur, jetonDefi){
+    if(jetonDefi){
+      return appel("/v1/auth/mfa/challenge", { mfa_token: jetonDefi, code: codeSecondFacteur });
+    }
+    return appel("/v1/auth/login", { email: email, password: motDePasse });
+  }
+
+  function activer(jetonAcces, cleLicence, nomPoste){
+    return empreinte().then(function(fp){
+      return appel("/v1/licenses/activate", { license_key: cleLicence, machine_fingerprint: fp, machine_label: nomPoste }, jetonAcces);
+    }).then(function(r){
+      if(r.statut === 200){
+        if(!r.corps.license || r.corps.license.app !== APP){
+          return { statut: 400, corps: { error: { message: "Ce code n'est pas une licence ADIA Fiches." } } };
+        }
+        var e = enregistrer(r.corps);
+        e.poste = nomPoste; ecrire(CLE_ETAT, JSON.stringify(e));
+      }
+      return r;
+    });
+  }
+
+  function liberer(){
+    var e = etat();
+    if(!e) return Promise.resolve({ statut: 200, corps: {} });
+    return empreinte().then(function(fp){
+      return appel("/v1/licenses/deactivate", { activation_token: e.jeton, machine_fingerprint: fp });
+    }).then(function(r){
+      if(r.statut === 200 || r.statut === 401 || r.statut === 404){
+        try { localStorage.removeItem(CLE_ETAT); } catch(err){}
+        poserCookie(null);
+      }
+      return r;
+    });
+  }
+
+  /* ---------- Réglages : export et import ----------
+     Seuls les réglages du praticien partent dans le fichier (en-tête, listes,
+     honoraires, favoris, modèles…). Les fiches en cours, plans, devis, passeports
+     et toute donnée de patient restent sur ce poste. */
+
+  var REGLAGES = [
+    "adia-entete-v1","adia-mode-cabinet",
+    "fiche-alertes-v1","fiche-correspondants-v1","fiche-dernier-systeme-v1","fiche-implants-favoris-v1",
+    "fiche-materiel-v1","fiche-prf-v1","fiche-systemes-v1","fiche-systemes-maj-s","fiche-tailles-v1","fiche-vocab-v1",
+    "omni-alertes-v1","omni-disciplines-v1","omni-implants-favoris-v1","omni-materiel-v2","omni-prf-v1","omni-systemes-v1",
+    "chir-consignes-modeles-v1","omni-consignes-modeles-v1",
+    "chir-devis-taux-v1","chir-devis-praticien-v1","omni-devis-taux-v1","omni-devis-praticien-v1",
+    "omni-labo-anonymat-v1","omni-labo-codes-v1","omni-labo-nom-v1",
+    "adia-gants-v1","omni-gants-v1",
+    "bitton_acts","bitton_alerts","bitton_correspondents","omni_plan_acts","omni_plan_alerts"
+  ];
+
+  function estReglage(cle){ return REGLAGES.indexOf(cle) >= 0; }
+
+  function exporterReglages(){
+    var cles = {}, n = 0;
+    REGLAGES.forEach(function(cle){
+      var v = lire(cle);
+      if(v !== null){ cles[cle] = v; n++; }
+    });
+    var fichier = { format: "adia-fiches-reglages", version: 1, exporte_le: new Date().toISOString(), depuis: location.origin, cles: cles };
+    var blob = new Blob([JSON.stringify(fichier, null, 1)], { type: "application/json" });
+    var a = document.createElement("a");
+    var d = new Date();
+    a.href = URL.createObjectURL(blob);
+    a.download = "Reglages ADIA Fiches " + d.getFullYear() + "-" + ("0"+(d.getMonth()+1)).slice(-2) + "-" + ("0"+d.getDate()).slice(-2) + ".json";
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    return n;
+  }
+
+  // Renvoie le nombre de réglages repris, ou lève une erreur lisible.
+  function importerReglages(texte){
+    var f;
+    try { f = JSON.parse(texte); } catch(e){ throw new Error("Ce fichier n'est pas un fichier de réglages ADIA Fiches."); }
+    if(!f || f.format !== "adia-fiches-reglages" || !f.cles || typeof f.cles !== "object"){
+      throw new Error("Ce fichier n'est pas un fichier de réglages ADIA Fiches.");
+    }
+    var n = 0;
+    Object.keys(f.cles).forEach(function(cle){
+      if(estReglage(cle) && typeof f.cles[cle] === "string"){ ecrire(cle, f.cles[cle]); n++; }
+    });
+    return n;
+  }
+
+  /* ---------- Lecture seule et bandeaux ---------- */
+
+  var MOTS_CREATION = /nouve(au|lle)|vierge|effacer|vider|supprimer|r[ée]initialiser|importer|ajouter|remplir|reprendre|lire le fichier|dict[ée]e/i;
+
+  function verrouiller(racine){
+    var champs = (racine || document).querySelectorAll("input, select, textarea, [contenteditable=''], [contenteditable='true']");
+    Array.prototype.forEach.call(champs, function(el){
+      if(el.closest && el.closest("[data-acces-libre]")) return;
+      if(el.hasAttribute("contenteditable")) el.setAttribute("contenteditable", "false");
+      else el.disabled = true;
+    });
+    var boutons = (racine || document).querySelectorAll("button, input[type=button], input[type=submit]");
+    Array.prototype.forEach.call(boutons, function(b){
+      if(b.closest && b.closest("[data-acces-libre]")) return;
+      if(MOTS_CREATION.test(b.textContent || b.value || "")) b.disabled = true;
+    });
+  }
+
+  /* En lecture seule, seuls les gestes de consultation restent possibles :
+     imprimer, produire un PDF ou un Word, classer, envoyer, passer d'un document
+     à l'autre. Tout autre bouton est sans effet (clic intercepté avant la page). */
+  var GESTES_CONSULTATION = /imprim|pdf|word|classer|envoyer|export|t[ée]l[ée]charg|passeport|tra[çc]abilit|liaison|fiche|consignes|devis|plan|labo|manuel|acc[èe]s|aper[çc]u|fermer|annuler/i;
+  var interceptionPosee = false;
+
+  function intercepter(){
+    if(interceptionPosee) return;
+    interceptionPosee = true;
+    document.addEventListener("click", function(ev){
+      var cible = ev.target && ev.target.closest ? ev.target.closest("button, input[type=button], input[type=submit], [role=button], [onclick]") : null;
+      if(!cible || cible.closest("[data-acces-libre]") || cible.closest("a[href]")) return;
+      var texte = (cible.textContent || cible.value || "") + " " + (cible.title || "") + " " + (cible.getAttribute("aria-label") || "");
+      if(GESTES_CONSULTATION.test(texte) && !MOTS_CREATION.test(texte)) return;
+      ev.preventDefault(); ev.stopImmediatePropagation();
+      var b = document.querySelector(".adia-acces-bandeau");
+      if(b){ b.animate && b.animate([{ opacity: .4 }, { opacity: 1 }], { duration: 400 }); b.scrollIntoView({ block: "nearest" }); }
+    }, true);
+  }
+
+  function bandeau(texte, grave){
+    var b = document.createElement("div");
+    b.setAttribute("data-acces-libre", "");
+    b.className = "adia-acces-bandeau no-print";
+    b.style.cssText = "position:relative;z-index:99999;padding:10px 16px;font:15px/1.4 system-ui,sans-serif;"
+      + "display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;"
+      + (grave ? "background:#7a1f1f;color:#fff" : "background:#fff4d6;color:#5a4300;border-bottom:1px solid #e6c766");
+    var s = document.createElement("span"); s.textContent = texte; b.appendChild(s);
+    var a = document.createElement("a"); a.href = "acces.html?retour=" + encodeURIComponent(pageCourante());
+    a.textContent = "Accès ADIA"; a.style.cssText = "color:inherit;font-weight:600";
+    b.appendChild(a);
+    document.body.insertBefore(b, document.body.firstChild);
+    var st = document.createElement("style");
+    st.textContent = "@media print{.adia-acces-bandeau{display:none!important}}";
+    document.head.appendChild(st);
+  }
+
+  function pageCourante(){
+    return (location.pathname.split("/").pop() || "index.html") + location.search + location.hash;
+  }
+
+  function appliquer(ev){
+    var texte = null, grave = false;
+    if(ev.acces === "lecture"){
+      texte = "Lecture seule — " + ev.message + " Vous pouvez consulter, imprimer et exporter ce qui est enregistré.";
+      grave = true;
+    } else if(ev.avertir){
+      texte = "Ce poste n'a pas vérifié sa licence depuis " + ev.jours + " jours. Connectez-le à internet : sans cela, les fiches passeront en lecture seule dans " + ev.resteJours + " jour(s).";
+    }
+    if(!texte) return;
+    var lecture = ev.acces === "lecture";
+    function tenir(){
+      // Certaines pages reconstruisent leur contenu après le chargement : le
+      // bandeau est remis s'il a disparu, et les nouveaux champs sont verrouillés.
+      if(!document.querySelector(".adia-acces-bandeau")) bandeau(texte, grave);
+      if(lecture){ verrouiller(document); intercepter(); }
+    }
+    tenir();
+    if(window.MutationObserver){
+      var attente = null;
+      new MutationObserver(function(){
+        if(attente) return;
+        attente = setTimeout(function(){ attente = null; tenir(); }, 200);
+      }).observe(document.body, { childList: true, subtree: true });
+    }
+  }
+
+  /* ---------- Garde des pages ---------- */
+
+  window.ADIA_ACCES = {
+    service: SERVICE, etat: etat, evaluer: evaluer, battement: battement, connecter: connecter,
+    activer: activer, liberer: liberer, poserCookie: poserCookie, contenuJeton: contenuJeton,
+    exporterReglages: exporterReglages, importerReglages: importerReglages, REGLAGES: REGLAGES
+  };
+
+  if(window.ADIA_ACCES_PAGE) return; // la page acces.html se gère elle-même
+
+  var e = etat();
+  var ev = evaluer(e);
+  if(ev.acces === "aucun"){
+    document.documentElement.style.visibility = "hidden";
+    location.replace("acces.html?retour=" + encodeURIComponent(pageCourante()));
+    return;
+  }
+  poserCookie(e.jeton); // le cookie a pu être effacé : on le repose
+  if(/^(index|chirurgie)\.html$/.test(location.pathname.split("/").pop() || "index.html")){
+    ecrire("adia-acces-accueil", location.pathname.split("/").pop() || "index.html");
+  }
+
+  function quandPret(f){
+    if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", f);
+    else f();
+  }
+
+  quandPret(function(){
+    appliquer(ev);
+    // Renouvellement discret ; le nouvel état vaut pour la page suivante, sauf
+    // passage en lecture seule, appliqué tout de suite.
+    battement(false).then(function(n){
+      var apres = evaluer(n);
+      if(apres.acces === "lecture" && ev.acces !== "lecture") appliquer(apres);
+    });
+  });
+})();
