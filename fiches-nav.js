@@ -68,6 +68,22 @@
       });
       nav.appendChild(a);
     });
+    // Poste partagé : le praticien en service reste visible sur chaque fiche.
+    try{
+      var pr=JSON.parse(localStorage.getItem("adia-praticiens-v1")||"null");
+      if(pr && pr.liste && pr.liste.length>1){
+        var nomActif=""; pr.liste.forEach(function(p){ if(p.id===pr.actif) nomActif=p.nom; });
+        var puce=document.createElement("a"); puce.id="adiaNavPraticien"; puce.href="index.html#praticiens";
+        puce.textContent="👤 "+(nomActif||"?"); puce.title="Praticien en service sur ce poste — changer depuis l\u2019accueil";
+        puce.style.cssText="flex:0 0 auto;background:#fff;color:#173a63;border-radius:999px;padding:0 12px;font-size:14px";
+        nav.appendChild(puce);
+        window.addEventListener("storage", function(ev){
+          if(ev.key!=="adia-praticiens-v1") return;
+          puce.textContent="⚠ Praticien changé : rechargez la page"; puce.style.background="#fde8ed"; puce.style.color="#be123c";
+          puce.href="#"; puce.onclick=function(e){ e.preventDefault(); location.reload(); };
+        });
+      }
+    }catch(e){}
     document.body.insertBefore(nav, document.body.firstChild);
     // Petit écran : l'onglet en cours reste visible quand la barre défile de côté.
     try{ var cur=nav.querySelector("[aria-current]"); if(cur && nav.scrollWidth>nav.clientWidth) nav.scrollLeft=Math.max(0, cur.offsetLeft-(nav.clientWidth-cur.offsetWidth)/2); }catch(e){}

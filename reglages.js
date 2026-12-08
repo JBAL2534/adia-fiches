@@ -16,12 +16,14 @@
     "aprevoir-libelles-v1","omni-aprevoir-libelles-v1",
     "omni-labo-anonymat-v1","omni-labo-codes-v1","omni-labo-nom-v1",
     "adia-gants-v1","omni-gants-v1",
-    "bitton_acts","bitton_alerts","bitton_correspondents","omni_plan_acts","omni_plan_alerts"
+    "bitton_acts","bitton_alerts","bitton_correspondents","omni_plan_acts","omni_plan_alerts",
+    "adia-praticiens-v1"
   ];
   function lire(c){ try{ return localStorage.getItem(c); }catch(e){ return null; } }
   function ecrire(c,v){ localStorage.setItem(c,v); }
 
   function exporter(){
+    if(window.ADIAPraticiens) ADIAPraticiens.synchroniser();   // le praticien en service est rangé avec ses derniers réglages
     var cles={}, n=0;
     REGLAGES.forEach(function(c){ var v=lire(c); if(v!==null){ cles[c]=v; n++; } });
     if(!n) return 0;

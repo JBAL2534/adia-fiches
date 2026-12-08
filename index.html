@@ -46,6 +46,15 @@ window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); 
   .reglages .msg{margin:8px 0 0;font-size:13px;min-height:1em}
   .reglages .msg.ok{color:#067a55}
   .reglages .msg.err{color:#be123c}
+  .praticiens ul{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}
+  .praticiens li{display:flex;align-items:center;gap:8px}
+  .praticiens li .choisir{flex:1;text-align:left;display:flex;align-items:center;gap:8px}
+  .praticiens li .choisir[aria-pressed="true"]{background:#173a63;border-color:#173a63;color:#fff}
+  .praticiens li .retirer{font-weight:600;color:#5b6779}
+  .praticiens .ajout{display:flex;flex-wrap:wrap;gap:8px}
+  .praticiens input{flex:1 1 200px;min-height:40px;border:1px solid #c5d0de;border-radius:9px;padding:8px 10px;font:inherit;font-size:14px}
+  .praticiens input:focus-visible{outline:3px solid #1b4f82;outline-offset:1px}
+  .hdr .praticien-actif{display:inline-block;margin-top:8px;padding:3px 10px;border-radius:999px;background:#fff;color:#173a63;font-size:13px;font-weight:700}
   .installer button{appearance:none;border:0;border-radius:9px;background:#173a63;color:#fff;font:inherit;font-weight:700;
     min-height:40px;padding:8px 14px;cursor:pointer;white-space:nowrap}
   .installer button:hover{background:#1f4c80}
@@ -68,6 +77,7 @@ window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); 
     <div class="hdr">
       <h1>ADIA — Fiches patient</h1>
       <p>Choisissez votre exercice, puis le document à ouvrir</p>
+      <a class="praticien-actif" id="praticienActif" href="#praticiens" hidden></a>
     </div>
     <div class="body">
       <div class="installer" id="installer" hidden>
@@ -158,6 +168,18 @@ window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); 
       </a>
       </section>
 
+      <section class="reglages praticiens" id="praticiens" aria-labelledby="titrePraticiens">
+        <h2 id="titrePraticiens">Praticiens de ce poste</h2>
+        <p id="aidePraticiens">Plusieurs praticiens utilisent ce poste (secrétariat) ? Ajoutez-les : chacun garde son en-tête, son identité sur les devis (RPPS, ADELI) et ses honoraires. Choisissez ensuite le praticien avant de préparer les documents.</p>
+        <ul id="listePraticiens"></ul>
+        <form class="ajout" id="formPraticien">
+          <label for="nomPraticien" class="sr" style="position:absolute;left:-9999px">Nom du praticien à ajouter</label>
+          <input id="nomPraticien" placeholder="Dr Prénom NOM" autocomplete="off" maxlength="80">
+          <button type="submit">Ajouter un praticien</button>
+        </form>
+        <p class="msg" id="msgPraticiens" role="status"></p>
+      </section>
+
       <section class="reglages" aria-labelledby="titreReglages">
         <h2 id="titreReglages">Mes réglages</h2>
         <p>En-tête, listes, grilles d'honoraires, favoris, modèles de consignes. Enregistrez-les une fois réglés, puis chargez le fichier sur les autres postes. Aucune fiche de patient n'y figure.</p>
@@ -216,7 +238,48 @@ window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); 
   window.addEventListener("appinstalled", function(){ bloc.hidden=true; if(note) note.textContent="✓ Application installée : retrouvez « ADIA Fiches » sur le bureau ou dans le menu Démarrer / le Dock."; });
 })();
 </script>
+<script src="praticiens.js"></script>
 <script src="reglages.js"></script>
+<script>
+// Praticiens de ce poste : liste, choix, ajout, retrait.
+(function(){
+  var P=window.ADIAPraticiens, ul=document.getElementById("listePraticiens"), msg=document.getElementById("msgPraticiens"),
+      puce=document.getElementById("praticienActif"), aide=document.getElementById("aidePraticiens");
+  function dire(t, ok){ msg.textContent=t; msg.className="msg "+(ok?"ok":"err"); }
+  function afficher(){
+    var l=P.liste(); ul.innerHTML="";
+    l.forEach(function(p){
+      var li=document.createElement("li"), b=document.createElement("button");
+      b.type="button"; b.className="choisir"; b.setAttribute("aria-pressed", p.actif?"true":"false");
+      b.textContent=(p.actif?"✓ ":"")+p.nom+(p.actif?" — en service":"");
+      b.addEventListener("click", function(){ if(p.actif) return; P.choisir(p.id); afficher(); dire("✓ "+p.nom+" est en service sur ce poste. Les fiches déjà ouvertes doivent être rechargées.", true); });
+      li.appendChild(b);
+      if(!p.actif){
+        var r=document.createElement("button"); r.type="button"; r.className="retirer"; r.textContent="Retirer";
+        r.setAttribute("aria-label","Retirer "+p.nom);
+        r.addEventListener("click", function(){ if(!confirm("Retirer "+p.nom+" de ce poste ? Son en-tête, son identité et ses honoraires sur ce poste seront effacés.")) return; try{ P.retirer(p.id); afficher(); dire(p.nom+" retiré de ce poste.", true); }catch(e){ dire(e.message,false); } });
+        li.appendChild(r);
+      }
+      ul.appendChild(li);
+    });
+    ul.hidden=!l.length;
+    var a=P.actif(); puce.hidden=l.length<2; puce.textContent="👤 "+a;
+    aide.textContent = l.length>=2
+      ? "Vérifiez le praticien en service avant de préparer les documents : son nom figure en haut de chaque fiche."
+      : "Plusieurs praticiens utilisent ce poste (secrétariat) ? Ajoutez-les : chacun garde son en-tête, son identité sur les devis (RPPS, ADELI) et ses honoraires. Choisissez ensuite le praticien avant de préparer les documents.";
+  }
+  document.getElementById("formPraticien").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var champ=document.getElementById("nomPraticien");
+    try{
+      var premier=!P.liste().length, p=P.ajouter(champ.value); champ.value=""; afficher();
+      dire("✓ "+p.nom+" ajouté. Pour le mettre en service, cliquez sur son nom, puis complétez son en-tête et son identité sur les devis."+(premier?" Le praticien déjà réglé sur ce poste figure aussi dans la liste.":""), true);
+    }catch(e){ dire(e.message,false); }
+  });
+  window.addEventListener("storage", function(e){ if(e.key===P.CLE) afficher(); });
+  afficher();
+})();
+</script>
 <script>
 // Mes réglages : enregistrer / charger.
 (function(){
