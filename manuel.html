@@ -100,7 +100,7 @@
   <p>L'ancienne adresse <code>jbal2534.github.io/adia-fiches</code> fonctionne toujours. Chaque adresse garde ses propres réglages (en-tête, listes) : utilisez toujours la même sur un poste.</p>
   <p>Utilisez <b>Google Chrome</b> ou <b>Microsoft Edge</b>. Certaines fonctions (enregistrement direct dans le dossier du patient) n'existent pas dans Safari ni Firefox.</p>
   <h3>L'installer comme une application</h3>
-  <p>Ouvrez de préférence la page du <b>plan de traitement</b> (la page d'accueil ne propose pas l'installation), puis :</p>
+  <p>Sur l'accueil des fiches, cliquez sur <span class="btn">Installer l'application</span> (Chrome et Edge). Si le bouton n'apparaît pas :</p>
   <ul>
     <li><b>Chrome</b> : icône d'écran avec une flèche, à droite de la barre d'adresse, puis <span class="btn">Installer</span>. À défaut : menu <span class="btn">⋮</span> › <span class="btn">Caster, enregistrer et partager</span> › <span class="btn">Installer la page en tant qu'application</span>.</li>
     <li><b>Edge</b> : menu <span class="btn">…</span> › <span class="btn">Applications</span> › <span class="btn">Installer ce site en tant qu'application</span>.</li>
@@ -142,6 +142,13 @@
     <tr><td>Codes qui partent au laboratoire</td><td>Fiche de laboratoire : volet <span class="btn">⚙ Quels codes du plan partent au laboratoire ?</span></td></tr>
     <tr><td>Textes des consignes</td><td>Consignes : cliquez dans un texte pour le corriger ; il devient votre modèle.</td></tr>
   </table>
+
+  <h3>Équiper les autres postes : « Mes réglages »</h3>
+  <p>Réglez un premier poste, puis, sur l'accueil des fiches, rubrique <b>Mes réglages</b> du menu : <span class="btn">Enregistrer mes réglages</span>. Rangez le fichier sur le serveur, hors du dossier des patients. Sur chaque autre poste : <span class="btn">Charger des réglages</span>, choisissez ce fichier et confirmez. En-tête, listes, grilles d'honoraires, favoris, modèles de consignes et praticiens sont repris ; aucune fiche de patient n'y figure. Le dossier « docpatient » se choisit toujours sur chaque poste.</p>
+  <p>Modifiez toujours sur le même poste, puis rechargez le fichier sur les autres : un poste ne reçoit pas seul les changements faits ailleurs.</p>
+  <h3>Plusieurs praticiens sur un même poste</h3>
+  <p>Au secrétariat par exemple. Sur l'accueil, rubrique <b>Praticiens</b> du menu : saisissez « Dr Prénom NOM », puis <span class="btn">Ajouter un praticien</span>. Chacun garde son en-tête, son identité sur les devis (RPPS, ADELI) et ses honoraires. Un nouveau praticien reprend l'adresse et les honoraires du cabinet : complétez son en-tête et son identité dans un devis.</p>
+  <p>Cliquez sur un nom pour le mettre en service. Il figure ensuite sur chaque fiche, en haut à droite de la barre bleue (« 👤 Dr … ») : <b>vérifiez-le avant chaque document</b>. Les patients ne changent pas : ils restent rangés par numéro de dossier.</p>
 
   <h2 id="patient"><span class="n">4</span>Un patient, du plan aux documents</h2>
   <div class="encadre"><b>L'ordre à suivre</b>Plan de traitement → devis → devis à prévoir pour le correspondant → fiche d'intervention → laboratoire, consignes, traçabilité → liaison implantaire et passeport, si des implants sont posés.</div>
@@ -191,8 +198,8 @@
     <tr><th style="width:36%">Bouton</th><th>Effet</th></tr>
     <tr><td><span class="btn">🖨️ Imprimer</span></td><td>Impression, ou PDF en choisissant « Enregistrer au format PDF » comme imprimante. Les boutons et les aides n'apparaissent pas sur le papier.</td></tr>
     <tr><td><span class="btn">📝 Word</span></td><td>Télécharge le document au format Word.</td></tr>
-    <tr><td><span class="btn">💾 Word dans le dossier</span></td><td>Enregistre le Word directement dans un dossier choisi (Chrome et Edge). <b>C'est la voie à utiliser pour ranger les documents dans le dossier du patient.</b></td></tr>
-    <tr><td><span class="btn">📁 Classer dans le dossier (ADIA)</span> et <span class="btn">Importer le patient (ADIA)</span></td><td>Avec le Connecteur ADIA (version 0.5.6 ou plus) sur un poste Windows : <b>Importer</b> reprend le patient lu dans Julie, <b>Classer</b> range le document directement dans son dossier. Voir la partie 8.</td></tr>
+    <tr><td><span class="btn">💾 Word dans le dossier</span></td><td>Enregistre le Word dans le dossier du patient (Chrome et Edge) : si le dossier « docpatient » est réglé, dans le sous-dossier qui porte son numéro, sinon dans le dossier choisi. Un document du même nom n'est jamais remplacé : le nouveau s'appelle « … (2) ». <b>C'est la voie à utiliser sans Connecteur.</b></td></tr>
+    <tr><td><span class="btn">📁 Classer dans le dossier (ADIA)</span> et <span class="btn">Importer le patient (ADIA)</span></td><td>Avec le Connecteur ADIA (version 0.5.7 ou plus depuis fiches.adia-academie.ai) sur un poste Windows : <b>Importer</b> reprend le patient lu dans Julie, <b>Classer</b> range le document directement dans son dossier. Voir la partie 8.</td></tr>
   </table>
   <p>Tout texte d'un document se corrige en cliquant dessus avant d'imprimer. Les corrections sont retenues pour le patient.</p>
 
@@ -205,7 +212,7 @@
   </ul>
 
   <h2 id="connecteur"><span class="n">8</span>Le Connecteur ADIA</h2>
-  <p>Le Connecteur est un petit programme pour <b>Windows</b>, fourni avec ce manuel (fichier <code>ADIA_Connecteur.zip</code>, version 0.5.6). Il lit le patient ouvert dans le logiciel <b>Julie</b> et range les documents dans le dossier du patient, pour <b>ADIA Clinic</b> comme pour les fiches.</p>
+  <p>Le Connecteur est un petit programme pour <b>Windows</b>, fourni avec ce manuel (fichier <code>ADIA_Connecteur.zip</code>, version 0.5.7). Il lit le patient ouvert dans le logiciel <b>Julie</b> et range les documents dans le dossier du patient, pour <b>ADIA Clinic</b> comme pour les fiches.</p>
   <div class="attention"><b>Le Connecteur est facultatif.</b>Les fiches fonctionnent entièrement sans lui, avec <span class="btn">💾 Word dans le dossier</span> et le dossier « docpatient » (partie 3). Il apporte deux boutons utiles si vous travaillez sous Windows avec Julie : <span class="btn">Importer le patient (ADIA)</span> et <span class="btn">📁 Classer dans le dossier (ADIA)</span>.</div>
   <h3>Installation (2 minutes, sans droits d'administrateur)</h3>
   <ol>
@@ -247,7 +254,7 @@
     <tr><td>Les documents portent « Dr Prénom NOM »</td><td>L'en-tête n'est pas enregistré : partie 3.</td></tr>
     <tr><td>Le patient n'apparaît pas dans un document</td><td>Vérifiez qu'il est saisi dans le plan, avec son numéro de dossier, puis cliquez sur <span class="btn">↻ Recharger</span> dans le document.</td></tr>
     <tr><td>Un bouton ne fait rien dans la fiche d'intervention</td><td>Vous êtes peut-être dans un écran de réglage des listes : cliquez sur <span class="btn">✓ Terminer</span> (bouton vert).</td></tr>
-    <tr><td>« Connecteur ADIA non trouvé »</td><td>Le Connecteur n'est pas installé, pas lancé, ou en version antérieure à 0.5.6 : vérifiez son icône dans la barre des tâches (partie 8). En attendant, utilisez <span class="btn">💾 Word dans le dossier</span>.</td></tr>
+    <tr><td>« Connecteur ADIA non trouvé »</td><td>Le Connecteur n'est pas installé, pas lancé, ou en version antérieure à 0.5.7 : vérifiez son icône dans la barre des tâches (partie 8). En attendant, utilisez <span class="btn">💾 Word dans le dossier</span>.</td></tr>
     <tr><td>Plan non enregistré dans le dossier du patient</td><td>Choisissez de nouveau le dossier « docpatient » et acceptez l'autorisation.</td></tr>
   </table>
 

@@ -112,7 +112,7 @@ window.ADIA_FICHES = (function(){
           var r=await fetch(hosts[i]+"?folder_id="+encodeURIComponent(dossier)+"&filename="+encodeURIComponent(name),{method:"POST",headers:{"Content-Type":"application/msword"},body:blob});
           if(!r.ok){ var e={}; try{ e=await r.json(); }catch(_){ } throw new Error(e.error||("Erreur du Connecteur (HTTP "+r.status+")")); }
           dire("✓ Classé dans le dossier du patient n° "+dossier+" : "+name); return;
-        }catch(e){ if(i===hosts.length-1){ dire(/Failed to fetch|NetworkError|load failed/i.test(String(e&&e.message||e))?"Connecteur ADIA non trouvé. Vérifiez qu'il est lancé (icône dans la barre des tâches, version 0.5.6 ou plus).":"Classement impossible : "+(e&&e.message||e)); } }
+        }catch(e){ if(i===hosts.length-1){ dire(/Failed to fetch|NetworkError|load failed/i.test(String(e&&e.message||e))?"Connecteur ADIA non trouvé. Vérifiez qu'il est lancé (icône dans la barre des tâches, version 0.5.7 ou plus).":"Classement impossible : "+(e&&e.message||e)); } }
       }
     });
     return { dire:dire };

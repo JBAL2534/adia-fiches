@@ -620,7 +620,7 @@
         return;
       }catch(e){ /* essayer l'URL suivante */ }
     }
-    say("Connecteur ADIA non trouvé. Vérifiez qu'il est lancé (icône dans la barre des tâches, version 0.5.6 ou plus).");
+    say("Connecteur ADIA non trouvé. Vérifiez qu'il est lancé (icône dans la barre des tâches, version 0.5.7 ou plus).");
   }
   (function(){ var b=document.getElementById("importAdia"); if(b) b.addEventListener("click", importPatientFromAdia); })();
   (function(){ var b=document.getElementById("reprendrePlan"); if(!b) return;
@@ -1696,7 +1696,7 @@
     }catch(e){
       var msg=String(e&&e.message||e);
       if(/Failed to fetch|NetworkError|load failed/i.test(msg))
-        say("Connecteur ADIA non trouvé. Vérifiez qu'il est lancé (icône dans la barre des tâches, version 0.5.6 ou plus), puis réessayez.",true);
+        say("Connecteur ADIA non trouvé. Vérifiez qu'il est lancé (icône dans la barre des tâches, version 0.5.7 ou plus), puis réessayez.",true);
       else
         say("Classement impossible : "+msg,true);
     }
