@@ -35,6 +35,17 @@ window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); 
   .installer{display:flex;align-items:center;gap:12px;justify-content:space-between;margin:0 0 16px;padding:10px 12px 10px 14px;
     border:1px solid #dbe2ec;border-radius:12px;background:#f7f9fc;font-size:13px;color:#3d4a5c}
   .installer[hidden]{display:none}
+  .reglages{margin:18px 0 4px;padding:14px;border:1px solid #dbe2ec;border-radius:12px;background:#f7f9fc}
+  .reglages h2{margin:0 0 4px;font-size:15px;color:#173a63}
+  .reglages p{margin:0 0 10px;font-size:13px;color:#3d4a5c;line-height:1.45}
+  .reglages .ligne{display:flex;flex-wrap:wrap;gap:8px}
+  .reglages button{appearance:none;border:1px solid #c5d0de;border-radius:9px;background:#fff;color:#173a63;font:inherit;font-size:14px;font-weight:700;
+    min-height:40px;padding:8px 14px;cursor:pointer}
+  .reglages button:hover{border-color:#173a63}
+  .reglages button:focus-visible{outline:3px solid #1b4f82;outline-offset:2px}
+  .reglages .msg{margin:8px 0 0;font-size:13px;min-height:1em}
+  .reglages .msg.ok{color:#067a55}
+  .reglages .msg.err{color:#be123c}
   .installer button{appearance:none;border:0;border-radius:9px;background:#173a63;color:#fff;font:inherit;font-weight:700;
     min-height:40px;padding:8px 14px;cursor:pointer;white-space:nowrap}
   .installer button:hover{background:#1f4c80}
@@ -147,6 +158,17 @@ window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); 
       </a>
       </section>
 
+      <section class="reglages" aria-labelledby="titreReglages">
+        <h2 id="titreReglages">Mes réglages</h2>
+        <p>En-tête, listes, grilles d'honoraires, favoris, modèles de consignes. Enregistrez-les une fois réglés, puis chargez le fichier sur les autres postes. Aucune fiche de patient n'y figure.</p>
+        <div class="ligne">
+          <button type="button" id="exporter">Enregistrer mes réglages</button>
+          <button type="button" id="importer">Charger des réglages</button>
+          <input type="file" id="fichierReglages" accept=".json,application/json" hidden>
+        </div>
+        <p class="msg" id="msgReglages" role="status"></p>
+      </section>
+
       <p class="note"><a href="manuel.html" style="color:#173a63;font-weight:700">📘 Manuel d'utilisation</a> — premiers réglages, parcours d'un patient, impression et rangement.</p>
       <p class="note" id="noteInstall">Installer comme une application : dans Chrome, petite icône d'écran avec une flèche, à droite de la barre d'adresse › Installer ; dans Edge, menu … › Applications › Installer ce site en tant qu'application.</p>
     </div>
@@ -192,6 +214,34 @@ window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); 
     invite=null; window.__adiaInvite=null; bloc.hidden=true;
   });
   window.addEventListener("appinstalled", function(){ bloc.hidden=true; if(note) note.textContent="✓ Application installée : retrouvez « ADIA Fiches » sur le bureau ou dans le menu Démarrer / le Dock."; });
+})();
+</script>
+<script src="reglages.js"></script>
+<script>
+// Mes réglages : enregistrer / charger.
+(function(){
+  var msg=document.getElementById("msgReglages"), champ=document.getElementById("fichierReglages");
+  function dire(t, ok){ msg.textContent=t; msg.className="msg "+(ok?"ok":"err"); }
+  document.getElementById("exporter").addEventListener("click", function(){
+    var n=ADIAReglages.exporter();
+    if(n) dire("✓ "+n+" réglage(s) enregistré(s). Le fichier est dans vos Téléchargements : rangez-le sur le serveur, hors du dossier des patients.", true);
+    else dire("Aucun réglage sur ce poste pour l'instant : faites d'abord l'en-tête et les honoraires.", false);
+  });
+  document.getElementById("importer").addEventListener("click", function(){ champ.click(); });
+  champ.addEventListener("change", function(){
+    var f=this.files && this.files[0]; if(!f) return;
+    var lecteur=new FileReader();
+    lecteur.onload=function(){
+      try{
+        if(!confirm("Remplacer les réglages de ce poste par ceux du fichier « "+f.name+" » ?")) return;
+        var n=ADIAReglages.importer(String(lecteur.result));
+        dire("✓ "+n+" réglage(s) chargé(s). Fermez et rouvrez les fiches déjà ouvertes pour les voir.", true);
+      }catch(err){ dire(err.message||String(err), false); }
+    };
+    lecteur.onerror=function(){ dire("Lecture du fichier impossible.", false); };
+    lecteur.readAsText(f);
+    this.value="";
+  });
 })();
 </script>
 <script>
