@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ADIA — Fiches patient</title>
 <meta name="theme-color" content="#173a63">
+<link rel="manifest" href="accueil.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
 <style>
   *{box-sizing:border-box}
   body{margin:0;background:#eef1f5;color:#111;
@@ -26,6 +28,13 @@
   .ordre{font-size:13px;color:#44546c;margin:0 0 12px;line-height:1.4}
   a.doc .n{display:inline-block;width:26px;height:26px;line-height:26px;margin-right:9px;border-radius:50%;background:#173a63;color:#fff;font-size:13px;text-align:center;vertical-align:1px}
   .note{font-size:12px;color:#6b7a90;margin:6px 0 0}
+  .installer{display:flex;align-items:center;gap:12px;justify-content:space-between;margin:0 0 16px;padding:10px 12px 10px 14px;
+    border:1px solid #dbe2ec;border-radius:12px;background:#f7f9fc;font-size:13px;color:#3d4a5c}
+  .installer[hidden]{display:none}
+  .installer button{appearance:none;border:0;border-radius:9px;background:#173a63;color:#fff;font:inherit;font-weight:700;
+    min-height:40px;padding:8px 14px;cursor:pointer;white-space:nowrap}
+  .installer button:hover{background:#1f4c80}
+  .installer button:focus-visible{outline:3px solid #1b4f82;outline-offset:2px}
   /* Sélecteur Implantologie / Omnipratique */
   .choix{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:0 0 18px;background:#eef1f5;border:1px solid #dbe2ec;border-radius:12px}
   .choix button{appearance:none;border:0;border-radius:9px;background:transparent;min-height:48px;padding:8px 10px;cursor:pointer;
@@ -46,6 +55,10 @@
       <p>Choisissez votre exercice, puis le document à ouvrir</p>
     </div>
     <div class="body">
+      <div class="installer" id="installer" hidden>
+        <span>Ouvrez les fiches dans leur propre fenêtre, avec une icône sur le bureau.</span>
+        <button type="button" id="btnInstaller">Installer l'application</button>
+      </div>
       <div class="choix" role="tablist" aria-label="Exercice">
         <button type="button" role="tab" id="onglet-implantologie" aria-controls="fiches-implantologie" aria-selected="true">Implantologie<small><span class="desc">Chirurgie, implants · </span>8 fiches</small></button>
         <button type="button" role="tab" id="onglet-omnipratique" aria-controls="fiches-omnipratique" aria-selected="false" tabindex="-1">Omnipratique<small><span class="desc">Soins, prothèse · </span>9 fiches</small></button>
@@ -131,7 +144,7 @@
       </section>
 
       <p class="note"><a href="manuel.html" style="color:#173a63;font-weight:700">📘 Manuel d'utilisation</a> — premiers réglages, parcours d'un patient, impression et rangement.</p>
-      <p class="note">Chaque document s'installe comme une application (icône ⊕ dans la barre d'adresse).</p>
+      <p class="note" id="noteInstall">Installer comme une application : dans Chrome, petite icône d'écran avec une flèche, à droite de la barre d'adresse › Installer ; dans Edge, menu … › Applications › Installer ce site en tant qu'application.</p>
     </div>
   </div>
 <script>
@@ -158,6 +171,22 @@
   var depart=(location.hash||"").slice(1);
   if(!/^(implantologie|omnipratique)$/.test(depart)){ try{ depart=localStorage.getItem(CLE)||""; }catch(e){} }
   if(/^(implantologie|omnipratique)$/.test(depart)) choisir(depart);
+})();
+</script>
+<script>
+// Bouton « Installer l'application » : Chrome et Edge le proposent quand le site est installable.
+(function(){
+  var bloc=document.getElementById("installer"), bouton=document.getElementById("btnInstaller"), note=document.getElementById("noteInstall"), invite=null;
+  function installee(){ return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone===true; }
+  if(installee()){ if(note) note.hidden=true; return; }
+  window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); invite=e; bloc.hidden=false; });
+  bouton.addEventListener("click", async function(){
+    if(!invite) return;
+    invite.prompt();
+    try{ await invite.userChoice; }catch(e){}
+    invite=null; bloc.hidden=true;
+  });
+  window.addEventListener("appinstalled", function(){ bloc.hidden=true; if(note) note.textContent="✓ Application installée : retrouvez « ADIA Fiches » sur le bureau ou dans le menu Démarrer / le Dock."; });
 })();
 </script>
 <script>

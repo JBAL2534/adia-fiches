@@ -8,6 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script src="fiches-nav.js" defer></script>
 <script src="references.js"></script>
+<script src="dossier-patient.js"></script>
 <meta name="theme-color" content="#173a63">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -1386,25 +1387,26 @@
     if(!h){ h=await pickFolder(); }   // 1re fois : on choisit le dossier du patient
     return h;
   }
+  var choixManuel=false;   // « changer » le dossier à la main l'emporte, pour cette page
+  async function dossierCible(){
+    if(choixManuel) return resolveDirHandle();
+    return ADIADossier.cible(document.getElementById("dossier").value, resolveDirHandle);
+  }
   async function writeDoc(h){
     if(!(await ensurePerm(h))){ live.textContent="Écriture refusée pour ce dossier."; return; }
     var blob=new Blob(["\ufeff"+buildDocHTML()],{type:"application/msword"});
-    var name=buildTitle()+".doc";
-    var fh=await h.getFileHandle(name,{create:true});
-    var w=await fh.createWritable(); await w.write(blob); await w.close();
+    var name=await ADIADossier.ecrire(h, buildTitle(), ".doc", blob);
     live.textContent="✓ Word enregistré : "+name+" — dossier « "+(h.name||"choisi")+" ».";
   }
   async function writePDF(h){
     if(!(await ensurePerm(h))){ live.textContent="Écriture refusée pour ce dossier."; return; }
     var bytes=buildPDF(drawFiche());
-    var name=buildTitle()+".pdf";
-    var fh=await h.getFileHandle(name,{create:true});
-    var w=await fh.createWritable(); await w.write(bytes); await w.close();
+    var name=await ADIADossier.ecrire(h, buildTitle(), ".pdf", bytes);
     live.textContent="✓ PDF enregistré : "+name+" — dossier « "+(h.name||"choisi")+" ».";
   }
   async function saveToFolder(){
     try{
-      var h=await resolveDirHandle(); if(!h) return;
+      var h=await dossierCible(); if(!h) return;
       await writeDoc(h);   // Word = document principal
     }catch(e){
       if(e && e.name==="AbortError") return;
@@ -1413,7 +1415,7 @@
   }
   async function savePdfToFolder(){
     try{
-      var h=await resolveDirHandle(); if(!h) return;
+      var h=await dossierCible(); if(!h) return;
       await writePDF(h);   // PDF = accessoire
     }catch(e){
       if(e && e.name==="AbortError") return;
@@ -1467,7 +1469,7 @@
     var pdfBtn=document.getElementById("pdffolder");
     if(pdfBtn){ pdfBtn.style.display=""; pdfBtn.addEventListener("click", savePdfToFolder); }
     var cf=document.getElementById("changeFolder");
-    if(cf) cf.addEventListener("click", function(ev){ ev.preventDefault(); dirHandle=null; pickFolder(); });
+    if(cf) cf.addEventListener("click", function(ev){ ev.preventDefault(); dirHandle=null; choixManuel=true; pickFolder(); });
     updateFolderLabel();
     // Sur PC, « Envoyer le PDF » (pensé pour le partage iPhone) et le
     // téléchargement Word manuel font doublon avec l'enregistrement direct.

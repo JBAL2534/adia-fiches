@@ -4,7 +4,7 @@
    répond pas en 3 secondes, ou s'il renvoie une page d'erreur (panne de l'hébergeur),
    on sert la copie gardée. Aucune donnée de patient ici :
    seuls les fichiers de l'application sont concernés. */
-var CACHE="adia-fiches-v48";
+var CACHE="adia-fiches-v49";
 var FICHIERS=[
   "./","index.html",
   "fiche-intervention.html","plan-de-traitement.html","liaison-prothese.html",
@@ -12,8 +12,8 @@ var FICHIERS=[
   "fiche-omnipratique.html","plan-omnipratique.html","labo-omnipratique.html","devis-omnipratique.html","devis-a-prevoir.html","manuel.html",
   "consignes-omnipratique.html","tracabilite-omnipratique.html",
   "chirurgie.html","consignes-chirurgie.html","devis-chirurgie.html","manuel-chirurgie.html","chirurgie.webmanifest",
-  "fiches-commun.js","fiches-nav.js","references.js",
-  "manifest.webmanifest","plan.webmanifest","omni.webmanifest","plan-omni.webmanifest",
+  "fiches-commun.js","fiches-nav.js","references.js","dossier-patient.js",
+  "accueil.webmanifest","manifest.webmanifest","plan.webmanifest","omni.webmanifest","plan-omni.webmanifest",
   "icon-192.png","icon-512.png","logo-cds.png"
 ];
 
