@@ -6,6 +6,10 @@
 <title>ADIA — Fiches patient</title>
 <meta name="theme-color" content="#173a63">
 <link rel="manifest" href="accueil.webmanifest">
+<script>
+// Chrome peut proposer l'installation très tôt : on garde l'invitation pour le bouton du bas de page.
+window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); window.__adiaInvite=e; document.dispatchEvent(new Event("adia-invite")); });
+</script>
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
 <style>
@@ -179,12 +183,13 @@
   var bloc=document.getElementById("installer"), bouton=document.getElementById("btnInstaller"), note=document.getElementById("noteInstall"), invite=null;
   function installee(){ return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone===true; }
   if(installee()){ if(note) note.hidden=true; return; }
-  window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); invite=e; bloc.hidden=false; });
+  function montrer(){ if(window.__adiaInvite){ invite=window.__adiaInvite; bloc.hidden=false; } }
+  document.addEventListener("adia-invite", montrer); montrer();
   bouton.addEventListener("click", async function(){
     if(!invite) return;
     invite.prompt();
     try{ await invite.userChoice; }catch(e){}
-    invite=null; bloc.hidden=true;
+    invite=null; window.__adiaInvite=null; bloc.hidden=true;
   });
   window.addEventListener("appinstalled", function(){ bloc.hidden=true; if(note) note.textContent="✓ Application installée : retrouvez « ADIA Fiches » sur le bureau ou dans le menu Démarrer / le Dock."; });
 })();

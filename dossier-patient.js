@@ -15,8 +15,11 @@
     var n=String(dossier||"").trim();
     if(n && window.showDirectoryPicker){
       var r=await lireCle("root");
-      if(r && await autorise(r)){
-        try{ return await r.getDirectoryHandle(n,{create:true}); }catch(e){}
+      if(r){
+        // docpatient est réglé : on n'écrit nulle part ailleurs (pas de repli vers le dossier d'un autre patient).
+        if(!(await autorise(r))) throw new Error("accès au dossier « "+(r.name||"docpatient")+" » refusé. Autorisez-le (plan de traitement › autoriser l\u2019accès), puis recommencez.");
+        try{ return await r.getDirectoryHandle(n,{create:true}); }
+        catch(e){ throw new Error("le n° de dossier « "+n+" » ne peut pas servir de nom de dossier. Vérifiez-le."); }
       }
     }
     return repli();

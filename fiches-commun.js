@@ -95,8 +95,10 @@ window.ADIA_FICHES = (function(){
       b.style.display="";
       b.addEventListener("click", async function(){
         try{
-          var h=window.ADIADossier ? await ADIADossier.cible(opts.dossier&&opts.dossier(), resolveDir) : await resolveDir(); if(!h) return;
-          var name=await ADIADossier.ecrire(h, opts.titre(), ".doc", blobWord(opts.titre()));
+          var D=window.ADIADossier, h=D ? await D.cible(opts.dossier&&opts.dossier(), resolveDir) : await resolveDir(); if(!h) return;
+          var name;
+          if(D) name=await D.ecrire(h, opts.titre(), ".doc", blobWord(opts.titre()));
+          else { name=opts.titre()+".doc"; var w=await (await h.getFileHandle(name,{create:true})).createWritable(); await w.write(blobWord(opts.titre())); await w.close(); }
           dire("✓ Enregistré : "+name+" — dossier « "+(h.name||"choisi")+" ».");
         }catch(e){ if(e&&e.name==="AbortError") return; dire("Enregistrement impossible : "+((e&&e.message)||e)); }
       });

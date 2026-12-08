@@ -1390,7 +1390,9 @@
   var choixManuel=false;   // « changer » le dossier à la main l'emporte, pour cette page
   async function dossierCible(){
     if(choixManuel) return resolveDirHandle();
-    return ADIADossier.cible(document.getElementById("dossier").value, resolveDirHandle);
+    var h=await ADIADossier.cible(document.getElementById("dossier").value, resolveDirHandle);
+    if(h && h!==dirHandle){ dirHandle=h; updateFolderLabel(); }   // le libellé montre le vrai dossier
+    return h;
   }
   async function writeDoc(h){
     if(!(await ensurePerm(h))){ live.textContent="Écriture refusée pour ce dossier."; return; }
