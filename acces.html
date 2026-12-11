@@ -22,6 +22,11 @@
   .body{padding:20px 26px 24px}
   h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#5a6b85;margin:20px 0 8px}
   h2:first-child{margin-top:0}
+  .voir{display:flex;gap:8px;align-items:stretch}
+  .voir input{flex:1;min-width:0}
+  .voir .oeil{flex:none;width:auto;margin:0;padding:0 14px;font-size:14px;font-weight:600;border:1px solid #b9c4d3;border-radius:8px;background:#fff;color:#16324f;cursor:pointer}
+  .voir .oeil[aria-pressed="true"]{background:#e8eef6}
+  .oubli{margin-top:6px}
   label{display:block;font-size:13px;font-weight:600;color:#33435a;margin:12px 0 4px}
   input[type=email],input[type=password],input[type=text]{width:100%;font-size:16px;padding:10px 12px;
     border:1px solid #c9d3e1;border-radius:10px;background:#fbfcfe}
@@ -83,7 +88,11 @@
           <label for="email">E-mail de votre compte ADIA</label>
           <input type="email" id="email" autocomplete="username" required>
           <label for="mdp">Mot de passe</label>
-          <input type="password" id="mdp" autocomplete="current-password" required>
+          <div class="voir">
+            <input type="password" id="mdp" autocomplete="current-password" required>
+            <button type="button" class="oeil" data-pour="mdp" aria-pressed="false">Afficher</button>
+          </div>
+          <p class="aide oubli"><a id="lien-oubli" href="https://licences.adia-academie.ai/mot-de-passe-oublie" target="_blank" rel="noopener">Mot de passe oublié ?</a> Vous recevrez un lien par e-mail pour en choisir un nouveau.</p>
         </div>
         <div id="etape-code" hidden>
           <label for="code2">Code à 6 chiffres de votre application d'authentification</label>
@@ -109,7 +118,10 @@
         <label for="i-email">Votre e-mail</label>
         <input type="email" id="i-email" autocomplete="email" required>
         <label for="i-mdp">Choisissez un mot de passe</label>
-        <input type="password" id="i-mdp" autocomplete="new-password" minlength="12" required>
+        <div class="voir">
+          <input type="password" id="i-mdp" autocomplete="new-password" minlength="12" required>
+          <button type="button" class="oeil" data-pour="i-mdp" aria-pressed="false">Afficher</button>
+        </div>
         <p class="aide">12 caractères au moins. Une phrase facile à retenir convient très bien.</p>
         <label for="i-cabinet">Nom du cabinet</label>
         <input type="text" id="i-cabinet" autocomplete="organization" maxlength="200" required>
@@ -297,6 +309,23 @@
     };
     lecteur.readAsText(f);
     this.value = "";
+  });
+
+  /* Voir ou masquer ce qu'on tape : sans cela, une faute de frappe est invisible. */
+  Array.prototype.forEach.call(document.querySelectorAll(".oeil"), function(b){
+    b.addEventListener("click", function(){
+      var champ = $(b.getAttribute("data-pour")), voir = champ.type === "password";
+      champ.type = voir ? "text" : "password";
+      b.textContent = voir ? "Masquer" : "Afficher";
+      b.setAttribute("aria-pressed", voir ? "true" : "false");
+      champ.focus();
+    });
+  });
+  /* On remasque avant l'envoi : le mot de passe ne reste pas lisible à l'écran. */
+  Array.prototype.forEach.call(document.querySelectorAll("form"), function(f){
+    f.addEventListener("submit", function(){
+      Array.prototype.forEach.call(f.querySelectorAll(".oeil[aria-pressed='true']"), function(b){ b.click(); });
+    }, true);
   });
 
   afficher();
