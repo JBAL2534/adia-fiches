@@ -4,7 +4,7 @@
    répond pas en 3 secondes, ou s'il renvoie une page d'erreur (panne de l'hébergeur),
    on sert la copie gardée. Aucune donnée de patient ici :
    seuls les fichiers de l'application sont concernés. */
-var CACHE="adia-fiches-v56";
+var CACHE="adia-fiches-v57";
 var FICHIERS=[
   "./","index.html",
   "fiche-intervention.html","plan-de-traitement.html","liaison-prothese.html",
@@ -26,6 +26,9 @@ function precharger(){
     return Promise.all(FICHIERS.map(function(f){
       return fetch(f,{cache:"no-cache",credentials:"same-origin"}).then(function(rep){
         if(rep && rep.ok) return c.put(f, rep);
+        /* Réponse refusée : on libère tout de suite son contenu. Laissé en attente, il bloque
+           les demandes suivantes et l'installation ne se termine jamais. */
+        if(rep && rep.body) return rep.body.cancel();
       }).catch(function(){});
     }));
   });
