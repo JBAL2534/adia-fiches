@@ -4,7 +4,7 @@
    répond pas en 3 secondes, ou s'il renvoie une page d'erreur (panne de l'hébergeur),
    on sert la copie gardée. Aucune donnée de patient ici :
    seuls les fichiers de l'application sont concernés. */
-var CACHE="adia-fiches-v55";
+var CACHE="adia-fiches-v56";
 var FICHIERS=[
   "./","index.html",
   "fiche-intervention.html","plan-de-traitement.html","liaison-prothese.html",
@@ -45,6 +45,12 @@ self.addEventListener("activate", function(e){
   }).then(function(){ return self.clients.claim(); }));
 });
 
+function oublier(adresse){
+  return caches.keys().then(function(noms){
+    return Promise.all(noms.map(function(n){ return caches.open(n).then(function(k){ return k.delete(adresse,{ignoreSearch:true}); }); }));
+  }).catch(function(){});
+}
+
 self.addEventListener("fetch", function(e){
   var req=e.request;
   if(req.method!=="GET") return;
@@ -55,12 +61,15 @@ self.addEventListener("fetch", function(e){
   // « no-cache » : on redemande toujours au serveur si la page a changé, sans se fier à la mémoire du navigateur
   var reseau=fetch(req.url,{cache:"no-cache",credentials:"same-origin"}).then(function(rep){
     if(rep && rep.ok){ var double=rep.clone(); caches.open(CACHE).then(function(c){ c.put(url.origin+url.pathname, double); }); }
+    /* 401 : l'hébergeur refuse la page (poste non activé). Ce n'est pas une panne : on ne sert
+       surtout pas la copie gardée, et on l'efface. */
+    else if(rep && rep.status===401){ oublier(url.origin+url.pathname); }
     return rep;
   });
   var attente=new Promise(function(res){ setTimeout(res, 3000); }).then(copie);
 
   /* Une page d'erreur du serveur (panne de GitHub, 5xx…) ne remplace jamais la copie gardée. */
-  var reseauBon=reseau.then(function(rep){ return (rep && rep.ok) ? rep : null; }).catch(function(){ return null; });
+  var reseauBon=reseau.then(function(rep){ return (rep && (rep.ok || rep.status===401)) ? rep : null; }).catch(function(){ return null; });
   e.respondWith(
     Promise.race([reseauBon, attente]).then(function(rep){
       if(rep) return rep;

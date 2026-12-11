@@ -300,6 +300,15 @@
   });
 
   afficher();
+
+  /* Poste déjà activé mais renvoyé ici (cookie d'accès effacé) : afficher() vient de le reposer,
+     on retourne à la page demandée. Une seule fois par onglet, pour ne jamais tourner en rond. */
+  try {
+    if(new URLSearchParams(location.search).get("retour") && A.evaluer(A.etat()).acces !== "aucun" && !sessionStorage.getItem("adia-acces-retour")){
+      sessionStorage.setItem("adia-acces-retour", "1");
+      location.replace(retour);
+    }
+  } catch(e){}
 })();
 </script>
 </body>
