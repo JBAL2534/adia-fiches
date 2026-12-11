@@ -4,7 +4,7 @@
    répond pas en 3 secondes, ou s'il renvoie une page d'erreur (panne de l'hébergeur),
    on sert la copie gardée. Aucune donnée de patient ici :
    seuls les fichiers de l'application sont concernés. */
-var CACHE="adia-fiches-v54";
+var CACHE="adia-fiches-v55";
 var FICHIERS=[
   "./","index.html",
   "fiche-intervention.html","plan-de-traitement.html","liaison-prothese.html",
@@ -12,13 +12,31 @@ var FICHIERS=[
   "fiche-omnipratique.html","plan-omnipratique.html","labo-omnipratique.html","devis-omnipratique.html","devis-a-prevoir.html","manuel.html",
   "consignes-omnipratique.html","tracabilite-omnipratique.html",
   "chirurgie.html","consignes-chirurgie.html","devis-chirurgie.html","manuel-chirurgie.html","chirurgie.webmanifest",
-  "fiches-commun.js","fiches-nav.js","references.js","dossier-patient.js","reglages.js","praticiens.js",
+  "fiches-commun.js","fiches-nav.js","references.js","dossier-patient.js","reglages.js","praticiens.js","acces.html","acces.js",
   "accueil.webmanifest","manifest.webmanifest","plan.webmanifest","omni.webmanifest","plan-omni.webmanifest",
   "icon-192.png","icon-512.png","logo-cds.png"
 ];
 
+/* Mise en mémoire fichier par fichier : sur un poste pas encore activé, l'hébergeur
+   refuse les fiches (401) ; on garde alors ce qui est permis (page d'accès, manuels,
+   icônes) au lieu d'échouer en bloc, ce qui laisserait l'ancienne version en place.
+   Après l'activation, la page d'accès redemande la mise en mémoire (« precharger »). */
+function precharger(){
+  return caches.open(CACHE).then(function(c){
+    return Promise.all(FICHIERS.map(function(f){
+      return fetch(f,{cache:"no-cache",credentials:"same-origin"}).then(function(rep){
+        if(rep && rep.ok) return c.put(f, rep);
+      }).catch(function(){});
+    }));
+  });
+}
+
 self.addEventListener("install", function(e){
-  e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(FICHIERS); }).then(function(){ return self.skipWaiting(); }));
+  e.waitUntil(precharger().then(function(){ return self.skipWaiting(); }));
+});
+
+self.addEventListener("message", function(e){
+  if(e.data === "precharger") e.waitUntil(precharger());
 });
 
 self.addEventListener("activate", function(e){

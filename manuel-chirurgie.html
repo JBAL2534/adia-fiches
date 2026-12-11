@@ -99,8 +99,26 @@
     <li><b>Edge</b> : menu <span class="btn">…</span> › <span class="btn">Applications</span> › <span class="btn">Installer ce site en tant qu'application</span>.</li>
   </ul>
   <p>L'application « ADIA Chirurgie » s'ouvre alors dans sa propre fenêtre, avec sa propre icône sur le bureau ou dans le Dock.</p>
+  <h3>Votre accès (une fois par poste)</h3>
+  <p>Les fiches sont réservées aux praticiens titulaires d'une <b>licence ADIA Fiches</b>. À la première ouverture sur un poste, la page <b>Accès ADIA</b> s'affiche :</p>
+  <ol>
+    <li>saisissez l'<b>e-mail</b> et le <b>mot de passe</b> de votre compte ADIA ;</li>
+    <li>collez le <b>code de licence</b> reçu par e-mail (il commence par « ADIA-FICH ») ;</li>
+    <li>donnez un nom au poste (« Bureau », « Salle 2 »…), puis <span class="btn">Activer ce poste</span>.</li>
+  </ol>
+  <p>Pas encore de compte ADIA ? Sur la même page, lien <b>Créer mon compte</b> : e-mail, mot de passe (12 caractères au moins), nom et adresse du cabinet. Cliquez ensuite sur le lien de confirmation reçu par e-mail ; ADIA vous envoie votre code de licence.</p>
+  <p>Ensuite, <b>plus rien à saisir</b> : l'accès se renouvelle tout seul dès que le poste a internet. Chaque poste occupe une place de votre licence ; chaque adresse (et chaque navigateur) compte comme un poste.</p>
+  <ul>
+    <li><b>Sans internet</b>, les fiches fonctionnent normalement pendant <b>30 jours</b>. Un bandeau jaune prévient à partir du 20<sup>e</sup> jour.</li>
+    <li><b>Licence expirée ou retirée</b> : bandeau rouge « Lecture seule ». Vous pouvez encore consulter, imprimer, produire le PDF ou le Word et classer ce qui est enregistré, mais pas créer ni modifier un document. Rien n'est effacé.</li>
+    <li><b>Changer d'ordinateur</b> : sur l'ancien, page <b>Accès ADIA</b> › <span class="btn">Libérer ce poste</span> ; sa place redevient libre.</li>
+    <li>La page <b>Accès ADIA</b> s'ouvre aussi par le lien des bandeaux, ou à l'adresse <code>fiches.adia-academie.ai/acces.html</code>.</li>
+  </ul>
+  <p>Ce qui part sur internet pour l'accès : votre e-mail, votre mot de passe, le code de licence et un identifiant anonyme du poste. <b>Aucune donnée de patient.</b></p>
+  <h3>Garder vos réglages en changeant d'adresse ou de poste</h3>
+  <p>Page <b>Accès ADIA</b> › <span class="btn">Exporter mes réglages</span> : un fichier arrive dans vos Téléchargements (en-tête, listes, honoraires, favoris, modèles). Sur la nouvelle adresse ou le nouveau poste : <span class="btn">Importer des réglages</span> et choisissez ce fichier. Les fiches des patients ne sont pas dans ce fichier.</p>
   <h3>Sans internet</h3>
-  <p>Après une première ouverture, les pages restent en mémoire : les fiches fonctionnent aussi sans connexion.</p>
+  <p>Après une première ouverture, les pages restent en mémoire : les fiches fonctionnent aussi sans connexion (30 jours sans vérifier la licence, voir ci-dessus).</p>
   <h3>Les mises à jour</h3>
   <p>Elles arrivent seules. Pour être sûr d'avoir la dernière version, rechargez la page : <span class="btn">Ctrl</span> + <span class="btn">R</span> sur Windows, <span class="btn">⌘</span> + <span class="btn">R</span> sur Mac. Si rien ne change, fermez l'application, rouvrez-la et rechargez une seconde fois.</p>
 
@@ -197,7 +215,7 @@
 
   <h2 id="donnees"><span class="n">7</span>Où sont les données</h2>
   <ul>
-    <li><b>Tout reste sur votre poste</b>, dans le navigateur. Rien n'est envoyé sur internet : l'adresse sert seulement à charger les pages.</li>
+    <li><b>Tout reste sur votre poste</b>, dans le navigateur. Aucune donnée de patient n'est envoyée sur internet : l'adresse sert à charger les pages, et seule la vérification de la licence (e-mail, code de licence, identifiant anonyme du poste) passe par internet.</li>
     <li><b>Un poste ne voit pas ce qui est saisi sur un autre</b> : d'où le dossier « docpatient » (partie 3).</li>
     <li><b>Effacer les données de navigation</b> efface aussi le plan en cours et vos réglages. Ce qui a été rangé dans le dossier du patient est conservé.</li>
   </ul>
@@ -212,6 +230,9 @@
   <h2 id="probleme"><span class="n">9</span>En cas de problème</h2>
   <table>
     <tr><th style="width:40%">Ce que vous voyez</th><th>Que faire</th></tr>
+    <tr><td>La page « Accès ADIA » s'affiche</td><td>Ce poste n'est pas encore activé, ou il a été libéré : saisissez e-mail, mot de passe et code de licence (partie 2).</td></tr>
+    <tr><td>« Tous les postes de votre licence sont occupés »</td><td>Libérez un ancien poste (page Accès ADIA › <span class="btn">Libérer ce poste</span>), ou demandez une place de plus à ADIA.</td></tr>
+    <tr><td>Bandeau rouge « Lecture seule »</td><td>Licence expirée, retirée, ou poste sans internet depuis plus de 30 jours. Connectez le poste à internet, puis page Accès ADIA › <span class="btn">Vérifier maintenant</span>. Sinon, contactez ADIA.</td></tr>
     <tr><td>Une nouveauté annoncée n'apparaît pas</td><td>Rechargez (Ctrl + R), fermez l'application, rouvrez-la, rechargez encore.</td></tr>
     <tr><td>Les documents portent « Dr Prénom NOM »</td><td>L'en-tête n'est pas enregistré : partie 3.</td></tr>
     <tr><td>Le patient n'apparaît pas dans un document</td><td>Vérifiez qu'il est saisi dans le plan, avec son numéro de dossier, puis cliquez sur <span class="btn">↻ Recharger</span> dans le document.</td></tr>

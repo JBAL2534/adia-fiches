@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADIA Fiches — Accès</title>
+<meta name="theme-color" content="#173a63">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script>window.ADIA_ACCES_PAGE = true;</script>
+<script src="acces.js"></script>
+<script src="praticiens.js"></script>
+<script src="reglages.js"></script>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#eef1f5;color:#111;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+  .card{max-width:560px;margin:32px auto;background:#fff;border-radius:18px;overflow:hidden;
+    box-shadow:0 12px 34px rgba(20,40,80,.12)}
+  .hdr{background:linear-gradient(160deg,#22528f,#173a63);color:#fff;padding:22px 26px}
+  .hdr h1{margin:0;font-size:20px;letter-spacing:.02em}
+  .hdr p{margin:4px 0 0;font-size:13px;color:#cfe2f6}
+  .body{padding:20px 26px 24px}
+  h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#5a6b85;margin:20px 0 8px}
+  h2:first-child{margin-top:0}
+  label{display:block;font-size:13px;font-weight:600;color:#33435a;margin:12px 0 4px}
+  input[type=email],input[type=password],input[type=text]{width:100%;font-size:16px;padding:10px 12px;
+    border:1px solid #c9d3e1;border-radius:10px;background:#fbfcfe}
+  input:focus{outline:2px solid #22528f;outline-offset:1px}
+  .aide{font-size:12px;color:#6b7a90;margin:4px 0 0;line-height:1.4}
+  button{font:inherit;font-size:15px;font-weight:700;border-radius:10px;padding:11px 16px;cursor:pointer;border:1px solid #173a63}
+  button.principal{background:#173a63;color:#fff;width:100%;margin-top:18px}
+  button.second{background:#fff;color:#173a63}
+  button:disabled{opacity:.55;cursor:wait}
+  .ligne{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .ligne button{flex:1 1 160px}
+  .msg{margin:14px 0 0;padding:10px 12px;border-radius:10px;font-size:14px;line-height:1.45;display:none}
+  .msg.err{display:block;background:#fdecec;color:#7a1f1f;border:1px solid #f1b9b9}
+  .msg.ok{display:block;background:#e9f6ee;color:#1d5a35;border:1px solid #b5dcc3}
+  .statut{border:1px solid #dbe2ec;border-radius:14px;padding:14px 16px;background:#f7f9fc;font-size:14px;line-height:1.55}
+  .statut b{color:#173a63}
+  .pastille{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700;margin-bottom:6px}
+  .pastille.actif{background:#e2f3e8;color:#1d5a35}
+  .pastille.lecture{background:#fdecec;color:#7a1f1f}
+  .note{font-size:12px;color:#6b7a90;margin:14px 0 0;line-height:1.45}
+  .annonce{background:#fff4d6;border:1px solid #e6c766;color:#5a4300;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.45;margin-bottom:16px}
+  ul.postes{margin:6px 0 0 18px;padding:0}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="hdr">
+    <h1>ADIA Fiches — Accès</h1>
+    <p>Réservé aux praticiens titulaires d'une licence ADIA</p>
+  </div>
+  <div class="body">
+
+    <div class="annonce" id="annonce-adresse" hidden>
+      <b>Nouvelle adresse :</b> les fiches sont désormais sur
+      <a href="https://fiches.adia-academie.ai/acces.html">fiches.adia-academie.ai</a>.
+      Avant d'y aller, cliquez ici sur « Exporter mes réglages », puis importez le fichier sur la nouvelle adresse.
+    </div>
+
+    <section id="bloc-etat" hidden>
+      <h2>Ce poste</h2>
+      <div class="statut" id="statut"></div>
+      <div class="ligne">
+        <button class="principal" id="ouvrir" style="margin-top:0">Ouvrir les fiches</button>
+      </div>
+      <div class="ligne">
+        <button class="second" id="verifier">Vérifier maintenant</button>
+        <button class="second" id="reconnecter">Reconnecter ce poste</button>
+        <button class="second" id="liberer">Libérer ce poste</button>
+      </div>
+      <div class="msg" id="msg-etat" role="status"></div>
+    </section>
+
+    <section id="bloc-connexion" hidden>
+      <h2>Activer ce poste</h2>
+      <p class="aide" style="margin-top:0">À faire une seule fois par poste. Ensuite, plus rien à saisir : l'accès se renouvelle tout seul dès que le poste a internet.</p>
+      <form id="form" autocomplete="on" novalidate>
+        <div id="etape-compte">
+          <label for="email">E-mail de votre compte ADIA</label>
+          <input type="email" id="email" autocomplete="username" required>
+          <label for="mdp">Mot de passe</label>
+          <input type="password" id="mdp" autocomplete="current-password" required>
+        </div>
+        <div id="etape-code" hidden>
+          <label for="code2">Code à 6 chiffres de votre application d'authentification</label>
+          <input type="text" id="code2" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+        </div>
+        <label for="licence">Code de licence ADIA Fiches</label>
+        <input type="text" id="licence" placeholder="ADIA-FICH-…" autocomplete="off" spellcheck="false" required>
+        <p class="aide">Reçu par e-mail. Il commence par « ADIA-FICH ».</p>
+        <label for="poste">Nom de ce poste</label>
+        <input type="text" id="poste" maxlength="100" required>
+        <p class="aide">Pour le reconnaître dans la liste de vos postes, par exemple « Bureau » ou « Salle 2 ».</p>
+        <button class="principal" type="submit" id="activer">Activer ce poste</button>
+      </form>
+      <div class="msg" id="msg" role="alert"></div>
+      <p class="note">Pas encore de compte ADIA ? <a href="#" id="ouvrir-inscription" style="color:#173a63;font-weight:700">Créer mon compte</a>. Pas encore de code de licence ? Écrivez à contact@adia-academie.ai.<br>
+      Ce qui part sur internet : votre e-mail, votre mot de passe, le code de licence et un identifiant anonyme du poste. Aucune donnée de patient.</p>
+    </section>
+
+    <section id="bloc-inscription" hidden>
+      <h2>Créer mon compte ADIA</h2>
+      <p class="aide" style="margin-top:0">Une seule fois, pour vous. Vous recevrez un e-mail de confirmation ; ADIA vous enverra ensuite votre code de licence.</p>
+      <form id="form-inscription" novalidate>
+        <label for="i-email">Votre e-mail</label>
+        <input type="email" id="i-email" autocomplete="email" required>
+        <label for="i-mdp">Choisissez un mot de passe</label>
+        <input type="password" id="i-mdp" autocomplete="new-password" minlength="12" required>
+        <p class="aide">12 caractères au moins. Une phrase facile à retenir convient très bien.</p>
+        <label for="i-cabinet">Nom du cabinet</label>
+        <input type="text" id="i-cabinet" autocomplete="organization" maxlength="200" required>
+        <label for="i-adresse">Adresse du cabinet</label>
+        <input type="text" id="i-adresse" autocomplete="street-address" maxlength="500" required>
+        <button class="principal" type="submit" id="creer">Créer mon compte</button>
+      </form>
+      <div class="msg" id="msg-inscription" role="alert"></div>
+    </section>
+
+    <section data-acces-libre>
+      <h2>Mes réglages</h2>
+      <p class="aide" style="margin-top:0">En-tête, listes, honoraires, favoris, modèles de consignes… Pour les reprendre sur une autre adresse ou un autre poste. Les fiches de vos patients ne sont pas dans ce fichier : elles restent sur ce poste et dans le dossier patient du serveur.</p>
+      <div class="ligne">
+        <button class="second" id="exporter">Exporter mes réglages</button>
+        <button class="second" id="importer">Importer des réglages</button>
+        <input type="file" id="fichier" accept=".json,application/json" hidden>
+      </div>
+      <div class="msg" id="msg-reglages" role="status"></div>
+    </section>
+
+    <p class="note"><a href="manuel.html" style="color:#173a63;font-weight:700">📘 Manuel</a> · <a href="manuel-chirurgie.html" style="color:#173a63;font-weight:700">Manuel chirurgie</a></p>
+  </div>
+</div>
+
+<script>
+(function(){
+  var A = window.ADIA_ACCES;
+  function $(id){ return document.getElementById(id); }
+
+  // Page de retour : un fichier de ce site seulement, jamais une autre adresse.
+  var retour = new URLSearchParams(location.search).get("retour") || "";
+  if(!/^[a-z0-9-]+\.html([?#][^:]*)?$/i.test(retour) || retour.indexOf("//") >= 0) retour = "";
+  if(!retour){ try { retour = localStorage.getItem("adia-acces-accueil") || "index.html"; } catch(e){ retour = "index.html"; } }
+
+  if(location.hostname === "jbal2534.github.io") $("annonce-adresse").hidden = false;
+
+  function message(id, texte, ok){
+    var m = $(id); m.textContent = texte || ""; m.className = "msg" + (texte ? (ok ? " ok" : " err") : "");
+  }
+  function date(d){ return d ? new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "—"; }
+
+  function afficher(){
+    var e = A.etat(), ev = A.evaluer(e);
+    var connu = ev.acces !== "aucun";
+    $("bloc-etat").hidden = !connu;
+    $("bloc-connexion").hidden = connu;
+    if(!connu) return;
+    A.poserCookie(e.jeton);
+    var s = $("statut");
+    s.textContent = "";
+    var p = document.createElement("span");
+    p.className = "pastille " + (ev.acces === "complet" ? "actif" : "lecture");
+    p.textContent = ev.acces === "complet" ? "Accès actif" : "Lecture seule";
+    s.appendChild(p);
+    var lignes = [
+      ["Poste", e.poste || "—"],
+      ["Licence", (e.licence && e.licence.prefixe) || "—"],
+      ["Licence valable jusqu'au", date(e.licence && e.licence.expire)],
+      ["Dernière vérification", date(e.dernierContact)],
+      ["Postes utilisés", e.postes ? e.postes.used + " sur " + e.postes.max : "—"]
+    ];
+    lignes.forEach(function(l){
+      var d = document.createElement("div"); var b = document.createElement("b");
+      b.textContent = l[0] + " : "; d.appendChild(b); d.appendChild(document.createTextNode(l[1])); s.appendChild(d);
+    });
+    if(ev.acces === "lecture"){
+      var m = document.createElement("div"); m.style.marginTop = "8px"; m.textContent = ev.message; s.appendChild(m);
+    } else if(ev.avertir){
+      var w = document.createElement("div"); w.style.marginTop = "8px";
+      w.textContent = "Pas de vérification depuis " + ev.jours + " jours : connectez ce poste à internet."; s.appendChild(w);
+    }
+  }
+
+  function texteErreur(r){
+    var c = r.corps || {}, code = c.error && c.error.code;
+    if(r.statut === 0) return "Le service de licences ne répond pas. Vérifiez la connexion à internet.";
+    if(r.statut === 409 && code === "NO_SEAT_AVAILABLE"){
+      var noms = (c.active_seats || []).map(function(p){ return p.machine_label; }).join(", ");
+      return "Tous les postes de votre licence sont occupés (" + c.seats.used + " sur " + c.seats.max + ") : " + noms + ". Libérez un poste depuis celui-ci (page Accès ADIA, « Libérer ce poste »), ou demandez une place de plus.";
+    }
+    if(r.statut === 429) return "Trop d'essais. Patientez une minute puis recommencez.";
+    if(code === "VALIDATION_ERROR") return "Une case est mal remplie : vérifiez l'e-mail (les adresses jetables sont refusées), le mot de passe (12 caractères au moins) et, pour la licence, le code complet.";
+    if(code === "EMAIL_ALREADY_REGISTERED" || r.statut === 409) return (c.error && c.error.message) || "Un compte existe déjà avec cette adresse : utilisez « Activer ce poste ».";
+    return (c.error && c.error.message) || "Une erreur est survenue (" + r.statut + ").";
+  }
+
+  function nomParDefaut(){
+    var ua = navigator.userAgent;
+    var sys = /Windows/.test(ua) ? "Windows" : /Mac OS X/.test(ua) ? "Mac" : /iPad|iPhone/.test(ua) ? "iPad" : "Poste";
+    return sys + " — " + location.hostname;
+  }
+  $("poste").value = nomParDefaut();
+
+  var jetonDefi = null;
+  $("form").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var email = $("email").value.trim(), mdp = $("mdp").value, cle = $("licence").value.trim(), poste = $("poste").value.trim();
+    if(!email || !mdp){ message("msg", "Indiquez l'e-mail et le mot de passe de votre compte ADIA."); return; }
+    if(!cle){ message("msg", "Indiquez le code de licence ADIA Fiches."); return; }
+    if(!poste){ message("msg", "Donnez un nom à ce poste."); return; }
+    if(jetonDefi && !/^\d{6}$/.test($("code2").value.trim())){ message("msg", "Indiquez le code à 6 chiffres."); return; }
+    $("activer").disabled = true; message("msg", "");
+    A.connecter(email, mdp, $("code2").value.trim(), jetonDefi).then(function(r){
+      if(r.statut === 200 && r.corps.mfa_required){
+        jetonDefi = r.corps.mfa_token;
+        $("etape-code").hidden = false; $("code2").focus();
+        message("msg", "Votre compte est protégé par un second facteur : saisissez le code à 6 chiffres.", true);
+        return null;
+      }
+      if(r.statut !== 200 || !r.corps.access_token){ jetonDefi = null; $("etape-code").hidden = true; throw r; }
+      return A.activer(r.corps.access_token, cle, poste);
+    }).then(function(r){
+      if(!r) return;
+      if(r.statut !== 200) throw r;
+      $("mdp").value = ""; jetonDefi = null;
+      message("msg", "Poste activé.", true);
+      afficher();
+      // Les fiches étaient refusées avant l'activation : on les met maintenant en mémoire pour le travail sans internet.
+      if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
+        navigator.serviceWorker.register("sw.js").then(function(){ return navigator.serviceWorker.ready; })
+          .then(function(reg){ if(reg.active) reg.active.postMessage("precharger"); }).catch(function(){});
+      }
+      setTimeout(function(){ location.replace(retour); }, 600);
+    }).catch(function(r){
+      message("msg", texteErreur(r && r.statut !== undefined ? r : { statut: 0 }));
+    }).then(function(){ $("activer").disabled = false; });
+  });
+
+  $("ouvrir-inscription").addEventListener("click", function(ev){
+    ev.preventDefault(); $("bloc-inscription").hidden = false; $("i-email").focus();
+  });
+  $("form-inscription").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var email = $("i-email").value.trim(), mdp = $("i-mdp").value, nom = $("i-cabinet").value.trim(), adresse = $("i-adresse").value.trim();
+    if(!email || !nom || !adresse){ message("msg-inscription", "Remplissez toutes les cases."); return; }
+    if(mdp.length < 12){ message("msg-inscription", "Le mot de passe doit compter au moins 12 caractères."); return; }
+    $("creer").disabled = true; message("msg-inscription", "");
+    A.inscrire(email, mdp, nom, adresse).then(function(r){
+      if(r.statut === 201 || r.statut === 200){
+        $("i-mdp").value = "";
+        $("email").value = email;
+        message("msg-inscription", "Compte créé. Un e-mail de confirmation vient d'être envoyé à " + email + " : cliquez sur son lien. ADIA vous enverra ensuite votre code de licence ; vous pourrez alors activer ce poste ci-dessus.", true);
+      } else message("msg-inscription", texteErreur(r));
+    }).catch(function(){ message("msg-inscription", texteErreur({ statut: 0 })); })
+      .then(function(){ $("creer").disabled = false; });
+  });
+
+  $("ouvrir").addEventListener("click", function(){ location.href = retour; });
+  $("verifier").addEventListener("click", function(){
+    var b = this; b.disabled = true; message("msg-etat", "");
+    A.battement(true).then(function(e){
+      afficher();
+      var vu = e && (Date.now() - e.dernierContact < 60000);
+      message("msg-etat", vu ? "Licence vérifiée." : "Le service de licences ne répond pas pour l'instant. Rien n'est perdu : réessayez plus tard.", !!vu);
+    }).then(function(){ b.disabled = false; });
+  });
+  $("reconnecter").addEventListener("click", function(){
+    $("bloc-connexion").hidden = false; $("email").focus();
+  });
+  $("liberer").addEventListener("click", function(){
+    if(!confirm("Libérer ce poste ? Sa place sur votre licence redevient disponible. Pour utiliser les fiches ici, il faudra le réactiver (e-mail, mot de passe et code de licence). Vos fiches et réglages restent sur ce poste.")) return;
+    var b = this; b.disabled = true;
+    A.liberer().then(function(r){
+      if(r.statut === 200 || r.statut === 401 || r.statut === 404){ message("msg-etat", ""); afficher(); message("msg", "Ce poste a été libéré.", true); }
+      else message("msg-etat", texteErreur(r));
+    }).catch(function(){ message("msg-etat", "Le service de licences ne répond pas. Réessayez avec internet."); })
+      .then(function(){ b.disabled = false; });
+  });
+
+  $("exporter").addEventListener("click", function(){
+    var n = A.exporterReglages();
+    message("msg-reglages", n ? n + " réglage(s) exporté(s). Le fichier est dans vos Téléchargements." : "Aucun réglage enregistré sur cette adresse pour l'instant.", !!n);
+  });
+  $("importer").addEventListener("click", function(){ $("fichier").click(); });
+  $("fichier").addEventListener("change", function(){
+    var f = this.files && this.files[0]; if(!f) return;
+    var lecteur = new FileReader();
+    lecteur.onload = function(){
+      try {
+        if(!confirm("Remplacer les réglages de cette adresse par ceux du fichier « " + f.name + " » ?")) return;
+        var n = A.importerReglages(String(lecteur.result));
+        message("msg-reglages", n + " réglage(s) repris.", true);
+      } catch(err){ message("msg-reglages", err.message); }
+    };
+    lecteur.readAsText(f);
+    this.value = "";
+  });
+
+  afficher();
+})();
+</script>
+</body>
+</html>
