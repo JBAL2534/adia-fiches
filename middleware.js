@@ -15,7 +15,7 @@
 export const config = {
   runtime: "nodejs",
   // Tout, sauf ce qu'il faut pour s'activer et se documenter.
-  matcher: ["/((?!acces\\.html|acces\\.js|manuel\\.html|manuel-chirurgie\\.html|sw\\.js|icon-192\\.png|icon-512\\.png|logo-cds\\.png|favicon\\.ico|[a-z-]+\\.webmanifest).*)"],
+  matcher: ["/((?!acces\\.html|acces\\.js|reglages\\.js|praticiens\\.js|manuel\\.html|manuel-chirurgie\\.html|sw\\.js|icon-192\\.png|icon-512\\.png|logo-cds\\.png|favicon\\.ico|[a-z-]+\\.webmanifest).*)"],
 };
 
 const EMETTEUR = "https://licences.adia-academie.ai";
@@ -29,7 +29,8 @@ const APP = "fiches";
    ADIA_ACTIVATION_PUBLIC_KEYS (clés PEM séparées par « ; ») la remplace si
    elle est définie. */
 const CLES_PEM = [
-  // À REMPLIR avant la mise en ligne, avec la clé de production.
+  // Clé de production, relevée le 11/12/2026 sur /v1/licenses/activation-public-key.
+  "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAMbcA2hWViQxo4tKPwcFx32aBcibTEDib2dJSvlayj5s=\n-----END PUBLIC KEY-----\n",
 ];
 
 let clesImportees = null;

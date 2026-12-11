@@ -7,22 +7,22 @@
   "use strict";
   var OMNI = /omnipratique/i.test(location.pathname) || /[?&]profil=omni\b/.test(location.search);
   var DOCS = OMNI ? [
-    ["plan-omnipratique.html","Plan"],
-    ["devis-omnipratique.html","Devis"],
-    ["devis-a-prevoir.html?profil=omni","À prévoir"],
-    ["fiche-omnipratique.html","Intervention"],
-    ["labo-omnipratique.html","Labo"],
-    ["consignes-omnipratique.html","Consignes"],
-    ["tracabilite-omnipratique.html","Traçabilité"]
+    ["plan-omnipratique.html","Plan","Plan de traitement"],
+    ["devis-omnipratique.html","Devis","Devis"],
+    ["devis-a-prevoir.html?profil=omni","À prévoir","Devis prothétique à prévoir"],
+    ["fiche-omnipratique.html","Intervention","Fiche d'intervention"],
+    ["labo-omnipratique.html","Labo","Fiche de laboratoire"],
+    ["consignes-omnipratique.html","Consignes","Consignes au patient"],
+    ["tracabilite-omnipratique.html","Traçabilité","Traçabilité"]
   ] : [
-    ["plan-de-traitement.html","Plan"],
-    ["devis-chirurgie.html","Devis"],
-    ["devis-a-prevoir.html","À prévoir"],
-    ["fiche-intervention.html","Intervention"],
-    ["consignes-chirurgie.html","Consignes"],
-    ["liaison-prothese.html","Liaison"],
-    ["passeport-implantaire.html","Passeport"],
-    ["tracabilite.html","Traçabilité"]
+    ["plan-de-traitement.html","Plan","Plan de traitement"],
+    ["devis-chirurgie.html","Devis","Devis"],
+    ["devis-a-prevoir.html","À prévoir","Devis prothétique à prévoir"],
+    ["fiche-intervention.html","Intervention","Fiche d'intervention"],
+    ["consignes-chirurgie.html","Consignes","Consignes au patient"],
+    ["liaison-prothese.html","Liaison","Fiche de liaison"],
+    ["passeport-implantaire.html","Passeport","Passeport implantaire"],
+    ["tracabilite.html","Traçabilité","Traçabilité"]
   ];
   // Omnipratique : la liaison implantaire et le passeport n'apparaissent que si des implants sont saisis.
   var avecImplants=false;
@@ -31,8 +31,8 @@
       var h=JSON.parse(localStorage.getItem("adia-omni-handoff-v1")||"null");
       avecImplants=!!(h && h.implants && h.implants.length) || /passeport|liaison/i.test(location.pathname);
     }catch(e){}
-    DOCS.push(["liaison-prothese.html?profil=omni","Liaison"]);
-    DOCS.push(["passeport-implantaire.html?profil=omni","Passeport"]);
+    DOCS.push(["liaison-prothese.html?profil=omni","Liaison","Fiche de liaison"]);
+    DOCS.push(["passeport-implantaire.html?profil=omni","Passeport","Passeport implantaire"]);
   }
   // La fiche prévient la barre dès qu'un implant est ajouté ou retiré.
   window.adiaNavPasseport=function(oui){
@@ -54,12 +54,34 @@
       +"#adiaNav a:hover{background:rgba(255,255,255,.14);color:#fff}"
       +"#adiaNav a[aria-current=page]{background:#fff;color:#173a63}"
       +"@media (max-width:480px){#adiaNav{gap:3px;padding:5px 4px;overflow-x:auto}#adiaNav a{font-size:13px;padding:0 6px;flex:1 0 auto}}"
+      // Grand écran : la barre devient un menu fixe à gauche, avec le nom complet des documents.
+      +"#adiaNav .rail{display:none}#adiaNav .long{display:none}"
+      +"@media screen and (min-width:1180px){"
+      +"html.adiaRail body{padding-left:216px !important}"
+      // les petits messages fixés en bas à gauche se décalent pour ne pas recouvrir le menu
+      +"html.adiaRail body [style*='position: fixed'][style*='left: 12px'],html.adiaRail body [style*='position: fixed'][style*='left: 16px']{left:228px !important}"
+      +"#adiaNav{position:fixed;top:0;left:0;bottom:0;width:216px;flex-direction:column;gap:2px;padding:16px 10px;overflow:auto;box-shadow:none}"
+      +"#adiaNav .rail{display:block}#adiaNav a.rail{display:flex}#adiaNav .long{display:inline}#adiaNav .court{display:none}"
+      +"#adiaNav a{flex:0 0 auto;justify-content:flex-start;padding:0 10px;font-size:15px;white-space:normal;line-height:1.2;min-height:42px}"
+      +"#adiaNav a .n{flex:0 0 22px;width:22px;height:22px;line-height:22px;margin-right:9px;border-radius:50%;background:rgba(255,255,255,.18);font-size:12px;text-align:center}"
+      +"#adiaNav a[aria-current=page] .n{background:#173a63;color:#fff}"
+      +"#adiaNav a.adiaNavMarque{font-size:17px;font-weight:800;color:#fff;margin-bottom:6px}"
+      +"#adiaNav .adiaNavTitre{margin:10px 10px 4px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#a9c3e0;font-weight:700}"
+      +"#adiaNav #adiaNavPraticien{margin-top:10px;border-radius:11px !important;padding:8px 10px !important;min-height:0}"
+      +"}"
+      +"@media not all and (min-width:1180px){#adiaNav a .n{display:none}}"
       +"@media print{#adiaNav{display:none !important}}";
     document.head.appendChild(st);
     var nav=document.createElement("nav");
     nav.id="adiaNav"; nav.className="noprint"; nav.setAttribute("aria-label","Documents de l'intervention");
-    DOCS.forEach(function(d){
-      var a=document.createElement("a"); a.href=d[0]; a.textContent=d[1];
+    document.documentElement.classList.add("adiaRail");
+    var marque=document.createElement("a"); marque.className="rail adiaNavMarque"; marque.href="index.html#"+(OMNI?"omnipratique":"implantologie"); marque.textContent="‹ ADIA Fiches"; marque.title="Retour à l\u2019accueil";
+    nav.appendChild(marque);
+    var titre=document.createElement("div"); titre.className="rail adiaNavTitre"; titre.textContent=OMNI?"Omnipratique":"Implantologie"; nav.appendChild(titre);
+    DOCS.forEach(function(d,i){
+      var a=document.createElement("a"); a.href=d[0];
+      a.innerHTML='<span class="n"></span><span class="court"></span><span class="long"></span>';
+      a.children[0].textContent=i+1; a.children[1].textContent=d[1]; a.children[2].textContent=d[2]||d[1];
       if(OMNI && (d[1]==="Passeport" || d[1]==="Liaison")){ a.setAttribute("data-implants","1"); if(!avecImplants) a.style.display="none"; }
       if(page(d[0])===ici){ a.setAttribute("aria-current","page"); a.addEventListener("click",function(e){ e.preventDefault(); }); }
       else a.addEventListener("click",function(){
@@ -68,14 +90,34 @@
       });
       nav.appendChild(a);
     });
+    var t2=document.createElement("div"); t2.className="rail adiaNavTitre"; t2.textContent="Autre exercice"; nav.appendChild(t2);
+    var autre=document.createElement("a"); autre.className="rail"; autre.href="index.html#"+(OMNI?"implantologie":"omnipratique"); autre.textContent=OMNI?"Implantologie":"Omnipratique"; nav.appendChild(autre);
+    // Poste partagé : le praticien en service reste visible sur chaque fiche.
+    try{
+      var pr=JSON.parse(localStorage.getItem("adia-praticiens-v1")||"null");
+      if(pr && pr.liste && pr.liste.length>1){
+        var nomActif=""; pr.liste.forEach(function(p){ if(p.id===pr.actif) nomActif=p.nom; });
+        var puce=document.createElement("a"); puce.id="adiaNavPraticien"; puce.href="index.html#praticiens";
+        puce.textContent="👤 "+(nomActif||"?"); puce.title="Praticien en service sur ce poste — changer depuis l\u2019accueil";
+        puce.style.cssText="flex:0 0 auto;background:#fff;color:#173a63;border-radius:999px;padding:0 12px;font-size:14px";
+        nav.appendChild(puce);
+        window.addEventListener("storage", function(ev){
+          if(ev.key!=="adia-praticiens-v1") return;
+          puce.textContent="⚠ Praticien changé : rechargez la page"; puce.style.background="#fde8ed"; puce.style.color="#be123c";
+          puce.href="#"; puce.onclick=function(e){ e.preventDefault(); location.reload(); };
+        });
+      }
+    }catch(e){}
     document.body.insertBefore(nav, document.body.firstChild);
     // Petit écran : l'onglet en cours reste visible quand la barre défile de côté.
     try{ var cur=nav.querySelector("[aria-current]"); if(cur && nav.scrollWidth>nav.clientWidth) nav.scrollLeft=Math.max(0, cur.offsetLeft-(nav.clientWidth-cur.offsetWidth)/2); }catch(e){}
     // Plan de traitement : sa page est centrée autrement, la barre s'y fixe en haut de l'écran.
-    if(getComputedStyle(document.body).display==="flex"){
-      nav.style.position="fixed"; nav.style.top="0"; nav.style.left="0"; nav.style.right="0";
-      document.body.style.paddingTop=nav.offsetHeight+"px";
+    var flex=getComputedStyle(document.body).display==="flex", large=window.matchMedia("screen and (min-width:1180px)");
+    function ajuster(){
+      if(large.matches || !flex){ nav.style.position=""; nav.style.top=""; nav.style.left=""; nav.style.right=""; document.body.style.paddingTop=""; }
+      else { nav.style.position="fixed"; nav.style.top="0"; nav.style.left="0"; nav.style.right="0"; document.body.style.paddingTop=nav.offsetHeight+"px"; }
     }
+    ajuster(); if(large.addEventListener) large.addEventListener("change", ajuster); else if(large.addListener) large.addListener(ajuster);
   }
   if(document.body) poser(); else document.addEventListener("DOMContentLoaded", poser);
 

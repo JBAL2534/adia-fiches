@@ -9,6 +9,7 @@
 <meta name="theme-color" content="#173a63">
 <link rel="icon" href="icon-192.png">
 <script src="references.js"></script>
+<script src="dossier-patient.js"></script>
 <script src="fiches-nav.js" defer></script>
 <style>
   :root{ --bleu:#1a3e6f; --gris:#555; --bord:#333; --ok:#1e7a3a; --rouge:#c0392b; }
@@ -392,10 +393,8 @@
   }
   async function saveToFolder(){
     try{
-      var h=await resolveDir(); if(!h) return;
-      var name=buildTitle()+".doc";
-      var fh=await h.getFileHandle(name,{create:true}); var w=await fh.createWritable();
-      await w.write(new Blob(["\ufeff"+buildDocHTML()],{type:"application/msword"})); await w.close();
+      var h=await ADIADossier.cible(model&&model.dossier, resolveDir); if(!h) return;
+      var name=await ADIADossier.ecrire(h, buildTitle(), ".doc", new Blob(["\ufeff"+buildDocHTML()],{type:"application/msword"}));
       live.textContent="✓ Enregistré : "+name+" — dossier « "+(h.name||"choisi")+" ».";
     }catch(e){ if(e&&e.name==="AbortError") return; live.textContent="Enregistrement impossible : "+((e&&e.message)||e); }
   }

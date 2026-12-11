@@ -209,6 +209,7 @@
   function estReglage(cle){ return REGLAGES.indexOf(cle) >= 0; }
 
   function exporterReglages(){
+    if(window.ADIAReglages) return window.ADIAReglages.exporter();   // liste complète (honoraires, praticiens) tenue dans reglages.js
     var cles = {}, n = 0;
     REGLAGES.forEach(function(cle){
       var v = lire(cle);
@@ -227,6 +228,7 @@
 
   // Renvoie le nombre de réglages repris, ou lève une erreur lisible.
   function importerReglages(texte){
+    if(window.ADIAReglages) return window.ADIAReglages.importer(texte);
     var f;
     try { f = JSON.parse(texte); } catch(e){ throw new Error("Ce fichier n'est pas un fichier de réglages ADIA Fiches."); }
     if(!f || f.format !== "adia-fiches-reglages" || !f.cles || typeof f.cles !== "object"){

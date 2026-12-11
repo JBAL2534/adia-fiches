@@ -6,38 +6,195 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ADIA — Fiches patient</title>
 <meta name="theme-color" content="#173a63">
+<link rel="manifest" href="accueil.webmanifest">
+<script>
+// Chrome peut proposer l'installation très tôt : on garde l'invitation pour le bouton du bas de page.
+window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); window.__adiaInvite=e; document.dispatchEvent(new Event("adia-invite")); });
+</script>
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
 <style>
   *{box-sizing:border-box}
+  html,body{height:100%}
   body{margin:0;background:#eef1f5;color:#111;
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
-  .card{max-width:640px;margin:40px auto;background:#fff;border-radius:18px;overflow:hidden;
-    box-shadow:0 12px 34px rgba(20,40,80,.12)}
-  .hdr{background:linear-gradient(160deg,#22528f,#173a63);color:#fff;padding:24px 26px}
-  .hdr h1{margin:0;font-size:20px;letter-spacing:.02em}
-  .hdr p{margin:4px 0 0;font-size:13px;color:#cfe2f6}
-  .body{padding:22px 26px 28px}
-  a.doc{display:block;text-decoration:none;border:1px solid #dbe2ec;border-radius:14px;
-    padding:18px 20px;margin:0 0 14px;background:#f7f9fc;transition:border-color .1s, background .1s}
-  a.doc:hover{border-color:#22528f;background:#eef3fa}
-  a.doc .t{display:block;font-weight:800;font-size:17px;color:#173a63}
-  a.doc .s{display:block;font-size:13px;color:#5a6b85;margin-top:3px}
-  h2.grp{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#5a6b85;margin:18px 0 8px}
-  h2.grp:first-child{margin-top:0}
-  .ordre{font-size:13px;color:#44546c;margin:0 0 12px;line-height:1.4}
+  .app{display:grid;grid-template-columns:264px minmax(0,1fr);min-height:100%}
+  /* Menu à gauche */
+  .menu{background:#173a63;color:#fff;display:flex;flex-direction:column;padding:22px 12px 16px;position:sticky;top:0;height:100vh;overflow:auto}
+  .marque{display:flex;align-items:center;gap:12px;padding:0 8px 22px}
+  .marque img{width:44px;height:44px;border-radius:11px;background:#fff}
+  .marque b{display:block;font-size:17px;line-height:1.2}
+  .marque span{display:block;font-size:13px;color:#cfe2f6;margin-top:2px}
+  .menu h2{margin:14px 10px 6px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#a9c3e0;font-weight:700}
+  .menu button, .menu a.lien{appearance:none;border:0;background:transparent;color:#dbe7f5;font:inherit;font-size:16px;font-weight:600;
+    display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 12px;border-radius:11px;cursor:pointer;text-align:left;text-decoration:none}
+  .menu button small{margin-left:auto;font-size:12px;font-weight:600;color:#a9c3e0}
+  .menu button:hover, .menu a.lien:hover{background:rgba(255,255,255,.12);color:#fff}
+  .menu button[aria-current="page"]{background:#fff;color:#173a63}
+  .menu button[aria-current="page"] small{color:#44546c}
+  .menu button:focus-visible, .menu a:focus-visible{outline:3px solid #9cc4f0;outline-offset:2px}
+  .menu .pied{margin-top:auto;padding:14px 12px 0;border-top:1px solid rgba(255,255,255,.18);font-size:13px;color:#cfe2f6}
+  .menu .pied a{color:#fff;font-weight:700;text-decoration:none;display:block;font-size:14px}
+  .menu .pied span{display:block;margin-bottom:2px}
+  /* Partie droite */
+  .page{padding:26px 30px 40px;max-width:1080px;width:100%}
+  .tete{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:0 0 18px}
+  .tete .sur{margin:0 0 4px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:#22528f}
+  .tete h1{margin:0;font-size:30px;letter-spacing:-.01em;color:#10233d}
+  .praticien-actif{display:inline-block;padding:8px 14px;border-radius:999px;background:#fff;border:1px solid #dbe2ec;color:#173a63;font-size:14px;font-weight:700;text-decoration:none}
+  .praticien-actif[hidden]{display:none}
+  .vue[hidden]{display:none}
+  .bloc{background:#fff;border:1px solid #dbe2ec;border-radius:16px;padding:20px 22px;margin:0 0 16px}
+  .bloc>h2{margin:0 0 8px;font-size:19px;color:#10233d}
+  .ordre{font-size:15px;color:#44546c;margin:0;line-height:1.5}
+  .grille{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+  a.doc{display:block;text-decoration:none;border:1px solid #dbe2ec;border-radius:12px;padding:14px 16px;background:#fff;transition:border-color .1s, background .1s}
+  a.doc:hover{border-color:#22528f;background:#f3f7fc}
+  a.doc:focus-visible{outline:3px solid #1b4f82;outline-offset:2px}
+  a.doc .t{display:block;font-weight:800;font-size:16px;color:#173a63}
+  a.doc .s{display:block;font-size:14px;color:#44546c;margin-top:5px;line-height:1.45}
   a.doc .n{display:inline-block;width:26px;height:26px;line-height:26px;margin-right:9px;border-radius:50%;background:#173a63;color:#fff;font-size:13px;text-align:center;vertical-align:1px}
-  .note{font-size:12px;color:#6b7a90;margin:6px 0 0}
+  .note{font-size:14px;color:#44546c;margin:0;line-height:1.5}
+  .installer{display:flex;align-items:center;gap:12px;justify-content:space-between;margin:0 0 16px;padding:12px 14px 12px 18px;
+    border:1px solid #dbe2ec;border-radius:16px;background:#fff;font-size:14px;color:#3d4a5c}
+  .installer[hidden]{display:none}
+  .installer button{appearance:none;border:0;border-radius:9px;background:#173a63;color:#fff;font:inherit;font-weight:700;
+    min-height:40px;padding:8px 14px;cursor:pointer;white-space:nowrap}
+  .installer button:hover{background:#1f4c80}
+  .installer button:focus-visible{outline:3px solid #1b4f82;outline-offset:2px}
+  .reglages h2{margin:0 0 6px;font-size:19px;color:#10233d}
+  .reglages p{margin:0 0 12px;font-size:15px;color:#3d4a5c;line-height:1.5}
+  .reglages .ligne{display:flex;flex-wrap:wrap;gap:8px}
+  .reglages button{appearance:none;border:1px solid #c5d0de;border-radius:9px;background:#fff;color:#173a63;font:inherit;font-size:14px;font-weight:700;
+    min-height:40px;padding:8px 14px;cursor:pointer}
+  .reglages button:hover{border-color:#173a63}
+  .reglages button:focus-visible{outline:3px solid #1b4f82;outline-offset:2px}
+  .reglages .msg{margin:8px 0 0;font-size:14px;min-height:1em}
+  .reglages .msg.ok{color:#067a55}
+  .reglages .msg.err{color:#be123c}
+  .praticiens ul{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}
+  .praticiens li{display:flex;align-items:center;gap:8px}
+  .praticiens li .choisir{flex:1;text-align:left;display:flex;align-items:center;gap:8px}
+  .praticiens li .choisir[aria-pressed="true"]{background:#173a63;border-color:#173a63;color:#fff}
+  .praticiens li .retirer{font-weight:600;color:#5b6779}
+  .praticiens .ajout{display:flex;flex-wrap:wrap;gap:8px}
+  .praticiens input{flex:1 1 200px;min-height:40px;border:1px solid #c5d0de;border-radius:9px;padding:8px 10px;font:inherit;font-size:14px}
+  .praticiens input:focus-visible{outline:3px solid #1b4f82;outline-offset:1px}
+  .menu .ico,.menu .court{display:none}
+  /* Écran étroit (téléphone) : exercice en haut, outils du poste dans une barre fixe en bas */
+  @media (max-width:820px){
+    html,body{height:auto}
+    body{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+    .app{display:block}
+    .menu{position:static;height:auto;display:block;padding:12px 14px 14px;overflow:visible}
+    .marque{padding:0 2px 12px;gap:10px}
+    .marque img{width:34px;height:34px;border-radius:9px}
+    .marque span{display:none}
+    .menu h2,.menu .pied{display:none}
+    .exo{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.14)}
+    .exo button{flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:52px;padding:6px 8px;font-size:16px;color:#fff;text-align:center}
+    .exo button small{margin:0;font-size:12px;color:#cfe2f6}
+    .poste{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;
+      padding:6px 10px calc(6px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #dbe2ec;box-shadow:0 -4px 16px rgba(16,35,61,.06)}
+    .poste button{flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;padding:6px 4px;font-size:12.5px;color:#5b6779;text-align:center}
+    .poste button:hover{background:#f3f7fc;color:#173a63}
+    .poste button[aria-current="page"]{background:#e8eef7;color:#173a63}
+    .menu .ico{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .menu .long{display:none}
+    .menu .court{display:inline}
+    .page{padding:18px 14px 24px}
+    .tete{align-items:center;margin-bottom:12px}
+    .tete h1{font-size:26px}
+    .praticien-actif{padding:6px 12px;font-size:13px}
+    .bloc{padding:16px;border-radius:14px;margin-bottom:12px}
+    .bloc>h2{font-size:17px}
+    .bloc:has(>.ordre){background:transparent;border:0;padding:0 2px;margin-bottom:14px}
+    .bloc:has(>.ordre)>h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#22528f;margin-bottom:4px}
+    .bloc:has(>.grille){padding:0;overflow:hidden}
+    .bloc:has(>.grille)>h2{padding:14px 16px 10px;margin:0;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#22528f;border-bottom:1px solid #e6ebf2}
+    .bloc:has(>.grille)>p{padding:12px 16px;margin:0;border-bottom:1px solid #e6ebf2}
+    .grille{grid-template-columns:1fr;gap:0;margin:0}
+    a.doc{position:relative;border:0;border-radius:0;border-bottom:1px solid #e6ebf2;padding:13px 40px 13px 16px}
+    a.doc:last-child{border-bottom:0}
+    a.doc:active{background:#f3f7fc}
+    a.doc::after{content:"›";position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:24px;line-height:1;color:#9aa8ba}
+    a.doc .t{display:flex;align-items:center;font-size:16px}
+    a.doc .n{flex:none;margin-right:10px}
+    a.doc .s{margin-top:3px;font-size:14px}
+    a.doc .t:has(.n)+.s{padding-left:36px}
+    .installer{flex-direction:column;align-items:stretch;padding:14px 16px}
+  }
 </style>
 </head>
 <body>
-  <div class="card">
-    <div class="hdr">
-      <h1>ADIA — Fiches patient</h1>
-      <p>Choisissez le document à ouvrir</p>
+<div class="app">
+  <nav class="menu" aria-label="Menu des fiches">
+    <div class="marque">
+      <img src="icon-192.png" alt="">
+      <div><b>ADIA Fiches</b><span>Fiches patient</span></div>
     </div>
-    <div class="body">
-      <h2 class="grp">Omnipratique</h2>
-      <p class="ordre">Dans l'ordre : le plan de traitement, puis la fiche d'intervention, qui remplit les documents suivants. Une barre en haut de chaque page permet de passer de l'un à l'autre.</p>
+    <h2>Exercice</h2>
+    <div class="groupe exo">
+      <button type="button" data-vue="implantologie">Implantologie<small>8 fiches</small></button>
+      <button type="button" data-vue="omnipratique">Omnipratique<small>9 fiches</small></button>
+    </div>
+    <h2>Ce poste</h2>
+    <div class="groupe poste">
+      <button type="button" data-vue="praticiens"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg>Praticiens</button>
+      <button type="button" data-vue="reglages"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="long">Mes réglages</span><span class="court">Réglages</span></button>
+      <button type="button" data-vue="aide"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/></svg><span class="long">Manuel et installation</span><span class="court">Manuel</span></button>
+    </div>
+    <div class="pied"><span>Praticien en service</span><a href="#praticiens" id="piedPraticien">—</a></div>
+  </nav>
+  <main class="page">
+    <div class="tete">
+      <div><p class="sur">Fiches patient</p><h1 id="titreVue">Implantologie</h1></div>
+      <a class="praticien-actif" id="praticienActif" href="#praticiens" hidden></a>
+    </div>
+      <div class="installer" id="installer" hidden>
+        <span>Ouvrez les fiches dans leur propre fenêtre, avec une icône sur le bureau.</span>
+        <button type="button" id="btnInstaller">Installer l'application</button>
+      </div>
+      <section class="vue" id="vue-implantologie" data-titre="Implantologie" hidden>
+      <div class="bloc"><h2>Parcours d'un patient</h2><p class="ordre">Dans l'ordre : le plan de traitement, puis le devis (modèle conventionnel) et la fiche « devis prothétique à prévoir » qui indique au correspondant les éléments de son devis, puis la fiche d'intervention, qui remplit les documents suivants. <a href="chirurgie.html" style="color:#173a63;font-weight:700">Ouvrir la chirurgie seule →</a></p></div>
+      <div class="bloc"><h2>Documents</h2><div class="grille">
+      <a class="doc" href="plan-de-traitement.html">
+        <span class="t"><span class="n">1</span>Plan de traitement</span>
+        <span class="s">Odontogramme, actes par dent, séances et rendez-vous.</span>
+      </a>
+      <a class="doc" href="devis-chirurgie.html">
+        <span class="t"><span class="n">2</span>Devis</span>
+        <span class="s">Le devis conventionnel (entente directe) remis au patient : extractions, greffes, sinus, PRF, implants, avec la grille d'honoraires du cabinet.</span>
+      </a>
+      <a class="doc" href="devis-a-prevoir.html">
+        <span class="t"><span class="n">3</span>Devis prothétique à prévoir</span>
+        <span class="s">Fiche pour le correspondant, à joindre à votre courrier : les éléments de prothèse à prévoir dans son devis, repris du plan de traitement.</span>
+      </a>
+      <a class="doc" href="fiche-intervention.html">
+        <span class="t"><span class="n">4</span>Fiche d'intervention</span>
+        <span class="s">Préparation opératoire : implants, matériel, PRF, alertes médicales, dictée.</span>
+      </a>
+      <a class="doc" href="consignes-chirurgie.html">
+        <span class="t"><span class="n">5</span>Consignes post-opératoires</span>
+        <span class="s">À remettre au patient : conseils après extraction, implant, greffe osseuse, sinus, greffe de gencive.</span>
+      </a>
+      <a class="doc" href="liaison-prothese.html">
+        <span class="t"><span class="n">6</span>Fiche de liaison prothèse</span>
+        <span class="s">Pour le correspondant ou le laboratoire : transferts, scan bodies, analogues, délais.</span>
+      </a>
+      <a class="doc" href="passeport-implantaire.html">
+        <span class="t"><span class="n">7</span>Passeport chirurgie implantaire</span>
+        <span class="s">Modèle de l'Ordre : implants, greffe, mise en charge.</span>
+      </a>
+      <a class="doc" href="tracabilite.html">
+        <span class="t"><span class="n">8</span>Traçabilité de l'intervention</span>
+        <span class="s">Trousses, forets, implants, biomatériaux : lots scannés à la douchette ou cadres à étiquettes.</span>
+      </a>
+      </div></div>
+      </section>
+      <section class="vue" id="vue-omnipratique" data-titre="Omnipratique" hidden>
+      <div class="bloc"><h2>Parcours d'un patient</h2><p class="ordre">Dans l'ordre : le plan de traitement, puis la fiche d'intervention, qui remplit les documents suivants. Dans chaque fiche, un menu permet de passer de l'une à l'autre : à gauche sur un grand écran, en haut sinon.</p></div>
+      <div class="bloc"><h2>Documents</h2><div class="grille">
       <a class="doc" href="plan-omnipratique.html">
         <span class="t"><span class="n">1</span>Plan de traitement</span>
         <span class="s">Odontogramme, actes par dent (soins, endodontie, prothèse, parodontie, chirurgie, implants), séances.</span>
@@ -75,49 +232,174 @@
         <span class="s">Modèle de l'Ordre, seulement si des implants sont posés.</span>
       </a>
 
-      <h2 class="grp">Chirurgie implantaire</h2>
-      <p class="ordre">Dans l'ordre : le plan de traitement, puis le devis (modèle conventionnel) et la fiche « devis prothétique à prévoir » qui indique au correspondant les éléments de son devis, puis la fiche d'intervention, qui remplit les documents suivants. <a href="chirurgie.html" style="color:#173a63;font-weight:700">Ouvrir la chirurgie seule →</a></p>
-      <a class="doc" href="plan-de-traitement.html">
-        <span class="t"><span class="n">1</span>Plan de traitement</span>
-        <span class="s">Odontogramme, actes par dent, séances et rendez-vous.</span>
-      </a>
-      <a class="doc" href="devis-chirurgie.html">
-        <span class="t"><span class="n">2</span>Devis</span>
-        <span class="s">Le devis conventionnel (entente directe) remis au patient : extractions, greffes, sinus, PRF, implants, avec la grille d'honoraires du cabinet.</span>
-      </a>
-      <a class="doc" href="devis-a-prevoir.html">
-        <span class="t"><span class="n">3</span>Devis prothétique à prévoir</span>
-        <span class="s">Fiche pour le correspondant, à joindre à votre courrier : les éléments de prothèse à prévoir dans son devis, repris du plan de traitement.</span>
-      </a>
-      <a class="doc" href="fiche-intervention.html">
-        <span class="t"><span class="n">4</span>Fiche d'intervention</span>
-        <span class="s">Préparation opératoire : implants, matériel, PRF, alertes médicales, dictée.</span>
-      </a>
-      <a class="doc" href="consignes-chirurgie.html">
-        <span class="t"><span class="n">5</span>Consignes post-opératoires</span>
-        <span class="s">À remettre au patient : conseils après extraction, implant, greffe osseuse, sinus, greffe de gencive.</span>
-      </a>
-      <a class="doc" href="liaison-prothese.html">
-        <span class="t"><span class="n">6</span>Fiche de liaison prothèse</span>
-        <span class="s">Pour le correspondant ou le laboratoire : transferts, scan bodies, analogues, délais.</span>
-      </a>
-      <a class="doc" href="passeport-implantaire.html">
-        <span class="t"><span class="n">7</span>Passeport chirurgie implantaire</span>
-        <span class="s">Modèle de l'Ordre : implants, greffe, mise en charge.</span>
-      </a>
-      <a class="doc" href="tracabilite.html">
-        <span class="t"><span class="n">8</span>Traçabilité de l'intervention</span>
-        <span class="s">Trousses, forets, implants, biomatériaux : lots scannés à la douchette ou cadres à étiquettes.</span>
-      </a>
-      <p class="note"><a href="manuel.html" style="color:#173a63;font-weight:700">📘 Manuel d'utilisation</a> — premiers réglages, parcours d'un patient, impression et rangement.</p>
-      <p class="note">Chaque document s'installe comme une application (icône ⊕ dans la barre d'adresse).</p>
-    </div>
-  </div>
+      </div></div>
+      </section>
+      <section class="vue" id="vue-praticiens" data-titre="Praticiens de ce poste" hidden><div class="bloc reglages praticiens" id="praticiens">
+        <h2 id="titrePraticiens">Praticiens de ce poste</h2>
+        <p id="aidePraticiens">Plusieurs praticiens utilisent ce poste (secrétariat) ? Ajoutez-les : chacun garde son en-tête, son identité sur les devis (RPPS, ADELI) et ses honoraires. Choisissez ensuite le praticien avant de préparer les documents.</p>
+        <ul id="listePraticiens"></ul>
+        <form class="ajout" id="formPraticien">
+          <label for="nomPraticien" class="sr" style="position:absolute;left:-9999px">Nom du praticien à ajouter</label>
+          <input id="nomPraticien" placeholder="Dr Prénom NOM" autocomplete="off" maxlength="80">
+          <button type="submit">Ajouter un praticien</button>
+        </form>
+        <p class="msg" id="msgPraticiens" role="status"></p>
+      </div></section>
+      <section class="vue" id="vue-reglages" data-titre="Mes réglages" hidden>
+      <div class="bloc"><h2>Où faire chaque réglage</h2>
+        <p class="note">Chaque réglage se fait dans la fiche concernée, une seule fois. Fiches ouvertes : <b id="exoReglages">Implantologie</b>.</p>
+        <div class="grille">
+          <a class="doc" data-implanto="fiche-intervention.html" data-omni="fiche-omnipratique.html" href="fiche-intervention.html"><span class="t"><span class="n">1</span>En-tête du cabinet</span><span class="s">Dans la fiche d'intervention : « ⚙ Modifier l'en-tête », sous le nom du cabinet. Nom, adresse, téléphone, logo.</span></a>
+          <a class="doc" data-implanto="devis-chirurgie.html" data-omni="devis-omnipratique.html" href="devis-chirurgie.html"><span class="t"><span class="n">2</span>Honoraires</span><span class="s">Dans le devis : volet « ⚙ Grille du cabinet ».</span></a>
+          <a class="doc" data-implanto="plan-de-traitement.html" data-omni="plan-omnipratique.html" href="plan-de-traitement.html"><span class="t"><span class="n">3</span>Dossier des patients</span><span class="s">Dans le plan de traitement, sur l'ordinateur du cabinet : cadre en bas à gauche, « choisir le dossier docpatient ».</span></a>
+        </div>
+      </div>
+      <div class="bloc reglages">
+        <h2 id="titreReglages">Enregistrer ou charger mes réglages</h2>
+        <p>En-tête, listes, grilles d'honoraires, favoris, modèles de consignes. Enregistrez-les une fois réglés, puis chargez le fichier sur les autres postes. Aucune fiche de patient n'y figure.</p>
+        <div class="ligne">
+          <button type="button" id="exporter">Enregistrer mes réglages</button>
+          <button type="button" id="importer">Charger des réglages</button>
+          <input type="file" id="fichierReglages" accept=".json,application/json" hidden>
+        </div>
+        <p class="msg" id="msgReglages" role="status"></p>
+      </div></section>
+      <section class="vue" id="vue-aide" data-titre="Manuel et installation" hidden>
+        <div class="bloc"><h2>Manuel d'utilisation</h2>
+          <p class="note">Premiers réglages, parcours d'un patient, impression et rangement.</p>
+          <div class="grille"><a class="doc" href="manuel.html"><span class="t">📘 Ouvrir le manuel</span><span class="s">Fiches d'implantologie et d'omnipratique.</span></a></div>
+        </div>
+        <div class="bloc"><h2>Installer comme une application</h2>
+          <p class="note" id="noteInstall">Dans Chrome, petite icône d'écran avec une flèche, à droite de la barre d'adresse › Installer ; dans Edge, menu … › Applications › Installer ce site en tant qu'application.</p>
+        </div>
+      </section>
+  </main>
+</div>
+<script>
+// Menu à gauche : une vue à la fois. On retient le dernier exercice choisi sur ce poste.
+(function(){
+  var CLE="adia-accueil-exercice", VUES=["implantologie","omnipratique","praticiens","reglages","aide"],
+      boutons=[].slice.call(document.querySelectorAll(".menu [data-vue]")), titre=document.getElementById("titreVue");
+  function montrer(id, sansHistorique){
+    if(VUES.indexOf(id)<0) id="implantologie";
+    VUES.forEach(function(v){ document.getElementById("vue-"+v).hidden=(v!==id); });
+    boutons.forEach(function(b){ if(b.getAttribute("data-vue")===id) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
+    titre.textContent=document.getElementById("vue-"+id).getAttribute("data-titre");
+    if(id==="implantologie"||id==="omnipratique"){ try{ localStorage.setItem(CLE,id); }catch(e){} }
+    if(!sansHistorique && history.replaceState) history.replaceState(null,"","#"+id);
+  }
+  boutons.forEach(function(b){ b.addEventListener("click", function(){ montrer(b.getAttribute("data-vue")); }); });
+  window.addEventListener("hashchange", function(){ montrer((location.hash||"").slice(1), true); });
+  var depart=(location.hash||"").slice(1);
+  if(VUES.indexOf(depart)<0){ try{ depart=localStorage.getItem(CLE)||""; }catch(e){} }
+  montrer(depart, true);
+  // Nom du praticien en service, rappelé en bas du menu.
+  function pied(){ try{ var a=window.ADIAPraticiens && ADIAPraticiens.actif(); document.getElementById("piedPraticien").textContent=a||"À régler"; }catch(e){} }
+  window.addEventListener("load", pied); window.addEventListener("storage", pied);
+  document.addEventListener("click", function(){ setTimeout(pied,0); });
+})();
+</script>
+<script>
+// Bouton « Installer l'application » : Chrome et Edge le proposent quand le site est installable.
+(function(){
+  var bloc=document.getElementById("installer"), bouton=document.getElementById("btnInstaller"), note=document.getElementById("noteInstall"), invite=null;
+  function installee(){ return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone===true; }
+  if(installee()){ if(note) note.hidden=true; return; }
+  function montrer(){ if(window.__adiaInvite){ invite=window.__adiaInvite; bloc.hidden=false; } }
+  document.addEventListener("adia-invite", montrer); montrer();
+  bouton.addEventListener("click", async function(){
+    if(!invite) return;
+    invite.prompt();
+    try{ await invite.userChoice; }catch(e){}
+    invite=null; window.__adiaInvite=null; bloc.hidden=true;
+  });
+  window.addEventListener("appinstalled", function(){ bloc.hidden=true; if(note) note.textContent="✓ Application installée : retrouvez « ADIA Fiches » sur le bureau ou dans le menu Démarrer / le Dock."; });
+})();
+</script>
+<script src="praticiens.js"></script>
+<script src="reglages.js"></script>
+<script>
+// Praticiens de ce poste : liste, choix, ajout, retrait.
+(function(){
+  var P=window.ADIAPraticiens, ul=document.getElementById("listePraticiens"), msg=document.getElementById("msgPraticiens"),
+      puce=document.getElementById("praticienActif"), aide=document.getElementById("aidePraticiens");
+  function dire(t, ok){ msg.textContent=t; msg.className="msg "+(ok?"ok":"err"); }
+  function afficher(){
+    var l=P.liste(); ul.innerHTML="";
+    l.forEach(function(p){
+      var li=document.createElement("li"), b=document.createElement("button");
+      b.type="button"; b.className="choisir"; b.setAttribute("aria-pressed", p.actif?"true":"false");
+      b.textContent=(p.actif?"✓ ":"")+p.nom+(p.actif?" — en service":"");
+      b.addEventListener("click", function(){ if(p.actif) return; P.choisir(p.id); afficher(); dire("✓ "+p.nom+" est en service sur ce poste. Les fiches déjà ouvertes doivent être rechargées.", true); });
+      li.appendChild(b);
+      if(!p.actif){
+        var r=document.createElement("button"); r.type="button"; r.className="retirer"; r.textContent="Retirer";
+        r.setAttribute("aria-label","Retirer "+p.nom);
+        r.addEventListener("click", function(){ if(!confirm("Retirer "+p.nom+" de ce poste ? Son en-tête, son identité et ses honoraires sur ce poste seront effacés.")) return; try{ P.retirer(p.id); afficher(); dire(p.nom+" retiré de ce poste.", true); }catch(e){ dire(e.message,false); } });
+        li.appendChild(r);
+      }
+      ul.appendChild(li);
+    });
+    ul.hidden=!l.length;
+    var a=P.actif(); puce.hidden=l.length<2; puce.textContent="👤 "+a;
+    aide.textContent = l.length>=2
+      ? "Vérifiez le praticien en service avant de préparer les documents : son nom figure en haut de chaque fiche."
+      : "Plusieurs praticiens utilisent ce poste (secrétariat) ? Ajoutez-les : chacun garde son en-tête, son identité sur les devis (RPPS, ADELI) et ses honoraires. Choisissez ensuite le praticien avant de préparer les documents.";
+  }
+  document.getElementById("formPraticien").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var champ=document.getElementById("nomPraticien");
+    try{
+      var premier=!P.liste().length, p=P.ajouter(champ.value); champ.value=""; afficher();
+      dire("✓ "+p.nom+" ajouté. Pour le mettre en service, cliquez sur son nom, puis complétez son en-tête et son identité sur les devis."+(premier?" Le praticien déjà réglé sur ce poste figure aussi dans la liste.":""), true);
+    }catch(e){ dire(e.message,false); }
+  });
+  window.addEventListener("storage", function(e){ if(e.key===P.CLE) afficher(); });
+  afficher();
+})();
+</script>
+<script>
+// Mes réglages : enregistrer / charger.
+(function(){
+  var msg=document.getElementById("msgReglages"), champ=document.getElementById("fichierReglages");
+  function dire(t, ok){ msg.textContent=t; msg.className="msg "+(ok?"ok":"err"); }
+  document.getElementById("exporter").addEventListener("click", function(){
+    var n=ADIAReglages.exporter();
+    if(n) dire("✓ "+n+" réglage(s) enregistré(s). Le fichier est dans vos Téléchargements : rangez-le sur le serveur, hors du dossier des patients.", true);
+    else dire("Aucun réglage sur ce poste pour l'instant : faites d'abord l'en-tête et les honoraires.", false);
+  });
+  document.getElementById("importer").addEventListener("click", function(){ champ.click(); });
+  champ.addEventListener("change", function(){
+    var f=this.files && this.files[0]; if(!f) return;
+    var lecteur=new FileReader();
+    lecteur.onload=function(){
+      try{
+        if(!confirm("Remplacer les réglages de ce poste par ceux du fichier « "+f.name+" » ?")) return;
+        var n=ADIAReglages.importer(String(lecteur.result));
+        dire("✓ "+n+" réglage(s) chargé(s). Fermez et rouvrez les fiches déjà ouvertes pour les voir.", true);
+      }catch(err){ dire(err.message||String(err), false); }
+    };
+    lecteur.onerror=function(){ dire("Lecture du fichier impossible.", false); };
+    lecteur.readAsText(f);
+    this.value="";
+  });
+})();
+</script>
 <script>
 // Pages gardées en mémoire : après une première ouverture, tout fonctionne sans internet.
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
   window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
 }
+</script>
+<script>
+// Vue « Mes réglages » : les liens suivent l'exercice retenu sur ce poste.
+(function(){
+  function maj(){ var omni=false; try{ omni=localStorage.getItem("adia-accueil-exercice")==="omnipratique"; }catch(e){}
+    [].forEach.call(document.querySelectorAll("#vue-reglages a[data-omni]"), function(a){ a.href=a.getAttribute(omni?"data-omni":"data-implanto"); });
+    var n=document.getElementById("exoReglages"); if(n) n.textContent=omni?"Omnipratique":"Implantologie"; }
+  maj(); [].forEach.call(document.querySelectorAll(".menu [data-vue]"), function(b){ b.addEventListener("click", function(){ setTimeout(maj,0); }); });
+  window.addEventListener("hashchange", function(){ setTimeout(maj,0); });
+})();
 </script>
 </body>
 </html>
