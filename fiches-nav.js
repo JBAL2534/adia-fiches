@@ -71,7 +71,64 @@
       +"}"
       +"@media not all and (min-width:1180px){#adiaNav a .n{display:none}}"
       +"@media print{#adiaNav{display:none !important}}";
+
+    /* ---------- Plans de traitement sur téléphone ----------
+       Les deux plans sont des pages dessinées pour un grand écran : une carte de largeur
+       fixe, centrée, et des boutons flottants empilés à droite. Sur un écran étroit la
+       carte débordait des deux côtés (la partie gauche devenait inatteignable) et les
+       boutons recouvraient la saisie. Ici : carte à la largeur de l'écran, champs les uns
+       sous les autres, boutons rangés dans une barre fixe en bas. */
+    st.textContent+=
+      "@media screen and (max-width:820px){"
+      +"#dc-root section{display:block !important;padding:8px 6px 16px !important}"
+      +"#dc-root section>div{width:auto !important;max-width:100% !important;border-radius:12px !important}"
+      +"#dc-root section>div>div{padding-left:12px !important;padding-right:12px !important}"
+      +"#dc-root section>div>div:first-child{flex-wrap:wrap !important;gap:10px !important}"
+      +"#dc-root section>div>div:first-child>div{flex-wrap:wrap !important}"
+      +"#dc-root [style*='grid-template-columns: 1fr 150px 150px'],#dc-root [style*='grid-template-columns: 1fr 1fr']{grid-template-columns:1fr !important}"
+      +"#dc-root [style*='grid-template-columns: 58px 120px 1fr 42px']{grid-template-columns:58px 78px minmax(0,1fr) 30px !important;padding-left:8px !important;padding-right:8px !important}"
+      +"#dc-root [style*='position: sticky']{max-height:34vh;overflow-y:auto}"
+      /* 16 px : en dessous, l'iPhone agrandit toute la page dès qu'on touche un champ */
+      +"#dc-root input,#dc-root select,#dc-root textarea{max-width:100% !important;min-width:0 !important;font-size:16px !important}"
+      +"#adiaBarre{position:fixed;left:0;right:0;bottom:0;z-index:99990;display:flex;flex-wrap:wrap;gap:6px;"
+      +"padding:7px 6px calc(7px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #d3e0ee;box-shadow:0 -2px 10px rgba(11,61,107,.10)}"
+      +"#adiaBarre>*{position:static !important;flex:1 1 28%;min-width:0;min-height:46px;margin:0 !important;padding:3px 5px !important;"
+      +"font-size:12px !important;line-height:1.15 !important;white-space:normal !important;text-align:center !important;"
+      +"border-radius:9px !important;box-shadow:none !important;box-sizing:border-box !important;align-items:center;justify-content:center}"
+      +"#adiaBarre>:not([hidden]):not([style*='display: none']){display:flex !important}"
+      +"#adia-plan-ver{display:none !important}"
+      +"#dossierSrvPlan{position:static !important;max-width:none !important;margin:0 8px 12px !important}"
+      +"}"
+      +"@media print{#adiaBarre{display:none !important}}";
     document.head.appendChild(st);
+    /* Boutons flottants des plans → barre fixe en bas, sur écran étroit seulement.
+       Ils sont créés après coup par les scripts de la page : on les range à mesure. */
+    (function(){
+      var etroit=window.matchMedia("(max-width:820px)"), barre=null;
+      function flottants(){ return document.querySelectorAll("body > [id^='adia-'][id$='-btn'], #adiaBarre > *"); }
+      function ranger(){
+        if(!document.body) return;
+        var liste=flottants(); if(!liste.length) return;
+        if(etroit.matches){
+          if(!barre){ barre=document.createElement("div"); barre.id="adiaBarre"; barre.className="noprint"; }
+          if(barre.parentNode!==document.body) document.body.appendChild(barre);
+          Array.prototype.forEach.call(liste, function(b){ if(b.parentNode!==barre) barre.appendChild(b); });
+          document.body.style.paddingBottom=(barre.offsetHeight+8)+"px";
+        } else if(barre && barre.parentNode){
+          while(barre.firstChild) document.body.appendChild(barre.firstChild);
+          barre.parentNode.removeChild(barre); document.body.style.paddingBottom="";
+        }
+      }
+      function suivre(){
+        if(!document.getElementById("dc-root") && !document.querySelector("script[type='__bundler/template']")) return;
+        ranger();
+        new MutationObserver(ranger).observe(document.body,{childList:true});
+        if(etroit.addEventListener) etroit.addEventListener("change", ranger); else if(etroit.addListener) etroit.addListener(ranger);
+        window.addEventListener("resize", ranger);
+      }
+      if(document.body) suivre(); else document.addEventListener("DOMContentLoaded", suivre);
+    })();
+
     var nav=document.createElement("nav");
     nav.id="adiaNav"; nav.className="noprint"; nav.setAttribute("aria-label","Documents de l'intervention");
     document.documentElement.classList.add("adiaRail");
