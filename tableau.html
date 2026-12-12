@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#123b63">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
+<link rel="preload" href="fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="adia-suite-tokens.css">
 <style>
   /* Charte « ADIA Suite » (fichier Figma « ADIA Suite — Charte et composants », pages Fondations et Composants) :
@@ -19,9 +20,9 @@
   html{accent-color:var(--adia-action);caret-color:var(--adia-action);scrollbar-color:var(--adia-field-line) transparent;scrollbar-width:thin}
   ::selection{background:#cfdff0;color:var(--adia-text)}
   body{margin:0;background:var(--adia-bg);color:var(--adia-text);overflow:hidden;
-    font-family:var(--adia-font);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;
+    font-family:var(--adia-font);font-size:1rem;line-height:1.5;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;
     --champ:#8291a5;      /* contour des champs et des cases : assez foncé pour être vu (3 pour 1 sur blanc) ; la charte donne #b4bfcc */
-    display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100vh;height:100dvh}
+    display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;height:100vh;height:100dvh}
   button,input,select{font:inherit}
   input,select{accent-color:var(--adia-action);caret-color:var(--adia-action)}
   .volet,dialog .dedans,#aApercu .cadre{scrollbar-width:thin;scrollbar-color:#b4bfcc transparent}
@@ -34,49 +35,49 @@
   .haut :focus-visible{outline-color:#fff}
   .haut img{width:40px;height:40px;border-radius:var(--adia-radius-sm);background:#fff;flex:none}
   .haut .titre{min-width:0;flex:1}
-  .haut .titre h1{margin:0;display:flex;align-items:center;gap:8px;font-size:18px;font-weight:700;line-height:24px}
-  .haut .titre > span{display:block;font-size:14px;line-height:20px;color:#c9d8e8}
+  .haut .titre h1{margin:0;display:flex;align-items:center;gap:8px;font-size:1.125rem;font-weight:700;line-height:1.5rem}
+  .haut .titre > span{display:block;font-size:0.875rem;line-height:1.25rem;color:#c9d8e8}
   .haut .titre > span::first-letter{text-transform:uppercase}
-  .essai{font-size:12px;font-weight:700;line-height:16px;background:var(--adia-warning-bg);color:var(--adia-warning-text);border-radius:var(--adia-radius-pill);padding:2px 8px}
+  .essai{font-size:0.75rem;font-weight:700;line-height:1rem;background:var(--adia-warning-bg);color:var(--adia-warning-text);border-radius:var(--adia-radius-pill);padding:2px 8px}
   .haut nav{display:flex;align-items:center;gap:4px}
-  .haut nav a{color:#dbe7f5;text-decoration:none;font-size:14px;font-weight:600;padding:8px 12px;border-radius:var(--adia-radius-sm);white-space:nowrap;transition:background-color .15s}
+  .haut nav a{color:#dbe7f5;text-decoration:none;font-size:0.875rem;font-weight:600;padding:8px 12px;border-radius:var(--adia-radius-sm);white-space:nowrap;transition:background-color .15s}
   .haut nav a:hover{background:rgba(255,255,255,.12);color:#fff}
   .haut nav a.praticien{background:rgba(255,255,255,.14);color:#fff;border-radius:var(--adia-radius-pill);margin-right:4px}
   .haut .plus{display:none;appearance:none;border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:var(--adia-radius-sm);width:44px;height:44px;cursor:pointer;place-items:center}
 
   /* Deux volets : la liste, puis les documents du patient choisi */
-  main{display:grid;grid-template-columns:minmax(320px,400px) minmax(0,1fr);min-height:0}
+  main{display:grid;grid-template-columns:minmax(300px,min(400px,38%)) minmax(0,1fr);min-height:0}
   .volet{min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}
   #voletListe{background:var(--adia-surface);border-right:1px solid var(--adia-line);padding:0 12px 16px}
   #voletPatient{padding:24px 32px}
   #voletPatient > *{max-width:760px}
   .jours{display:flex;gap:8px;padding:12px 4px;position:sticky;top:0;background:var(--adia-surface);z-index:1}
-  .jours button{appearance:none;border:1px solid var(--adia-line);background:#fff;color:var(--adia-text-2);border-radius:var(--adia-radius-pill);min-height:36px;padding:0 16px;font-size:14px;font-weight:600;cursor:pointer;transition:background-color .15s,border-color .15s}
+  .jours button{appearance:none;border:1px solid var(--adia-line);background:#fff;color:var(--adia-text-2);border-radius:var(--adia-radius-pill);min-height:36px;padding:0 16px;font-size:0.875rem;font-weight:600;cursor:pointer;transition:background-color .15s,border-color .15s}
   .jours button:hover{background:var(--adia-surface-alt)}
   .jours button[aria-pressed="true"]{background:var(--adia-action-soft);border-color:var(--adia-action);color:var(--adia-action)}
-  .jour-titre{margin:16px 8px 4px;font-size:12px;line-height:16px;font-weight:600;color:var(--adia-muted)}
+  .jour-titre{margin:16px 8px 4px;font-size:0.75rem;line-height:1rem;font-weight:600;color:var(--adia-muted)}
   .jour-titre::first-letter{text-transform:uppercase}
   .patient{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;text-align:left;appearance:none;
     border:0;background:transparent;border-radius:var(--adia-radius-sm);padding:8px;min-height:60px;cursor:pointer;color:inherit;transition:background-color .15s}
   .patient:hover{background:var(--adia-surface-alt)}
   .patient[aria-current="true"]{background:var(--adia-action-soft);box-shadow:inset 0 0 0 1.5px var(--adia-action)}
-  .patient .h{font-size:16px;font-weight:700;color:var(--adia-action);font-variant-numeric:tabular-nums}
+  .patient .h{font-size:1rem;font-weight:700;color:var(--adia-action);font-variant-numeric:tabular-nums}
   .patient .h.sans{color:var(--adia-muted);font-weight:500}
-  .patient .n{display:flex;gap:.3em;font-size:16px;line-height:22px;font-weight:600;white-space:nowrap}
+  .patient .n{display:flex;gap:.3em;font-size:1rem;line-height:1.375rem;font-weight:600;white-space:nowrap}
   .patient .n .nm{min-width:0;overflow:hidden;text-overflow:ellipsis}                 /* nom long : il se raccourcit, le prénom reste lisible */
   .patient .n .pr{flex:0 0 auto;max-width:55%;overflow:hidden;text-overflow:ellipsis}
-  .patient .m{display:block;font-size:14px;line-height:20px;color:var(--adia-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .patient .m{display:block;font-size:0.875rem;line-height:1.25rem;color:var(--adia-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .patient[aria-current="true"] .m,.patient[aria-current="true"] .d{color:var(--adia-text-2)}
-  .patient .d{display:grid;justify-items:end;gap:4px;font-size:12px;line-height:16px;color:var(--adia-muted);font-weight:600;font-variant-numeric:tabular-nums}
-  .puce{font-size:12px;line-height:16px;font-weight:600;border-radius:var(--adia-radius-xs);padding:2px 8px;background:var(--adia-separator);color:var(--adia-text-2)}
-  .autres{appearance:none;border:0;background:none;color:var(--adia-action);font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px;
+  .patient .d{display:grid;justify-items:end;gap:4px;font-size:0.75rem;line-height:1rem;color:var(--adia-muted);font-weight:600;font-variant-numeric:tabular-nums}
+  .puce{font-size:0.75rem;line-height:1rem;font-weight:600;border-radius:var(--adia-radius-xs);padding:2px 8px;background:var(--adia-separator);color:var(--adia-text-2)}
+  .autres{appearance:none;border:0;background:none;color:var(--adia-action);font-size:0.875rem;font-weight:600;text-decoration:underline;text-underline-offset:3px;
     padding:12px 8px;min-height:44px;cursor:pointer;text-align:left;border-radius:var(--adia-radius-sm)}
-  .vide{margin:32px 12px;font-size:14px;line-height:22px;color:var(--adia-muted);max-width:44ch}
-  .vide b{display:block;font-size:18px;line-height:24px;font-weight:700;color:var(--adia-text);margin-bottom:4px}
+  .vide{margin:32px 12px;font-size:0.875rem;line-height:1.375rem;color:var(--adia-muted);max-width:44ch}
+  .vide b{display:block;font-size:1.125rem;line-height:1.5rem;font-weight:700;color:var(--adia-text);margin-bottom:4px}
 
   /* Boutons (Figma : Principal, Secondaire, Discret, Danger ; tailles M 48 et S 36) */
   .bouton{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--champ);background:#fff;color:var(--adia-text);
-    border-radius:var(--adia-radius-sm);min-height:48px;padding:0 20px;font-size:16px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background-color .15s,border-color .15s}
+    border-radius:var(--adia-radius-sm);min-height:48px;padding:0 20px;font-size:1rem;font-weight:600;cursor:pointer;white-space:nowrap;transition:background-color .15s,border-color .15s}
   .bouton:hover{background:var(--adia-surface-alt)}
   .bouton.plein{background:var(--adia-action);border-color:var(--adia-action);color:#fff}
   .bouton.plein:hover{background:var(--adia-action-hover);border-color:var(--adia-action-hover)}
@@ -84,17 +85,17 @@
   .bouton.doux:hover{border-color:var(--adia-action)}
   .bouton.danger{color:var(--adia-danger);border-color:var(--adia-danger)}
   .bouton.danger:hover{background:var(--adia-danger-bg)}
-  .bouton.petit{min-height:36px;padding:0 14px;font-size:14px}
+  .bouton.petit{min-height:36px;padding:0 14px;font-size:0.875rem}
   .bouton:disabled{background:var(--adia-disabled-bg);border-color:var(--adia-disabled-bg);color:var(--adia-disabled);cursor:default}
 
   /* Barre d'identité du patient (composant Figma) */
   .identite{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:16px;background:var(--adia-card);border:1px solid var(--adia-line);
     border-radius:var(--adia-radius);box-shadow:var(--adia-shadow);padding:16px 20px}
-  .identite .av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--adia-accent-bg);color:var(--adia-accent-text);font-size:14px;font-weight:700}
+  .identite .av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--adia-accent-bg);color:var(--adia-accent-text);font-size:0.875rem;font-weight:700}
   .identite h2:focus{outline:none}
-  .identite h2{margin:0;font-size:22px;line-height:28px;font-weight:700;letter-spacing:-.01em;overflow-wrap:anywhere}
-  .identite p{margin:2px 0 0;font-size:14px;line-height:20px;color:var(--adia-muted)}
-  .tag{font-size:12px;line-height:16px;font-weight:700;border-radius:var(--adia-radius-pill);padding:4px 10px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
+  .identite h2{margin:0;font-size:1.375rem;line-height:1.75rem;font-weight:700;letter-spacing:-.01em;overflow-wrap:break-word}
+  .identite p{margin:2px 0 0;font-size:0.875rem;line-height:1.25rem;color:var(--adia-muted)}
+  .tag{font-size:0.75rem;line-height:1rem;font-weight:700;border-radius:var(--adia-radius-pill);padding:4px 10px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
   .tag svg.ico{width:12px;height:12px;stroke-width:3}
   .tag.fait{background:var(--adia-success-bg);color:var(--adia-success-text)}
   .tag.reste{background:var(--adia-separator);color:var(--adia-text-2)}      /* l'avancement n'est pas une alerte : l'ambre reste pour ce qui est à relire */
@@ -106,23 +107,25 @@
     border-radius:var(--adia-radius-sm);padding:0 14px;min-height:52px;transition:background-color .15s}
   .parcours button:hover{background:var(--adia-surface-alt)}
   .parcours .num{position:relative;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#fff;border:1.5px solid var(--champ);
-    color:var(--adia-muted);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+    color:var(--adia-muted);font-size:0.75rem;font-weight:700;font-variant-numeric:tabular-nums}
   .parcours .num svg.ico{width:14px;height:14px;stroke-width:3}
   .parcours li:not(:last-child) .num::after{content:"";position:absolute;left:50%;top:calc(100% + 3px);width:2px;height:18px;margin-left:-1px;border-radius:1px;background:var(--adia-line)}
   .parcours button.fait .num{background:var(--adia-success);border-color:var(--adia-success);color:#fff}
   .parcours li:not(:last-child) button.fait .num::after{background:var(--adia-success)}
   .parcours button.suivant .num{background:var(--adia-action);border-color:var(--adia-action);color:#fff}
-  .parcours .t{font-size:16px;line-height:22px;font-weight:500;color:var(--adia-text-2)}
+  .parcours .t{font-size:1rem;line-height:1.375rem;font-weight:500;color:var(--adia-text-2)}
   .parcours button.fait .t,.parcours button.suivant .t{font-weight:600;color:var(--adia-text)}
-  .parcours .a{display:block;font-size:12px;line-height:16px;color:var(--adia-muted);font-weight:500}
+  .parcours .a{display:block;font-size:0.75rem;line-height:1rem;color:var(--adia-muted);font-weight:500}
   .parcours .vers{color:var(--champ);display:grid}
   .parcours button:hover .vers{color:var(--adia-muted)}
   .parcours button.suivant .vers{color:var(--adia-action)}
-  .note{font-size:14px;line-height:20px;color:var(--adia-muted);margin:16px 4px 0}
-  .texte{font-size:16px;line-height:24px;color:var(--adia-text-2);margin:0 0 12px}
+  .note{font-size:0.875rem;line-height:1.25rem;color:var(--adia-muted);margin:16px 4px 0}
+  .sans-marge{margin:0 !important}
+  .marge-haut{margin:12px 0 0 !important}
+  .texte{font-size:1rem;line-height:1.5rem;color:var(--adia-text-2);margin:0 0 12px}
 
   /* Boutons fixes en bas : sous la liste, toujours au même endroit */
-  .bas{background:var(--adia-surface);border-top:1px solid var(--adia-line);display:grid;grid-template-columns:minmax(320px,400px) minmax(0,1fr);align-items:center;padding-bottom:env(safe-area-inset-bottom)}
+  .bas{background:var(--adia-surface);border-top:1px solid var(--adia-line);display:grid;grid-template-columns:minmax(300px,min(400px,38%)) minmax(0,1fr);align-items:center;padding-bottom:env(safe-area-inset-bottom)}
   .bas .actions{display:flex;gap:8px;padding:12px;min-width:0}
   .bas .bouton{flex:1 1 0;padding:0 12px;min-width:0}
   /* patient choisi : l'action principale du moment est ici, toujours au même endroit */
@@ -131,7 +134,7 @@
   #ouvrirSuivant{justify-content:flex-start;padding:0 16px 0 20px}
   #ouvrirSuivant span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:left}
   #basPatient.sans-suite{display:none}        /* parcours terminé : plus d'étape à ouvrir */
-  .bas .info{font-size:14px;line-height:20px;color:var(--adia-muted);padding:0 32px;display:flex;align-items:center;gap:8px}
+  .bas .info{font-size:0.875rem;line-height:1.25rem;color:var(--adia-muted);padding:0 32px;display:flex;align-items:center;gap:8px}
   .bas .info svg.ico{width:16px;height:16px}
 
   /* Fenêtres (formulaire patient, image d'agenda, exercice) */
@@ -144,75 +147,85 @@
   @keyframes voile{from{opacity:0}}
   @media (prefers-reduced-motion:reduce){ dialog[open],dialog[open]::backdrop{animation:none} *{transition:none !important} }
   dialog form, dialog .corps{display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-height:calc(100dvh - 24px)}
-  dialog h2{margin:0;padding:20px 24px 8px;font-size:18px;line-height:24px;font-weight:700}
+  dialog h2:focus{outline:none}
+  dialog h2{margin:0;padding:20px 24px 8px;font-size:1.125rem;line-height:1.5rem;font-weight:700}
   dialog .dedans{overflow:auto;padding:4px 24px 20px}
   dialog .pied{display:flex;gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--adia-separator);background:var(--adia-surface-alt)}
   dialog .pied .bouton{flex:1 1 0}
   dialog .pied .bouton.danger{flex:0 0 auto}
   dialog .pied:not(:has(.bouton:not([hidden]) ~ .bouton:not([hidden]))) .bouton{flex:0 0 auto;min-width:160px;margin-left:auto}      /* bouton seul : à droite, pas étiré */
-  .champ{display:block;font-size:14px;line-height:20px;font-weight:600;color:var(--adia-text-2);margin:12px 0 0}
-  label.champ input{display:block;width:100%;margin-top:4px;min-height:48px;border:1px solid var(--champ);border-radius:var(--adia-radius-sm);padding:8px 12px;font-size:16px;font-weight:400;color:var(--adia-text);background:#fff}
+  .champ{display:block;font-size:0.875rem;line-height:1.25rem;font-weight:600;color:var(--adia-text-2);margin:12px 0 0}
+  label.champ input{display:block;width:100%;margin-top:4px;min-height:48px;border:1px solid var(--champ);border-radius:var(--adia-radius-sm);padding:8px 12px;font-size:1rem;font-weight:400;color:var(--adia-text);background:#fff}
   input:focus-visible,select:focus-visible{outline:3px solid var(--adia-focus);outline-offset:0;border-color:var(--adia-focus)}
   .deux{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .choix{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
-  .choix button,.trois button{appearance:none;border:1px solid var(--champ);background:#fff;color:var(--adia-text);border-radius:var(--adia-radius-sm);min-height:48px;font-size:16px;font-weight:600;cursor:pointer;transition:background-color .15s,border-color .15s}
+  .choix button,.trois button{appearance:none;border:1px solid var(--champ);background:#fff;color:var(--adia-text);border-radius:var(--adia-radius-sm);min-height:48px;font-size:1rem;font-weight:600;cursor:pointer;transition:background-color .15s,border-color .15s}
   .choix button:hover,.trois button:hover{background:var(--adia-surface-alt)}
   .choix button[aria-pressed="true"],.trois button[aria-pressed="true"]{background:var(--adia-action-soft);border-color:var(--adia-action);color:var(--adia-action);box-shadow:inset 0 0 0 1px var(--adia-action)}
   .trois{display:grid;gap:8px}
   .trois button{text-align:left;padding:12px 16px;min-height:64px}
-  .trois button small{display:block;font-size:14px;line-height:20px;font-weight:400;color:var(--adia-muted)}
+  .trois button small{display:block;font-size:0.875rem;line-height:1.25rem;font-weight:400;color:var(--adia-muted)}
   .trois button[aria-pressed="true"] small{color:var(--adia-text-2)}
-  .msg{font-size:14px;line-height:20px;margin:8px 0 0;color:var(--adia-danger-text)}
+  .msg{font-size:0.875rem;line-height:1.25rem;margin:8px 0 0;color:var(--adia-danger-text)}
   .msg:empty{margin:0}
 
   .retirer{margin-top:20px}
   .depot{border:2px dashed var(--champ);border-radius:var(--adia-radius);padding:32px 16px;text-align:center;background:var(--adia-surface-alt);cursor:pointer;transition:background-color .15s,border-color .15s}
   .depot:hover,.depot.dessus{background:var(--adia-action-soft);border-color:var(--adia-action)}
   .depot svg.ico{width:32px;height:32px;stroke-width:1.5;color:var(--adia-action);margin-bottom:8px}
-  .depot b{display:block;font-size:18px;line-height:24px;margin-bottom:4px}
-  .depot span{font-size:14px;line-height:22px;color:var(--adia-muted)}
-  .secret{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:20px;color:var(--adia-success-text);background:var(--adia-success-bg);border-radius:var(--adia-radius-sm);padding:12px 14px;margin:12px 0 0}
+  .depot b{display:block;font-size:1.125rem;line-height:1.5rem;margin-bottom:4px}
+  .depot span{font-size:0.875rem;line-height:1.375rem;color:var(--adia-muted)}
+  .secret{display:flex;gap:10px;align-items:flex-start;font-size:0.875rem;line-height:1.25rem;color:var(--adia-success-text);background:var(--adia-success-bg);border-radius:var(--adia-radius-sm);padding:12px 14px;margin:12px 0 0}
   .secret svg.ico{width:18px;height:18px;margin-top:1px}
   .progres{height:8px;border-radius:var(--adia-radius-pill);background:var(--adia-separator);overflow:hidden;margin:16px 0 8px}
   .progres i{display:block;height:100%;width:5%;background:var(--adia-action);border-radius:inherit;transition:width .2s}
   .lignes{display:grid;gap:8px;margin-top:12px}
   .ligne{display:grid;grid-template-columns:44px 80px minmax(0,1.1fr) minmax(0,.9fr) minmax(0,1.5fr) 148px;gap:4px 8px;align-items:center}
   .ligne .coche{display:grid;place-items:center;min-height:44px;cursor:pointer}
-  .ligne .avis{grid-column:2 / -1;font-size:12px;line-height:16px;font-weight:600;color:var(--adia-warning-text);margin:-2px 0 2px}
+  .ligne .avis{grid-column:2 / -1;font-size:0.75rem;line-height:1rem;font-weight:600;color:var(--adia-warning-text);margin:-2px 0 2px}
   .ligne .avis.deja{color:var(--adia-muted)}
-  .ligne input[type=text]{width:100%;min-width:0;min-height:44px;border:1px solid var(--champ);border-radius:var(--adia-radius-sm);padding:6px 10px;font-size:16px;color:var(--adia-text);background:#fff}
+  .ligne input[type=text]{width:100%;min-width:0;min-height:44px;border:1px solid var(--champ);border-radius:var(--adia-radius-sm);padding:6px 10px;font-size:1rem;color:var(--adia-text);background:#fff}
   .ligne input.heure{font-variant-numeric:tabular-nums}
   .ligne input[type=checkbox]{width:22px;height:22px;justify-self:center}
   .ligne.doute input.nom, .ligne.doute input.prenom, .ligne input.estimee{border-color:var(--adia-warning-text);background:var(--adia-warning-bg)}
-  .ligne.non input[type=text], .ligne.non .ex{opacity:.6}
-  .ligne .ex{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--champ);background:#fff;color:var(--adia-text);border-radius:var(--adia-radius-sm);min-height:44px;padding:0 6px;font-size:14px;font-weight:600;cursor:pointer}
+  .ligne.non input[type=text], .ligne.non .ex{opacity:.75}
+  .ligne .ex{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--champ);background:#fff;color:var(--adia-text);border-radius:var(--adia-radius-sm);min-height:44px;padding:0 6px;font-size:0.875rem;font-weight:600;cursor:pointer}
   .ligne .ex svg.ico{width:14px;height:14px;color:var(--adia-muted)}
   /* l'image déposée reste sous les yeux pendant la vérification */
   #aApercu{position:sticky;top:-4px;z-index:2;background:#fff;margin:0 -4px 8px;padding:0 4px 8px;border-bottom:1px solid var(--adia-separator)}
-  #aApercu summary{font-size:14px;line-height:20px;font-weight:600;color:var(--adia-text-2);cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none;border-radius:var(--adia-radius-sm)}
+  #aApercu summary{font-size:0.875rem;line-height:1.25rem;font-weight:600;color:var(--adia-text-2);cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none;border-radius:var(--adia-radius-sm)}
   #aApercu summary::-webkit-details-marker{display:none}
   #aApercu summary svg.ico{width:16px;height:16px;transition:transform .15s}
   #aApercu[open] summary svg.ico{transform:rotate(90deg)}
   #aApercu .cadre{overflow:auto;max-height:230px;border:1px solid var(--adia-line);border-radius:var(--adia-radius-sm);background:var(--adia-surface-alt)}
   #aApercu img{display:block;width:100%;min-width:620px}
   #aPlus{margin-top:12px}
-  .entetes{font-size:12px;line-height:16px;font-weight:600;color:var(--adia-muted)}
-  .outils{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;font-weight:600;color:var(--adia-text-2)}
+  .entetes{font-size:0.75rem;line-height:1rem;font-weight:600;color:var(--adia-muted)}
+  .outils{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:0.875rem;font-weight:600;color:var(--adia-text-2)}
   .outils label{display:inline-flex;align-items:center;gap:8px}
-  .outils input[type=date],.outils select{min-height:44px;border:1px solid var(--champ);border-radius:var(--adia-radius-sm);padding:4px 10px;font-size:16px;font-weight:400;background:#fff;color:var(--adia-text)}
+  .outils input[type=date],.outils select{min-height:44px;border:1px solid var(--champ);border-radius:var(--adia-radius-sm);padding:4px 10px;font-size:1rem;font-weight:400;background:#fff;color:var(--adia-text)}
 
   #annuler{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom));z-index:50;background:var(--adia-text);color:#fff;border-radius:var(--adia-radius);
-    padding:8px 8px 8px 16px;display:flex;align-items:center;gap:12px;font-size:14px;box-shadow:0 2px 6px rgba(22,33,46,.12),0 12px 28px rgba(10,32,54,.3);max-width:calc(100vw - 24px)}
+    padding:8px 8px 8px 16px;display:flex;align-items:center;gap:12px;font-size:0.875rem;box-shadow:0 2px 6px rgba(22,33,46,.12),0 12px 28px rgba(10,32,54,.3);max-width:calc(100vw - 24px)}
   #annuler:has(#annulerBtn[hidden]){padding:14px 18px}
   #annuler :focus-visible{outline-color:#fff}
-  #annuler button{appearance:none;border:0;background:#fff;color:var(--adia-text);border-radius:var(--adia-radius-sm);min-height:40px;padding:0 14px;font-size:14px;font-weight:600;cursor:pointer}
+  #annuler button{appearance:none;border:0;background:#fff;color:var(--adia-text);border-radius:var(--adia-radius-sm);min-height:40px;padding:0 14px;font-size:0.875rem;font-weight:600;cursor:pointer}
 
   /* Praticien à un seul exercice : la question « implantologie ou omnipratique » disparaît */
   body.un-exercice .si-deux{display:none !important}
   body.un-exercice .ligne{grid-template-columns:44px 80px minmax(0,1.1fr) minmax(0,.9fr) minmax(0,1.5fr)}
 
+  /* Écran étroit : le menu se replie derrière un bouton */
+  @media (max-width:1023px){
+    .haut nav{display:none;position:absolute;right:12px;top:calc(64px + env(safe-area-inset-top));z-index:40;flex-direction:column;align-items:stretch;background:var(--adia-header-deep);border-radius:var(--adia-radius);padding:8px;box-shadow:0 12px 32px rgba(10,32,54,.4)}
+    .haut nav.ouvert{display:flex}
+    .haut nav a{font-size:1rem;padding:12px 16px}
+    .haut nav a.praticien{margin:0 0 4px;border-radius:var(--adia-radius-sm)}
+    .haut .plus{display:grid}
+  }
+
   /* Téléphone : un volet à la fois */
-  @media (max-width:820px){
+  @media (max-width:820px),(max-height:520px){
     main{grid-template-columns:minmax(0,1fr)}
     .haut{padding-left:16px;padding-right:12px}
     #voletListe{border-right:0}
@@ -221,14 +234,9 @@
     body.un-patient #voletListe{display:none}
     .jours button{min-height:44px}
     .bouton.petit{min-height:44px}
-    .haut nav{display:none;position:absolute;right:12px;top:calc(64px + env(safe-area-inset-top));z-index:40;flex-direction:column;align-items:stretch;background:var(--adia-header-deep);border-radius:var(--adia-radius);padding:8px;box-shadow:0 12px 32px rgba(10,32,54,.4)}
-    .haut nav.ouvert{display:flex}
-    .haut nav a{font-size:16px;padding:12px 16px}
-    .haut nav a.praticien{margin:0 0 4px;border-radius:var(--adia-radius-sm)}
-    .haut .plus{display:grid}
     .identite{grid-template-columns:auto minmax(0,1fr) auto;gap:12px;padding:12px 12px 12px 14px}
     .identite .tag{display:none}
-    .identite h2{font-size:18px;line-height:24px}
+    .identite h2{font-size:1.125rem;line-height:1.5rem}
     .parcours{margin-top:12px}
     .parcours button{padding:0 10px;gap:12px}
     #voletPatient .note{display:none}      /* téléphone : tout le parcours tient à l'écran, sans défilement */
@@ -240,7 +248,7 @@
     #basPatient.sans-suite #retourListe{flex:1 1 0}
     dialog .pied:not(:has(.bouton:not([hidden]) ~ .bouton:not([hidden]))) .bouton{flex:1 1 0;margin-left:0}
     #basPatient #retourListe{display:inline-flex;flex:0 0 auto;padding:0 14px 0 8px}
-    #ouvrirSuivant{white-space:normal;line-height:1.2;font-size:14px;text-align:left;padding:4px 14px}
+    #ouvrirSuivant{white-space:normal;line-height:1.2;font-size:0.875rem;text-align:left;padding:4px 14px}
     #aApercu img{min-width:560px}
     dialog{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:var(--adia-radius-lg) var(--adia-radius-lg) 0 0;max-height:94dvh;box-sizing:border-box;overflow:hidden}
     dialog.large{width:100vw}
@@ -248,10 +256,10 @@
     dialog h2{padding:20px 16px 8px}
     dialog .dedans{padding:4px 16px 16px}
     dialog .pied{padding-left:12px;padding-right:12px}
-    dialog .pied .bouton{min-width:0;padding:0 8px;font-size:14px;white-space:normal;line-height:1.2}
+    dialog .pied .bouton{min-width:0;padding:0 8px;font-size:0.875rem;white-space:normal;line-height:1.2}
     .ligne{grid-template-columns:44px 64px minmax(0,1fr) minmax(96px,.9fr);background:var(--adia-surface-alt);border:1px solid var(--adia-line);border-radius:var(--adia-radius-sm);padding:8px}
     .ligne input.motif{grid-column:2 / 4}
-    .ligne .ex{grid-column:4;font-size:12px;padding:0 2px;gap:2px}
+    .ligne .ex{grid-column:4;font-size:0.75rem;padding:0 2px;gap:2px}
     .ligne .ex svg.ico{display:none}
     .ligne input.heure{padding:6px 2px;text-align:center}
     .outils select{min-width:0;max-width:100%}
@@ -306,7 +314,7 @@
     <h2 id="dlgPatientTitre">Nouveau patient</h2>
     <div class="dedans">
       <div class="deux">
-        <label class="champ">Nom<input id="fNom" autocomplete="off" autocapitalize="characters" enterkeyhint="next"></label>
+        <label class="champ">Nom<input id="fNom" aria-describedby="fMsg" autocomplete="off" autocapitalize="characters" enterkeyhint="next"></label>
         <label class="champ">Prénom<input id="fPrenom" autocomplete="off" autocapitalize="words" enterkeyhint="next"></label>
       </div>
       <p class="msg" id="fMsg" role="alert"></p>
@@ -333,7 +341,7 @@
 <!-- Image d'écran de l'agenda -->
 <dialog id="dlgAgenda" class="large" aria-labelledby="aTitre">
   <div class="corps">
-    <h2 id="aTitre">Image de l’agenda</h2>
+    <h2 id="aTitre" tabindex="-1">Image de l’agenda</h2>
     <div class="dedans">
       <div id="aEtape1">
         <div class="depot" id="aDepot" role="button" tabindex="0">
@@ -346,7 +354,7 @@
         <p class="msg" id="aMsg" role="alert"></p>
       </div>
       <div id="aEtape2" hidden>
-        <p class="texte" style="margin:12px 0 0" role="status">Lecture de l’image sur ce poste…</p>
+        <p class="texte marge-haut" role="status">Lecture de l’image sur ce poste…</p>
         <div class="progres"><i id="aBarre"></i></div>
       </div>
       <div id="aEtape3" hidden>
@@ -357,7 +365,7 @@
             <option value="motif">selon le motif</option><option value="implanto">tous en implantologie</option><option value="omni">tous en omnipratique</option>
           </select></label>
         </div>
-        <p class="note" style="margin:8px 0 0" id="aResume"></p>
+        <p class="note marge-haut" id="aResume"></p>
         <div class="lignes" id="aLignes"></div>
         <button type="button" class="bouton petit" id="aPlus"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter une ligne</button>
       </div>
@@ -390,7 +398,7 @@
 <dialog id="dlgConfirme" aria-labelledby="cTitre">
   <div class="corps">
     <h2 id="cTitre">Retirer ce patient ?</h2>
-    <div class="dedans"><p class="texte" id="cTexte" style="margin:0"></p></div>
+    <div class="dedans"><p class="texte sans-marge" id="cTexte"></p></div>
     <div class="pied">
       <button type="button" class="bouton" id="cGarder">Le garder</button>
       <button type="button" class="bouton danger" id="cRetirer">Retirer</button>
@@ -567,6 +575,7 @@
     if(!remettre) garde=null;
     $("annulerTexte").textContent=texte; $("annulerBtn").hidden=!remettre; $("annuler").hidden=false;
     clearTimeout(minuterie); minuterie=setTimeout(function(){ $("annuler").hidden=true; garde=null; }, duree);
+    if(remettre) $("annulerBtn").focus({ preventScroll:true });      // « Remettre » à portée de clavier
   }
   function retirer(){
     var nom=($("fNom").value+" "+$("fPrenom").value).trim(), id=enCours;
@@ -639,8 +648,8 @@
       });
       lus.sort(function(a,b){ return (a.double?1:0)-(b.double?1:0); });            // les rendez-vous déjà dans la liste passent à la fin
       oublierImage(); urlImage=URL.createObjectURL(fichier); $("aImage").src=urlImage;      // gardée en mémoire le temps de la vérification, jamais enregistrée
-      $("aApercu").open=!window.matchMedia("(max-width:820px)").matches;
-      dessinerLignes(); etape(3);
+      $("aApercu").open=!window.matchMedia("(max-width:820px),(max-height:520px)").matches;
+      dessinerLignes(); etape(3); $("aTitre").focus();      // le clavier et le lecteur d'écran arrivent sur « Vérifiez avant d'ajouter »
     }).catch(function(err){ if(moi!==lecture) return; etape(1); $("aMsg").textContent="La lecture n’a pas abouti : "+(err&&err.message||err)+" Vous pouvez ajouter les patients à la main."; });
   }
   function dessinerLignes(){
