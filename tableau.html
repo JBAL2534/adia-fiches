@@ -89,16 +89,17 @@
   .bouton:disabled{background:var(--adia-disabled-bg);border-color:var(--adia-disabled-bg);color:var(--adia-disabled);cursor:default}
 
   /* Barre d'identité du patient (composant Figma) */
-  .identite{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:16px;background:var(--adia-card);border:1px solid var(--adia-line);
+  .identite{display:flex;align-items:center;gap:16px;background:var(--adia-card);border:1px solid var(--adia-line);
     border-radius:var(--adia-radius);box-shadow:var(--adia-shadow);padding:16px 20px}
   .identite .av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--adia-accent-bg);color:var(--adia-accent-text);font-size:0.875rem;font-weight:700}
+  .identite .av,.identite .tag,.identite .bouton{flex:none}
+  .identite .qui{flex:1;min-width:0}
   .identite h2:focus{outline:none}
   .identite h2{margin:0;font-size:1.375rem;line-height:1.75rem;font-weight:700;letter-spacing:-.01em;overflow-wrap:break-word}
   .identite p{margin:2px 0 0;font-size:0.875rem;line-height:1.25rem;color:var(--adia-muted)}
   .tag{font-size:0.75rem;line-height:1rem;font-weight:700;border-radius:var(--adia-radius-pill);padding:4px 10px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
   .tag svg.ico{width:12px;height:12px;stroke-width:3}
   .tag.fait{background:var(--adia-success-bg);color:var(--adia-success-text)}
-  .tag.reste{background:var(--adia-separator);color:var(--adia-text-2)}      /* l'avancement n'est pas une alerte : l'ambre reste pour ce qui est à relire */
 
   /* Le parcours : une suite d'étapes reliées, la prochaine mise en avant */
   .parcours{list-style:none;margin:16px 0 0;padding:6px;background:var(--adia-card);border:1px solid var(--adia-line);border-radius:var(--adia-radius);box-shadow:var(--adia-shadow)}
@@ -120,6 +121,7 @@
   .parcours button:hover .vers{color:var(--adia-muted)}
   .parcours button.suivant .vers{color:var(--adia-action)}
   .note{font-size:0.875rem;line-height:1.25rem;color:var(--adia-muted);margin:16px 4px 0}
+  .lu{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}      /* lu par le lecteur d'écran, non affiché */
   .sans-marge{margin:0 !important}
   .marge-haut{margin:12px 0 0 !important}
   .texte{font-size:1rem;line-height:1.5rem;color:var(--adia-text-2);margin:0 0 12px}
@@ -234,12 +236,11 @@
     body.un-patient #voletListe{display:none}
     .jours button{min-height:44px}
     .bouton.petit{min-height:44px}
-    .identite{grid-template-columns:auto minmax(0,1fr) auto;gap:12px;padding:12px 12px 12px 14px}
+    .identite{gap:12px;padding:12px 12px 12px 14px}
     .identite .tag{display:none}
     .identite h2{font-size:1.125rem;line-height:1.5rem}
     .parcours{margin-top:12px}
     .parcours button{padding:0 10px;gap:12px}
-    #voletPatient .note{display:none}      /* téléphone : tout le parcours tient à l'écran, sans défilement */
     .bas{grid-template-columns:minmax(0,1fr)}
     .bas .info{display:none}
     body.un-patient #basListe{display:none}
@@ -347,10 +348,10 @@
         <div class="depot" id="aDepot" role="button" tabindex="0">
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5.5-5 4 3.5 2.5-2 4 3.5"/></svg>
           <b>Déposez ici l’image d’écran de votre agenda</b>
-          <span>ou touchez pour la choisir — ou collez-la (Ctrl + V sur Windows, ⌘ V sur Mac).<br>La vue « jour » en liste est la mieux lue.</span>
+          <span>ou touchez pour la choisir, ou collez-la. La vue « jour » en liste est la mieux lue.</span>
         </div>
         <input type="file" id="aFichier" accept="image/*" hidden>
-        <p class="secret"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>L’image est lue par ce poste, dans cette page. Elle n’est ni envoyée sur internet ni conservée : seuls les rendez-vous que vous validez entrent dans la liste.</span></p>
+        <p class="secret"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>L’image est lue sur ce poste. Elle n’est ni envoyée sur internet ni conservée.</span></p>
         <p class="msg" id="aMsg" role="alert"></p>
       </div>
       <div id="aEtape2" hidden>
@@ -383,11 +384,11 @@
   <div class="corps">
     <h2 id="eTitre">Mon exercice</h2>
     <div class="dedans">
-      <p class="texte">Ce choix règle les fiches ouvertes pour chaque patient. Il se change à tout moment par le menu « Mon exercice ».</p>
+      <p class="texte">Il règle les fiches ouvertes pour chaque patient, et se change par le menu.</p>
       <div class="trois" id="eChoix" role="group" aria-labelledby="eTitre">
-        <button type="button" data-ex="omni" aria-pressed="false">Omnipratique<small>Tous les patients ouvrent les fiches d’omnipratique (implants compris).</small></button>
-        <button type="button" data-ex="implanto" aria-pressed="false">Implantologie<small>Tous les patients ouvrent les fiches d’implantologie.</small></button>
-        <button type="button" data-ex="deux" aria-pressed="false">Les deux<small>Le choix se fait pour chaque patient.</small></button>
+        <button type="button" data-ex="omni" aria-pressed="false">Omnipratique<small>Fiches d’omnipratique pour tous, implants compris.</small></button>
+        <button type="button" data-ex="implanto" aria-pressed="false">Implantologie<small>Fiches d’implantologie pour tous.</small></button>
+        <button type="button" data-ex="deux" aria-pressed="false">Les deux<small>À choisir pour chaque patient.</small></button>
       </div>
     </div>
     <div class="pied" id="ePied"><button type="button" class="bouton" id="eFermer">Fermer</button></div>
@@ -466,7 +467,7 @@
     if(!vus.length){
       h='<p class="vide">'+(tous.length
         ? "<b>Aucun patient pour aujourd’hui.</b>"
-        : "<b>La liste est vide.</b><br>Ajoutez un patient avec le bouton « Patient », ou déposez une image d’écran de votre agenda : les rendez-vous lus vous sont montrés pour vérification avant d’entrer ici.")+'</p>';
+        : "<b>La liste est vide.</b>Ajoutez un patient, ou déposez une image d’écran de votre agenda.")+'</p>';
     }
     vus.forEach(function(p){
       if(voirTous && plusieursJours && p.jour!==jour){ jour=p.jour; h+='<div class="jour-titre">'+esc(jour===auj?"Aujourd’hui":jourLong(jour))+'</div>'; }
@@ -490,7 +491,7 @@
     P.liste().forEach(function(x){ if(x.id===choisi) p=x; });
     if(!p){
       choisi=null; document.body.classList.remove("un-patient");
-      v.innerHTML='<p class="vide"><b>Choisissez un patient</b> dans la liste : ses documents s’affichent ici, dans l’ordre du parcours, avec ce qui est fait et ce qui reste à faire.</p>';
+      v.innerHTML='<p class="vide"><b>Choisissez un patient</b>Ses documents s’affichent ici, dans l’ordre du parcours.</p>';
       barrePatient(null, null);
       return;
     }
@@ -498,18 +499,18 @@
     av.forEach(function(d){ if(!suivant && !d.fait && !d.attente) suivant=d; });
     var faits=av.filter(function(d){ return d.fait; }).length;
     var initiales=((p.nom||"").trim().charAt(0)+(p.prenom||"").trim().charAt(0)).toUpperCase() || "?";
-    var h='<div class="identite"><span class="av" aria-hidden="true">'+esc(initiales)+'</span><div>'
+    var h='<div class="identite"><span class="av" aria-hidden="true">'+esc(initiales)+'</span><div class="qui">'
       +'<h2 tabindex="-1">'+esc(p.nom)+' '+esc(p.prenom)+'</h2>'
       +'<p>'+[p.heure?esc(p.heure):"", esc(p.motif), p.dossier?"Dossier n° "+esc(p.dossier):"", (unSeul()===p.exercice ? "" : (p.exercice==="omni"?"Omnipratique":"Implantologie"))].filter(Boolean).join(" · ")+'</p>'
-      +'</div><span class="tag '+(faits===av.length?"fait":"reste")+'">'+(faits===av.length ? "Parcours terminé" : faits+" sur "+av.length+(faits>1?" faits":" fait"))+'</span>'
+      +'</div>'+(faits===av.length ? '<span class="tag fait">'+ICO.fait+'Parcours terminé</span>' : "")
       +'<button type="button" class="bouton petit" id="corriger">Corriger</button></div><ol class="parcours">';
     av.forEach(function(d,i){
       /* un bouton, pas un lien : « ouvrir dans un nouvel onglet » chargerait la fiche sans mettre ce patient en service */
-      h+='<li><button type="button" data-page="'+esc(d.page)+'" data-doc="'+d.id+'" class="'+(d.fait?"fait":(d===suivant?"suivant":""))+'"><span class="num">'+(d.fait?ICO.fait:(i+1))+'</span>'
+      h+='<li><button type="button" data-page="'+esc(d.page)+'" data-doc="'+d.id+'" class="'+(d.fait?"fait":(d===suivant?"suivant":""))+'"><span class="num">'+(d.fait?ICO.fait+'<span class="lu">Fait : </span>':(i+1))+'</span>'
         +'<span class="t">'+esc(d.titre)+(d.attente && d.attente!=="à ouvrir" ? '<span class="a">'+esc(d.attente)+'</span>' : "")+'</span>'
-        +(d.fait ? '<span class="tag fait">'+ICO.fait+'Fait</span>' : '<span class="vers">'+ICO.vers+'</span>')+'</button></li>';
+        +'<span class="vers">'+ICO.vers+'</span></button></li>';
     });
-    h+='</ol><p class="note">Un document s’ouvre toujours sur ce patient.</p>';
+    h+='</ol>';
     v.innerHTML=h;
     barrePatient(p, suivant);
   }
@@ -588,7 +589,7 @@
     var faits=p ? P.avancement(p).filter(function(d){ return d.fait; }).map(function(d){ return d.titre.toLowerCase(); }) : [];
     if(!faits.length){ retirer(); return; }                     // rien de fait : retrait direct, avec « Remettre »
     $("cTitre").textContent="Retirer "+(p.nom+" "+p.prenom).trim()+" ?";
-    $("cTexte").textContent="Ce patient a déjà "+(faits.length>1?"des documents faits":"un document fait")+" ("+faits.join(", ")+"). Son plan et sa fiche rangés sur ce poste seront retirés avec lui. Ce qui est déjà classé dans son dossier n’est pas touché. Vous pourrez le remettre pendant 30 secondes.";
+    $("cTexte").textContent="Déjà fait : "+faits.join(", ")+". Son plan et sa fiche rangés sur ce poste partent avec lui ; ce qui est classé dans son dossier reste. Vous pourrez le remettre pendant 30 secondes.";
     $("dlgConfirme").showModal(); $("cGarder").focus();
   });
   $("cGarder").addEventListener("click", function(){ $("dlgConfirme").close(); });
@@ -656,8 +657,8 @@
     var h='<div class="ligne entetes"><span></span><span>Heure</span><span>Nom</span><span>Prénom</span><span>Motif</span><span class="si-deux">Exercice</span></div>';
     lus.forEach(function(r,i){
       var hd=r.estimee||heureDouteuse(r.heure), avis=[];
-      if(r.double) avis.push("Déjà dans la liste de ce jour");
-      if(r.doute) avis.push("Nom lu avec moins de certitude : à relire");
+      if(r.double) avis.push("Déjà dans la liste");
+      if(r.doute) avis.push("Nom à relire");
       if(hd) avis.push("Heure à vérifier");
       h+='<div class="ligne'+(r.doute?" doute":"")+(r.garder?"":" non")+'" data-i="'+i+'">'
         +'<label class="coche"><input type="checkbox" '+(r.garder?"checked":"")+' aria-label="Ajouter ce rendez-vous"></label>'
@@ -674,8 +675,8 @@
   function resume(){
     var n=lus.filter(function(r){ return r.garder && r.nom.trim(); }).length, doutes=lus.filter(function(r){ return r.doute||r.estimee||heureDouteuse(r.heure); }).length, doubles=lus.filter(function(r){ return r.double; }).length;
     var vus=lus.filter(function(r){ return !r.ajoutee; }).length;
-    $("aResume").innerHTML=vus+" rendez-vous lu"+(vus>1?"s":"")+" sur l’image. <b>Comparez avec l’image : il peut en manquer.</b> Corrigez dans les cases, décochez ce qui n’est pas un patient, ajoutez une ligne si besoin."
-      +(doutes?" En jaune : lecture moins sûre.":"")+(doubles?" "+doubles+" déjà dans la liste (décoché"+(doubles>1?"s":"")+", en fin de liste).":"");
+    $("aResume").innerHTML=vus+" rendez-vous lu"+(vus>1?"s":"")+". <b>Comparez avec l’image : il peut en manquer.</b>"
+      +(doutes?" En jaune : à relire.":"")+(doubles?" "+doubles+" déjà dans la liste, décoché"+(doubles>1?"s":"")+".":"");
     $("aValider").textContent=n?"Ajouter "+n+" patient"+(n>1?"s":""):"Rien à ajouter"; $("aValider").disabled=!n;
   }
   $("aLignes").addEventListener("input", function(e){

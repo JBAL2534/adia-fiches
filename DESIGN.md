@@ -229,7 +229,7 @@ La profondeur est discrète et sert à situer, pas à décorer.
 
 **Ligne de patient** : heure en marine à gauche, nom et prénom, motif en dessous, avancement à droite. La ligne choisie prend le fond `marine-doux` et un filet marine. Un nom long se raccourcit, le prénom reste entier.
 
-**Parcours** : une carte, des étapes numérotées reliées par un trait. Étape faite : pastille verte cochée et étiquette « Fait ». Prochaine étape : pastille marine. Étapes suivantes : pastille blanche.
+**Parcours** : une carte, des étapes numérotées reliées par un trait. Étape faite : pastille verte cochée, sans étiquette en plus (une information se dit une seule fois). Prochaine étape : pastille marine. Étapes suivantes : pastille blanche.
 
 **Étiquettes** : vert pour « Fait », neutre pour l'avancement et l'exercice, ambre seulement pour « à relire ».
 
