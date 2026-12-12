@@ -204,7 +204,7 @@ La profondeur est discrète et sert à situer, pas à décorer.
 - **Cartes** : contour `ligne` et ombre légère `0 1px 2px rgba(22,33,46,.05), 0 4px 14px rgba(22,33,46,.06)`.
 - **Fenêtres** : ombre portée plus marquée `0 2px 6px rgba(22,33,46,.08), 0 24px 60px rgba(10,32,54,.28)` sur un voile marine à 50 %.
 - **Message bref** : fond `texte`, ombre moyenne.
-- **Mouvement** : un seul, l'arrivée d'une fenêtre (0,32 s, ralentissement en fin de course) ; les survols changent de fond en 0,15 s. Tout mouvement est supprimé si le poste demande des animations réduites.
+- **Mouvement** : chaque mouvement dit quelque chose, aucun ne fait attendre. Arrivée d'une fenêtre (0,32 s) ; le patient choisi arrive du côté de la liste (0,22 s) ; de retour d'une fiche, l'étape qui vient d'être faite se coche sous les yeux (0,5 s) ; les patients tout juste ajoutés sont teintés en vert deux secondes ; un bouton s'enfonce légèrement quand on le touche. Pas de rebond, pas d'effet décoratif. Tout mouvement est supprimé si le poste demande des animations réduites.
 - **Focus clavier** : contour de 3 px `focus`, décalé de 2 px ; blanc sur fond marine.
 
 ## Shapes

@@ -147,7 +147,23 @@
   dialog[open]::backdrop{animation:voile .2s ease-out}
   @keyframes monte{from{opacity:0;transform:translateY(16px)}}
   @keyframes voile{from{opacity:0}}
-  @media (prefers-reduced-motion:reduce){ dialog[open],dialog[open]::backdrop{animation:none} *{transition:none !important} }
+  /* Mouvements : chacun dit quelque chose (ce qui vient d'arriver, d'où l'on vient). Jamais d'attente. */
+  .bouton:active,.patient:active,.parcours button:active{transform:scale(.985)}
+  .bouton,.patient,.parcours button{transition:background-color .15s,border-color .15s,transform .1s}
+  #voletPatient.arrive > *{animation:arrive .22s cubic-bezier(.16,1,.3,1)}          /* le patient choisi arrive du côté de la liste */
+  #voletListe.revient > *{animation:revient .22s cubic-bezier(.16,1,.3,1)}
+  @keyframes arrive{from{opacity:0;transform:translateX(14px)}}
+  @keyframes revient{from{opacity:0;transform:translateX(-14px)}}
+  #annuler:not([hidden]){animation:leve .24s cubic-bezier(.16,1,.3,1)}
+  @keyframes leve{from{opacity:0;transform:translate(-50%,10px)}}
+  .patient.nouveau{animation:nouveau 2.2s ease-out}                                  /* les patients tout juste ajoutés se repèrent, puis rentrent dans le rang */
+  @keyframes nouveau{from,35%{background:var(--adia-success-bg)}}
+  /* de retour d'une fiche : l'étape qui vient d'être faite se coche sous les yeux */
+  .parcours button.vient .num{animation:pose .5s cubic-bezier(.16,1,.3,1)}
+  .parcours button.vient .num svg.ico path{stroke-dasharray:24;animation:trace .35s .18s ease-out backwards}
+  @keyframes pose{from{transform:scale(.55);background:#fff;border-color:var(--champ)}}
+  @keyframes trace{from{stroke-dashoffset:24}}
+  @media (prefers-reduced-motion:reduce){ *,*::before,*::after,dialog[open]::backdrop{animation:none !important;transition:none !important} .bouton:active,.patient:active,.parcours button:active{transform:none} }
   dialog form, dialog .corps{display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-height:calc(100dvh - 24px)}
   dialog h2:focus{outline:none}
   dialog h2{margin:0;padding:20px 24px 8px;font-size:1.125rem;line-height:1.5rem;font-weight:700}
@@ -504,9 +520,12 @@
       +'<p>'+[p.heure?esc(p.heure):"", esc(p.motif), p.dossier?"Dossier n° "+esc(p.dossier):"", (unSeul()===p.exercice ? "" : (p.exercice==="omni"?"Omnipratique":"Implantologie"))].filter(Boolean).join(" · ")+'</p>'
       +'</div>'+(faits===av.length ? '<span class="tag fait">'+ICO.fait+'Parcours terminé</span>' : "")
       +'<button type="button" class="bouton petit" id="corriger">Corriger</button></div><ol class="parcours">';
+    var avant=null;      // ce qui était fait avant le départ vers une fiche : sert une seule fois, au retour
+    try{ avant=JSON.parse(sessionStorage.getItem("adia-tableau-faits")||"null"); sessionStorage.removeItem("adia-tableau-faits"); }catch(e){}
+    if(!avant || avant.id!==p.id || !avant.faits) avant=null;
     av.forEach(function(d,i){
       /* un bouton, pas un lien : « ouvrir dans un nouvel onglet » chargerait la fiche sans mettre ce patient en service */
-      h+='<li><button type="button" data-page="'+esc(d.page)+'" data-doc="'+d.id+'" class="'+(d.fait?"fait":(d===suivant?"suivant":""))+'"><span class="num">'+(d.fait?ICO.fait+'<span class="lu">Fait : </span>':(i+1))+'</span>'
+      h+='<li><button type="button" data-page="'+esc(d.page)+'" data-doc="'+d.id+'" class="'+(d.fait?"fait":(d===suivant?"suivant":""))+(d.fait && avant && avant.faits.indexOf(d.id)<0 ? " vient" : "")+'"><span class="num">'+(d.fait?ICO.fait+'<span class="lu">Fait : </span>':(i+1))+'</span>'
         +'<span class="t">'+esc(d.titre)+(d.attente && d.attente!=="à ouvrir" ? '<span class="a">'+esc(d.attente)+'</span>' : "")+'</span>'
         +'<span class="vers">'+ICO.vers+'</span></button></li>';
     });
@@ -521,17 +540,22 @@
     if(suivant){ b.setAttribute("data-page", suivant.page); b.firstChild.textContent="Ouvrir : "+suivant.titre; }
   }
   function ouvrirDocument(page){
+    try{
+      var pat=null; P.liste().forEach(function(x){ if(x.id===choisi) pat=x; });
+      if(pat) sessionStorage.setItem("adia-tableau-faits", JSON.stringify({ id:choisi, faits:P.avancement(pat).filter(function(d){ return d.fait; }).map(function(d){ return d.id; }) }));
+    }catch(e){}
     try{ P.ouvrir(choisi); sessionStorage.setItem("adia-tableau-choisi", choisi); }
     catch(err){ dire("Ce patient n’a pas pu être ouvert : "+err.message, 8000, false); return; }
     location.href=page;
   }
+  function rejouer(el, classe){ el.classList.remove(classe); void el.offsetWidth; el.classList.add(classe); }
   function tout(){ dessinerListe(); dessinerPatient(); }
 
   $("liste").addEventListener("click", function(e){
     if(e.target.closest("[data-voir-tous]")){ voirTous=true; dessinerListe(); return; }
     var b=e.target.closest(".patient"); if(!b) return;
     choisi=b.getAttribute("data-id"); document.body.classList.add("un-patient"); tout();
-    $("voletPatient").scrollTop=0;
+    $("voletPatient").scrollTop=0; rejouer($("voletPatient"), "arrive");
     var t=$("voletPatient").querySelector("h2"); if(t) t.focus({ preventScroll:true });      // le clavier et le lecteur d'écran passent au patient choisi
   });
   [].forEach.call(document.querySelectorAll("[data-jours]"), function(b){ b.addEventListener("click", function(){ voirTous=b.getAttribute("data-jours")==="tous"; dessinerListe(); }); });
@@ -540,7 +564,7 @@
     var a=e.target.closest("[data-doc]"); if(a) ouvrirDocument(a.getAttribute("data-page"));
   });
   $("retourListe").addEventListener("click", function(){
-    document.body.classList.remove("un-patient");
+    document.body.classList.remove("un-patient"); rejouer($("voletListe"), "revient");
     var b=document.querySelector('.patient[aria-current="true"]'); if(b) b.focus();
   });
   $("ouvrirSuivant").addEventListener("click", function(){ ouvrirDocument(this.getAttribute("data-page")); });
@@ -701,14 +725,18 @@
     lus.forEach(function(r){ r.exercice=m==="motif"?exerciceSelonMotif(r.motif):m; }); dessinerLignes();
   });
   $("aValider").addEventListener("click", function(){
-    var jour=$("aJour").value||P.aujourdhui(), n=0;
+    var jour=$("aJour").value||P.aujourdhui(), n=0, ajoutes=[];
     lus.forEach(function(r){
       if(!r.garder || !r.nom.trim()) return;
       var m=/^(\d{1,2})\s*(?:[h:.]\s*(\d{2})?|(\d{2}))?$/i.exec(r.heure.trim()), heure="";     // 9h30, 9:30, 9 h 30, 0930, 9h, 9
       if(m && +m[1]<=23 && +(m[2]||m[3]||0)<=59) heure=("0"+m[1]).slice(-2)+":"+(m[2]||m[3]||"00");
-      P.ajouter({ nom:r.nom.toUpperCase(), prenom:r.prenom, heure:heure, motif:r.motif, exercice:r.exercice, jour:jour, origine:"agenda" }); n++;
+      var nv=P.ajouter({ nom:r.nom.toUpperCase(), prenom:r.prenom, heure:heure, motif:r.motif, exercice:r.exercice, jour:jour, origine:"agenda" }); n++;
+      if(nv && nv.id) ajoutes.push(nv.id);
     });
     $("dlgAgenda").close(); if(jour!==P.aujourdhui()) voirTous=true; tout();
+    var premier=null;
+    [].forEach.call(document.querySelectorAll(".patient"), function(b){ if(ajoutes.indexOf(b.getAttribute("data-id"))>=0){ b.classList.add("nouveau"); premier=premier||b; } });
+    if(premier) premier.scrollIntoView({ block:"nearest" });
     dire(n+" patient"+(n>1?"s":"")+" ajouté"+(n>1?"s":"")+" à la liste"+(jour!==P.aujourdhui()?" du "+jourLong(jour):"")+".", 6000, false);
   });
 
