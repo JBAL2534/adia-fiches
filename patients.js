@@ -50,6 +50,8 @@
   function slug(s){ return String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9]+/g,"_").replace(/^_+|_+$/g,""); }   // même règle que fiches-commun.js
   function norme(s){ return slug(s).toUpperCase(); }
   function aujourdhui(){ var d=new Date(); return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2); }
+  /* Le praticien en service sur ce poste (aucun tant que le poste n'a qu'un praticien). */
+  function praticienActif(){ var e=json("adia-praticiens-v1"); return (e && Array.isArray(e.liste) && e.liste.length>1 && e.actif) ? String(e.actif) : ""; }
   function nouvelId(){ return "pt"+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
 
   function etat(){
@@ -115,7 +117,7 @@
         while(i<mots.length && mots[i] && mots[i]===mots[i].toUpperCase()){ nom.push(mots[i]); i++; }
         if(!nom.length && mots[0]){ nom.push(mots[0]); i=1; }
         var n={ id:nouvelId(), nom:nom.join(" "), prenom:mots.slice(i).join(" "), dossier:id.dossier, exercice:ex,
-                heure:"", motif:"", jour:aujourdhui(), origine:"fiches", cree:Date.now(), modifie:Date.now(), cles:cles };
+                heure:"", motif:"", jour:aujourdhui(), origine:"fiches", praticien:praticienActif(), cree:Date.now(), modifie:Date.now(), cles:cles };
         e.liste.push(n); e.actif[ex]=n.id;
       }
     } else { e.actif[ex]=null; }
@@ -141,6 +143,7 @@
   /* Met un patient « en service » : les fiches s'ouvriront sur lui. */
   function ouvrir(id){
     var e=etat(), p=trouver(e, id); if(!p) throw new Error("Patient introuvable.");
+    if(p.reserve) throw new Error("Son plan et sa fiche sont en réserve : ils doivent d’abord être repris.");
     var ex=p.exercice, E=EXERCICES[ex];
     ranger(ex, e);
     poser(e);                    // le patient précédent est rangé AVANT de toucher aux places : si la mémoire est pleine, on s'arrête ici, rien n'est perdu
@@ -161,7 +164,7 @@
     var e=etat();
     var p={ id:nouvelId(), nom:String(d.nom||"").trim(), prenom:String(d.prenom||"").trim(), dossier:String(d.dossier||"").trim(),
             exercice:d.exercice==="implanto"?"implanto":"omni", heure:String(d.heure||"").trim(), motif:String(d.motif||"").trim(),
-            jour:d.jour||aujourdhui(), origine:d.origine||"saisie", cree:Date.now(), modifie:Date.now(), cles:null };
+            jour:d.jour||aujourdhui(), origine:d.origine||"saisie", praticien:(d.praticien!==undefined ? String(d.praticien||"") : praticienActif()), cree:Date.now(), modifie:Date.now(), cles:null };
     if(!p.nom) throw new Error("Indiquez le nom du patient.");
     e.liste.push(p); poser(e);
     return p;
@@ -171,8 +174,10 @@
      (tant qu'ils portaient l'ancien), et dans les saisies de ses devis et documents. */
   function modifier(id, d){
     var e=etat(), p=trouver(e, id); if(!p) return null;
+    if(p.reserve) throw new Error("Son plan et sa fiche sont en réserve : ils doivent d’abord être repris.");
     var ex=p.exercice, E=EXERCICES[ex], enService=e.actif[ex]===p.id;
     if(enService){ ranger(ex, e); p=trouver(e, id); if(!p) return null; enService=e.actif[ex]===p.id; }   // le rangement a pu changer le patient en service
+    if(d.praticien!==undefined) p.praticien=String(d.praticien||"");
     var avant={ nom:p.nom, prenom:p.prenom, dossier:p.dossier, complet:nomComplet(p), exercice:p.exercice };
     ["nom","prenom","dossier","heure","motif","jour"].forEach(function(k){ if(d[k]!==undefined) p[k]=String(d[k]).trim(); });
     if(d.exercice && d.exercice!==p.exercice){
@@ -264,11 +269,12 @@
     var cles=(e.actif[ex]===p.id) ? photo(ex) : (p.cles||{});
     var pl=planDe(cles, ex), fi=ficheDe(cles, ex), passage=null;
     try{ passage=JSON.parse(cles[E.passage]||"null"); }catch(x){}
-    var planFait=rempli(pl);
-    var ficheFaite=ficheRemplie(cles, ex);
-    var clePlan=pl&&pl.p ? [slug(pl.p.dossier), slug(pl.p.nom).toUpperCase()].join("|") : null;
+    var fige=(p.reserve && p.fige) ? p.fige : null;            // plan et fiche en réserve : on lit ce qui a été noté au moment de les y ranger
+    var planFait=fige ? !!fige.plan : rempli(pl);
+    var ficheFaite=fige ? !!fige.fiche : ficheRemplie(cles, ex);
+    var clePlan=fige ? fige.clePlan : (pl&&pl.p ? [slug(pl.p.dossier), slug(pl.p.nom).toUpperCase()].join("|") : null);
     var debutFiche=p.dossier ? slug(p.dossier)+"|" : "|"+slug(p.nom).toUpperCase()+"|";
-    var implants=!!(passage && passage.implants && passage.implants.length);
+    var implants=fige ? !!fige.implants : !!(passage && passage.implants && passage.implants.length);
     var docs=E.docs.slice();
     if(ex==="omni" && implants){
       docs.push({ id:"liaison", page:"liaison-prothese.html?profil=omni", titre:"Fiche de liaison prothèse", apresFiche:true });
@@ -295,13 +301,86 @@
     var e=etat();
     return e.liste.map(function(p){
       return { id:p.id, nom:p.nom, prenom:p.prenom, dossier:p.dossier, exercice:p.exercice, heure:p.heure, motif:p.motif, jour:p.jour,
-               origine:p.origine, modifie:p.modifie, enService:e.actif[p.exercice]===p.id };
+               origine:p.origine, modifie:p.modifie, praticien:p.praticien||"", reserve:!!p.reserve, enService:e.actif[p.exercice]===p.id };
     }).sort(function(a,b){ return (a.jour||"").localeCompare(b.jour||"") || (a.heure||"99").localeCompare(b.heure||"99") || a.nom.localeCompare(b.nom); });
+  }
+
+  /* ---------- douze mois sur le poste ----------
+     La mémoire courante du navigateur est petite (environ 5 Mo). Pour garder un an de patients :
+       - au bout de 30 jours sans activité, le plan et la fiche d'un patient passent dans la RÉSERVE
+         du navigateur (bien plus grande, toujours sur ce poste) ; le patient reste dans la liste
+         et tout revient à sa place dès qu'on le rouvre ;
+       - au bout de 12 mois sans activité, le patient quitte la liste.
+     Rien n'est envoyé nulle part. */
+  var RESERVE_JOURS=30, DUREE_MOIS=12, JOUR=86400000;
+  function dernier(p){ var j=p.jour ? new Date(p.jour+"T12:00:00").getTime() : 0; return Math.max(j||0, p.ouvert||0, p.modifie||0, p.cree||0); }
+  function figer(p){
+    var ex=p.exercice, E=EXERCICES[ex], cles=p.cles||{}, pl=planDe(cles, ex), passage=null;
+    try{ passage=JSON.parse(cles[E.passage]||"null"); }catch(x){}
+    return { plan:rempli(pl), fiche:ficheRemplie(cles, ex), clePlan:(pl&&pl.p ? [slug(pl.p.dossier), slug(pl.p.nom).toUpperCase()].join("|") : null),
+             implants:!!(passage && passage.implants && passage.implants.length) };
+  }
+  function base(){
+    return new Promise(function(res, rej){
+      try{
+        var r=indexedDB.open("adia-fiches-reserve", 1);
+        r.onupgradeneeded=function(){ r.result.createObjectStore("patients"); };
+        r.onsuccess=function(){ res(r.result); };
+        r.onerror=function(){ rej(r.error||new Error("La réserve de ce poste n’est pas disponible.")); };
+      }catch(x){ rej(x); }
+    });
+  }
+  function enBase(mode, fn){
+    return base().then(function(db){
+      return new Promise(function(res, rej){
+        var tx=db.transaction("patients", mode), out=fn(tx.objectStore("patients"));
+        tx.oncomplete=function(){ db.close(); res(out ? out.result : undefined); };
+        tx.onerror=tx.onabort=function(){ db.close(); rej(tx.error||new Error("La réserve de ce poste n’est pas disponible.")); };
+      });
+    });
+  }
+  /* À appeler à l'ouverture du tableau. Rend { retires, reserves }. */
+  function entretenir(){
+    var e=etat(), maintenant=Date.now(), limite=new Date(); limite.setMonth(limite.getMonth()-DUREE_MOIS);
+    var avant=e.liste.length;
+    e.liste=e.liste.filter(function(p){ return e.actif[p.exercice]===p.id || dernier(p)>=limite.getTime(); });
+    var res={ retires:avant-e.liste.length, reserves:0 };
+    if(res.retires) poser(e);
+    if(!window.indexedDB) return Promise.resolve(res);
+    try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(x){}      // demande au navigateur de ne pas vider ce poste de lui-même
+    var aRanger=e.liste.filter(function(p){ return p.cles && !p.reserve && e.actif[p.exercice]!==p.id && dernier(p)<maintenant-RESERVE_JOURS*JOUR; })
+                       .map(function(p){ return { id:p.id, cles:p.cles, modifie:p.modifie }; });
+    var etape=aRanger.length ? enBase("readwrite", function(s){ aRanger.forEach(function(a){ s.put(a.cles, a.id); }); }).then(function(){
+      /* la copie est écrite dans la réserve : alors seulement, on l'enlève de la mémoire courante */
+      var e2=etat();
+      aRanger.forEach(function(a){
+        var p=trouver(e2, a.id);
+        if(p && p.cles && !p.reserve && p.modifie===a.modifie && e2.actif[p.exercice]!==p.id){ p.fige=figer(p); p.cles=null; p.reserve=true; res.reserves++; }
+      });
+      if(res.reserves) poser(e2);
+    }) : Promise.resolve();
+    return etape.then(function(){ return enBase("readonly", function(s){ return s.getAllKeys(); }); }).then(function(cles){
+      var e3=etat(), garder={}; e3.liste.forEach(function(p){ if(p.reserve) garder[p.id]=1; });
+      var enTrop=(cles||[]).filter(function(k){ return !garder[k]; });
+      if(enTrop.length) return enBase("readwrite", function(s){ enTrop.forEach(function(k){ s.delete(k); }); });
+    }).then(function(){ return res; }, function(){ return res; });
+  }
+  /* Ramène de la réserve le plan et la fiche d'un patient. Rend une promesse. */
+  function reprendre(id){
+    var e=etat(), p=trouver(e, id);
+    if(!p || !p.reserve) return Promise.resolve(false);
+    return enBase("readonly", function(s){ return s.get(id); }).then(function(cles){
+      var e2=etat(), q=trouver(e2, id); if(!q || !q.reserve) return false;
+      delete q.reserve; delete q.fige;
+      if(!cles){ poser(e2); throw new Error("Son plan et sa fiche n’ont pas été retrouvés sur ce poste. Il s’ouvrira avec un plan vierge ; ce qui est classé dans son dossier n’est pas touché."); }
+      q.cles=cles; poser(e2);
+      return enBase("readwrite", function(s){ s.delete(id); }).then(function(){ return true; }, function(){ return true; });
+    });
   }
 
   /* Poids de la liste dans la mémoire du navigateur (en caractères), pour prévenir avant qu'elle ne soit pleine. */
   function poids(){ return (lire(CLE)||"").length; }
 
-  window.ADIAPatients={ liste:liste, ajouter:ajouter, modifier:modifier, retirer:retirer, remettre:remettre, ouvrir:ouvrir, marquer:marquer,
+  window.ADIAPatients={ liste:liste, ajouter:ajouter, modifier:modifier, retirer:retirer, remettre:remettre, ouvrir:ouvrir, marquer:marquer, entretenir:entretenir, reprendre:reprendre,
     ranger:rangerTout, avancement:avancement, poids:poids, aujourdhui:aujourdhui, EXERCICES:EXERCICES, CLE:CLE };
 })();

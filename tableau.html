@@ -53,6 +53,11 @@
   #voletPatient > *{max-width:760px}
   .jours{display:flex;gap:8px;padding:12px 4px;position:sticky;top:0;background:var(--adia-surface);z-index:1}
   .jours button{appearance:none;border:1px solid var(--champ);background:#fff;color:var(--adia-text-2);border-radius:var(--adia-radius-pill);min-height:36px;padding:0 16px;font-size:0.875rem;font-weight:600;cursor:pointer;transition:background-color .15s,border-color .15s}
+  .jours{flex-wrap:wrap}
+  .cherche{flex:1 0 100%}
+  .cherche input,#fPraticien{width:100%;min-height:44px;border:1px solid var(--champ);border-radius:var(--adia-radius-sm);padding:0 12px;font:inherit;color:var(--adia-text);background:#fff}
+  #fPraticien{min-height:48px}
+  body:not(.plusieurs) .si-plusieurs{display:none !important}
   .jours button:hover{background:var(--adia-surface-alt)}
   .jours button[aria-pressed="true"]{background:var(--adia-action-soft);border-color:var(--adia-action);color:var(--adia-action)}
   .jour-titre{margin:16px 8px 4px;font-size:0.75rem;line-height:1rem;font-weight:600;color:var(--adia-muted)}
@@ -294,15 +299,16 @@
 
 <header class="haut">
   <img src="icon-192.png" alt="">
-  <div class="titre"><h1>Patients du jour<span class="essai">Maquette</span></h1><span id="dateJour"></span></div>
+  <div class="titre"><h1>Patients du jour</h1><span id="dateJour"></span></div>
   <button type="button" class="plus" id="menuBtn" aria-label="Menu" aria-controls="menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <nav id="menu" aria-label="Autres pages">
     <a class="praticien" id="praticienActif" href="index.html#praticiens" hidden></a>
     <a href="index.html#praticiens">Praticiens du poste</a>
     <a href="#" id="lienExercice">Mon exercice</a>
+    <a href="#" id="lienListe" hidden>Liste des patients</a>
     <a href="index.html#reglages">Mes réglages</a>
     <a href="manuel.html">Manuel</a>
-    <a href="index.html">Toutes les fiches</a>
+    <a href="index.html#fiches">Toutes les fiches</a>
   </nav>
 </header>
 
@@ -311,6 +317,8 @@
     <div class="jours" role="group" aria-label="Jours affichés">
       <button type="button" data-jours="jour" aria-pressed="true">Aujourd’hui</button>
       <button type="button" data-jours="tous" aria-pressed="false">Tous les jours</button>
+      <button type="button" id="filtreMiens" aria-pressed="false" hidden>Mes patients</button>
+      <label class="cherche" id="cherche" hidden><span class="lu">Chercher un patient</span><input id="fCherche" type="search" placeholder="Chercher un nom ou un n° de dossier" autocomplete="off" enterkeyhint="search"></label>
     </div>
     <div id="liste"></div>
   </section>
@@ -345,6 +353,7 @@
       </div>
       <label class="champ">Motif<input id="fMotif" autocomplete="off" enterkeyhint="next"></label>
       <label class="champ">N° de dossier (facultatif)<input id="fDossier" autocomplete="off" inputmode="numeric" enterkeyhint="done"></label>
+      <label class="champ si-plusieurs">Praticien<select id="fPraticien"></select></label>
       <span class="champ si-deux" id="fExTitre">Exercice</span>
       <div class="choix si-deux" id="fExercice" role="group" aria-labelledby="fExTitre">
         <button type="button" data-ex="implanto" aria-pressed="false">Implantologie</button>
@@ -396,6 +405,22 @@
       <button type="button" class="bouton" id="aAutre" hidden>Autre image</button>
       <button type="button" class="bouton plein" id="aValider" hidden>Ajouter</button>
     </div>
+  </div>
+</dialog>
+
+<!-- Liste commune au poste, ou une liste par praticien : seulement quand le poste a plusieurs praticiens -->
+<dialog id="dlgListe" aria-labelledby="lTitre">
+  <div class="corps">
+    <h2 id="lTitre">Liste des patients</h2>
+    <div class="dedans">
+      <p class="texte">Ce poste a plusieurs praticiens. Ce choix vaut pour tout le poste et se change par le menu.</p>
+      <div class="trois" id="lChoix" role="group" aria-labelledby="lTitre">
+        <button type="button" data-liste="commune" aria-pressed="true">Liste commune au poste<small>Tous les patients, avec le nom de leur praticien. « Mes patients » ne montre que les vôtres.</small></button>
+        <button type="button" data-liste="praticien" aria-pressed="false">Une liste par praticien<small>Seuls les patients du praticien en service s’affichent.</small></button>
+      </div>
+      <p class="texte marge-haut">C’est un rangement, pas un verrou : changer de praticien en service montre sa liste.</p>
+    </div>
+    <div class="pied"><button type="button" class="bouton" id="lFermer">Fermer</button></div>
   </div>
 </dialog>
 
@@ -472,20 +497,57 @@
   document.addEventListener("keydown", function(e){ if(e.key==="Escape" && $("menu").classList.contains("ouvert")){ fermerMenu(); $("menuBtn").focus(); } });
   $("dlgExercice").addEventListener("close", function(){ setTimeout(function(){ if(document.activeElement===document.body) $("menuBtn").focus(); }, 0); });
 
-  (function(){ try{ var l=ADIAPraticiens.liste(); if(l.length>1){ var a=$("praticienActif"); a.textContent=ADIAPraticiens.actif(); a.hidden=false; } }catch(e){} })();
   $("menuBtn").addEventListener("click", function(){ var o=$("menu").classList.toggle("ouvert"); this.setAttribute("aria-expanded", o); });
 
+  /* ---------- praticiens du poste ----------
+     Rien de tout cela n'apparaît tant que le poste n'a qu'un praticien. Avec plusieurs, le poste choisit :
+     une liste commune (chaque patient porte le nom de son praticien, « Mes patients » filtre), ou une liste par praticien. */
+  var CLE_LISTE="adia-liste-patients-v1", prats=[], moi="", miens=false;
+  try{ miens=localStorage.getItem("adia-tableau-miens")==="1"; }catch(e){}
+  function plusieurs(){ return prats.length>1; }
+  function modeListe(){ var v=null; try{ v=localStorage.getItem(CLE_LISTE); }catch(e){} return v==="praticien" ? "praticien" : "commune"; }
+  function nomPraticien(id){ var n=""; prats.forEach(function(p){ if(p.id===id) n=p.nom; }); return n; }
+  function aMoi(p){ return !p.praticien || p.praticien===moi || !nomPraticien(p.praticien); }      // un patient sans praticien (ou dont le praticien a quitté le poste) reste visible de tous
+  function seulementMoi(){ return plusieurs() && (modeListe()==="praticien" || miens); }
+  function appliquerListe(){
+    try{ prats=ADIAPraticiens.liste(); }catch(e){ prats=[]; }
+    moi=""; prats.forEach(function(p){ if(p.actif) moi=p.id; });
+    document.body.classList.toggle("plusieurs", plusieurs());
+    var m=modeListe();
+    $("lienListe").hidden=!plusieurs(); $("lienListe").textContent="Liste des patients : "+(m==="praticien"?"par praticien":"commune");
+    $("filtreMiens").hidden=!(plusieurs() && m==="commune"); $("filtreMiens").setAttribute("aria-pressed", miens);
+    [].forEach.call($("lChoix").children, function(b){ b.setAttribute("aria-pressed", b.getAttribute("data-liste")===m); });
+    var a=$("praticienActif"); a.hidden=!plusieurs(); if(plusieurs()) a.textContent=nomPraticien(moi);
+  }
+  $("lienListe").addEventListener("click", function(e){ e.preventDefault(); fermerMenu(); $("dlgListe").showModal(); });
+  $("lChoix").addEventListener("click", function(e){
+    var b=e.target.closest("button"); if(!b) return;
+    try{ localStorage.setItem(CLE_LISTE, b.getAttribute("data-liste")); }catch(x){}
+    appliquerListe(); $("dlgListe").close(); tout();
+  });
+  $("lFermer").addEventListener("click", function(){ $("dlgListe").close(); });
+  $("dlgListe").addEventListener("close", function(){ setTimeout(function(){ if(document.activeElement===document.body) $("menuBtn").focus(); }, 0); });
+  $("filtreMiens").addEventListener("click", function(){ miens=!miens; try{ localStorage.setItem("adia-tableau-miens", miens?"1":"0"); }catch(x){} appliquerListe(); dessinerListe(); });
+  $("fCherche").addEventListener("input", function(){ dessinerListe(); });
+  function sansAccent(t){ return String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(); }
+
   /* ---------- liste ---------- */
+  var MAX_LIGNES=150;                                          // au-delà, on cherche par le nom plutôt que de tout dessiner
   function dessinerListe(){
-    var tous=P.liste(), auj=P.aujourdhui();
-    var vus=voirTous ? tous : tous.filter(function(p){ return p.jour===auj || p.enService; });
+    var tous=P.liste().filter(function(p){ return !seulementMoi() || aMoi(p); }), auj=P.aujourdhui();
+    var q=voirTous ? sansAccent($("fCherche").value).trim() : "";
+    var vus=voirTous ? tous.filter(function(p){ return !q || sansAccent(p.nom+" "+p.prenom+" "+p.dossier).indexOf(q)>=0; }) : tous.filter(function(p){ return p.jour===auj || p.enService; });
+    if(voirTous) vus.sort(function(a,b){ return (b.jour||"").localeCompare(a.jour||"") || (a.heure||"99").localeCompare(b.heure||"99") || a.nom.localeCompare(b.nom); });      // les jours les plus récents d'abord
+    var coupe=vus.length>MAX_LIGNES ? vus.length-MAX_LIGNES : 0; if(coupe) vus=vus.slice(0, MAX_LIGNES);
+    $("cherche").hidden=!voirTous;
+    var montrerPraticien=plusieurs() && !seulementMoi();
     var h="", jour=null, seul=unSeul(), autres=tous.length-vus.length, jours={};
     vus.forEach(function(p){ jours[p.jour]=1; });
     var plusieursJours=Object.keys(jours).length>1;
-    $("dateJour").textContent=jourLong(auj);
+    $("dateJour").textContent=jourLong(auj)+(plusieurs() && nomPraticien(moi) ? " · "+nomPraticien(moi) : "");
     $("btnAgenda").className="bouton "+(tous.length?"doux":"plein");      // le marine va à l'image d'agenda seulement tant que la liste est vide
     if(!vus.length){
-      h='<p class="vide">'+(tous.length
+      h='<p class="vide">'+(q ? "<b>Aucun patient à ce nom.</b>" : tous.length
         ? "<b>Aucun patient pour aujourd’hui.</b>"
         : "<b>La liste est vide.</b>Ajoutez un patient, ou déposez une image d’écran de votre agenda.")+'</p>';
     }
@@ -495,12 +557,13 @@
       h+='<button type="button" class="patient" data-id="'+p.id+'" aria-current="'+(p.id===choisi)+'">'
         +'<span class="h'+(p.heure?"":" sans")+'">'+esc(p.heure||"—")+'</span>'
         +'<span><span class="n" title="'+esc(p.nom+" "+p.prenom)+'"><span class="nm">'+esc(p.nom)+'</span><span class="pr">'+esc(p.prenom)+'</span></span>'
-        +'<span class="m">'+esc((!voirTous && p.jour!==auj ? jourCourt(p.jour)+" · " : "")+(p.motif||(p.dossier?"Dossier n° "+p.dossier:"\u00a0")))+'</span></span>'     // un patient resté ouvert d'un autre jour porte sa date
+        +'<span class="m">'+esc((!voirTous && p.jour!==auj ? jourCourt(p.jour)+" · " : "")+(montrerPraticien && nomPraticien(p.praticien) ? nomPraticien(p.praticien)+" · " : "")+(p.motif||(p.dossier?"Dossier n° "+p.dossier:"\u00a0")))+'</span></span>'     // un patient resté ouvert d'un autre jour porte sa date
         +'<span class="d">'+((!seul || p.exercice!==seul) ? '<span class="puce">'+(p.exercice==="omni"?"Omnipratique":"Implantologie")+'</span>' : "")
         +'<span aria-label="'+faits+' document'+(faits>1?"s":"")+' fait'+(faits>1?"s":"")+' sur '+av.length+'">'+faits+' sur '+av.length+'</span></span>'
         +'</button>';
     });
     if(!voirTous && autres) h+='<button type="button" class="autres" data-voir-tous>'+autres+' patient'+(autres>1?"s":"")+' d’autres jours — les voir</button>';
+    if(coupe) h+='<p class="vide">'+coupe+' patient'+(coupe>1?"s":"")+' plus ancien'+(coupe>1?"s":"")+' : cherchez un nom pour les retrouver.</p>';
     $("liste").innerHTML=h;
     [].forEach.call(document.querySelectorAll("[data-jours]"), function(b){ b.setAttribute("aria-pressed", (b.getAttribute("data-jours")==="tous")===voirTous); });
   }
@@ -545,13 +608,19 @@
     if(suivant){ b.setAttribute("data-page", suivant.page); b.setAttribute("data-doc", suivant.id); b.firstChild.textContent="Ouvrir : "+suivant.titre; }
   }
   function ouvrirDocument(page, doc){
+    var pat=null; P.liste().forEach(function(x){ if(x.id===choisi) pat=x; });
+    if(pat && pat.reserve){                                    // patient ancien : son plan et sa fiche reviennent d'abord de la réserve du poste
+      P.reprendre(choisi).then(function(){ tout(); ouvrirDocument(page, doc); }, function(err){ tout(); dire(err.message, 12000); });
+      return;
+    }
     try{
-      var pat=null; P.liste().forEach(function(x){ if(x.id===choisi) pat=x; });
       if(pat && doc) P.avancement(pat).forEach(function(d){ if(d.id===doc && !d.attente) P.marquer(choisi, doc); });
       if(pat) sessionStorage.setItem("adia-tableau-faits", JSON.stringify({ id:choisi, faits:P.avancement(pat).filter(function(d){ return d.fait; }).map(function(d){ return d.id; }) }));
     }catch(e){}
     try{ P.ouvrir(choisi); sessionStorage.setItem("adia-tableau-choisi", choisi); }
     catch(err){ dire("Ce patient n’a pas pu être ouvert : "+err.message, 8000); return; }
+    /* liste commune : ouvrir le patient d'un confrère met ce confrère en service, pour que ses documents portent son en-tête */
+    try{ if(plusieurs() && pat && pat.praticien && pat.praticien!==moi && nomPraticien(pat.praticien)) ADIAPraticiens.choisir(pat.praticien); }catch(e){}
     location.href=page;
   }
   function rejouer(el, classe){ el.classList.remove(classe); void el.offsetWidth; el.classList.add(classe); }
@@ -584,7 +653,11 @@
   $("fExercice").addEventListener("click", function(e){ var b=e.target.closest("button"); if(b) poserEx(b.getAttribute("data-ex")); });
   function ouvrirFormulaire(id){
     var p=null; if(id) P.liste().forEach(function(x){ if(x.id===id) p=x; });
+    if(p && p.reserve){ P.reprendre(id).then(function(){ tout(); ouvrirFormulaire(id); }, function(err){ tout(); dire(err.message, 12000); }); return; }
     enCours=p?p.id:null;
+    var sansPraticien=p && !nomPraticien(p.praticien);
+    $("fPraticien").innerHTML=(sansPraticien?'<option value="">Non précisé</option>':"")+prats.map(function(x){ return '<option value="'+x.id+'">'+esc(x.nom)+'</option>'; }).join("");
+    $("fPraticien").value=p ? (sansPraticien ? "" : p.praticien) : moi;
     $("dlgPatientTitre").textContent=p?"Corriger le patient":"Nouveau patient";
     $("fNom").value=p?p.nom:""; $("fPrenom").value=p?p.prenom:""; $("fHeure").value=p?p.heure:""; $("fJour").value=p?p.jour:P.aujourdhui();
     $("fMotif").value=p?p.motif:""; $("fDossier").value=p?p.dossier:""; $("fMsg").textContent=""; $("fNom").removeAttribute("aria-invalid"); $("fRetirer").hidden=!p;
@@ -596,6 +669,7 @@
   $("formPatient").addEventListener("submit", function(e){
     e.preventDefault();
     var d={ nom:$("fNom").value.toUpperCase(), prenom:$("fPrenom").value, heure:$("fHeure").value, jour:$("fJour").value||P.aujourdhui(), motif:$("fMotif").value, dossier:$("fDossier").value, exercice:exForm };
+    if(plusieurs()) d.praticien=$("fPraticien").value;
     try{
       if(!d.nom.trim()) throw new Error("Indiquez le nom du patient.");
       var etait=enCours;
@@ -770,14 +844,19 @@
   });
 
   /* ---------- démarrage, et retour depuis une fiche ---------- */
-  function rafraichir(){ try{ P.ranger(); }catch(e){} tout(); }
+  function rafraichir(){ try{ P.ranger(); }catch(e){} appliquerListe(); tout(); }
   try{ choisi=sessionStorage.getItem("adia-tableau-choisi")||null; if(choisi) document.body.classList.add("un-patient"); }catch(e){}
   appliquerExercice();
   rafraichir();
   if(!monExercice()) demanderExercice();
   window.addEventListener("pageshow", function(e){ if(e.persisted) rafraichir(); });
   document.addEventListener("visibilitychange", function(){ if(!document.hidden && !$("dlgPatient").open && !$("dlgAgenda").open) rafraichir(); });
-  window.addEventListener("storage", function(e){ if(e.key===P.CLE) tout(); });
+  window.addEventListener("storage", function(e){ if(e.key===P.CLE) tout(); else if(e.key==="adia-praticiens-v1" || e.key===CLE_LISTE){ appliquerListe(); tout(); } });
+  /* douze mois sur le poste : les patients anciens passent en réserve, ceux de plus d'un an quittent la liste */
+  P.entretenir().then(function(r){
+    if(r.retires || r.reserves) tout();
+    if(r.retires) dire(r.retires+" patient"+(r.retires>1?"s":"")+" sans activité depuis plus de 12 mois "+(r.retires>1?"ont":"a")+" quitté la liste.", 8000);
+  });
 })();
 </script>
 </body>

@@ -2,6 +2,11 @@
 <html lang="fr">
 <head>
 <script src="acces.js"></script>
+<script>
+// L'accueil est l'écran « Patients du jour ». Cette page reste celle de toutes les fiches et des réglages :
+// on y arrive par une ancre (#fiches, #praticiens, #reglages, #implantologie…).
+if(!location.hash) location.replace("tableau.html");
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ADIA — Fiches patient</title>
