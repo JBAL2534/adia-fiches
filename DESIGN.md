@@ -191,8 +191,8 @@ Les documents imprimables (devis, consignes, fiches d'intervention) gardent leur
 
 - **Structure d'une page** : en-tête marine en haut, contenu au milieu (c'est lui qui défile s'il le faut), barre d'actions fixe en bas. La page elle-même ne défile pas.
 - **Ordinateur** : deux volets. La liste à gauche (320 à 400 px), le détail à droite (contenu limité à 760 px).
-- **Téléphone (820 px et moins)** : un seul volet à la fois, avec un bouton « Patients » pour revenir. Le menu de l'en-tête se replie derrière un bouton.
-- **Barre du bas** : elle porte l'action du moment. Sur la liste : « Patient » et « Image de l'agenda ». Sur un patient : « Ouvrir : » suivi de la prochaine étape.
+- **Téléphone (820 px et moins)** : un seul volet à la fois, avec un bouton « Liste » pour revenir. Le menu de l'en-tête se replie derrière un bouton.
+- **Barre du bas** : elle porte l'action du moment. Sur la liste : « Ajouter » et « Image de l'agenda ». Sur un patient : « Ouvrir : » suivi de la prochaine étape.
 - **Espacements** : multiples de 4 (4, 8, 12, 16, 24, 32). Les éléments liés sont serrés (4 à 8), les groupes séparés (16 à 24).
 - **Fenêtres** : centrées sur ordinateur (560 px, ou 980 px pour l'agenda) ; sur téléphone elles montent du bas et prennent toute la largeur. Leurs boutons sont dans un pied fixe.
 - Marges de sécurité de l'iPhone respectées en haut et en bas.

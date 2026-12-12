@@ -52,7 +52,7 @@
   #voletPatient{padding:24px 32px}
   #voletPatient > *{max-width:760px}
   .jours{display:flex;gap:8px;padding:12px 4px;position:sticky;top:0;background:var(--adia-surface);z-index:1}
-  .jours button{appearance:none;border:1px solid var(--adia-line);background:#fff;color:var(--adia-text-2);border-radius:var(--adia-radius-pill);min-height:36px;padding:0 16px;font-size:0.875rem;font-weight:600;cursor:pointer;transition:background-color .15s,border-color .15s}
+  .jours button{appearance:none;border:1px solid var(--champ);background:#fff;color:var(--adia-text-2);border-radius:var(--adia-radius-pill);min-height:36px;padding:0 16px;font-size:0.875rem;font-weight:600;cursor:pointer;transition:background-color .15s,border-color .15s}
   .jours button:hover{background:var(--adia-surface-alt)}
   .jours button[aria-pressed="true"]{background:var(--adia-action-soft);border-color:var(--adia-action);color:var(--adia-action)}
   .jour-titre{margin:16px 8px 4px;font-size:0.75rem;line-height:1rem;font-weight:600;color:var(--adia-muted)}
@@ -117,6 +117,9 @@
   .parcours .t{font-size:1rem;line-height:1.375rem;font-weight:500;color:var(--adia-text-2)}
   .parcours button.fait .t,.parcours button.suivant .t{font-weight:600;color:var(--adia-text)}
   .parcours .a{display:block;font-size:0.75rem;line-height:1rem;color:var(--adia-muted);font-weight:500}
+  .parcours button.plus-tard .t{color:var(--adia-muted)}                 /* étape qui attend une étape précédente */
+  .parcours button.plus-tard .num{border-style:dashed}
+  .parcours button.plus-tard .vers{visibility:hidden}
   .parcours .vers{color:var(--champ);display:grid}
   .parcours button:hover .vers{color:var(--adia-muted)}
   .parcours button.suivant .vers{color:var(--adia-action)}
@@ -174,6 +177,7 @@
   dialog .pied:not(:has(.bouton:not([hidden]) ~ .bouton:not([hidden]))) .bouton{flex:0 0 auto;min-width:160px;margin-left:auto}      /* bouton seul : à droite, pas étiré */
   .champ{display:block;font-size:0.875rem;line-height:1.25rem;font-weight:600;color:var(--adia-text-2);margin:12px 0 0}
   label.champ input{display:block;width:100%;margin-top:4px;min-height:48px;border:1px solid var(--champ);border-radius:var(--adia-radius-sm);padding:8px 12px;font-size:1rem;font-weight:400;color:var(--adia-text);background:#fff}
+  label.champ input[aria-invalid="true"]{border-color:var(--adia-danger);box-shadow:inset 0 0 0 1px var(--adia-danger)}
   input:focus-visible,select:focus-visible{outline:3px solid var(--adia-focus);outline-offset:0;border-color:var(--adia-focus)}
   .deux{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .choix{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
@@ -227,7 +231,7 @@
     padding:8px 8px 8px 16px;display:flex;align-items:center;gap:12px;font-size:0.875rem;box-shadow:0 2px 6px rgba(22,33,46,.12),0 12px 28px rgba(10,32,54,.3);max-width:calc(100vw - 24px)}
   #annuler:has(#annulerBtn[hidden]){padding:14px 18px}
   #annuler :focus-visible{outline-color:#fff}
-  #annuler button{appearance:none;border:0;background:#fff;color:var(--adia-text);border-radius:var(--adia-radius-sm);min-height:40px;padding:0 14px;font-size:0.875rem;font-weight:600;cursor:pointer}
+  #annuler button{appearance:none;border:0;background:#fff;color:var(--adia-text);border-radius:var(--adia-radius-sm);min-height:44px;padding:0 14px;font-size:0.875rem;font-weight:600;cursor:pointer}
 
   /* Praticien à un seul exercice : la question « implantologie ou omnipratique » disparaît */
   body.un-exercice .si-deux{display:none !important}
@@ -315,11 +319,11 @@
 
 <footer class="bas">
   <div class="actions" id="basListe">
-    <button type="button" class="bouton doux" id="btnAjouter"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Patient</button>
+    <button type="button" class="bouton doux" id="btnAjouter"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button>
     <button type="button" class="bouton plein" id="btnAgenda"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5.5-5 4 3.5 2.5-2 4 3.5"/></svg>Image de l’agenda</button>
   </div>
   <div class="actions" id="basPatient" hidden>
-    <button type="button" class="bouton" id="retourListe"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>Patients</button>
+    <button type="button" class="bouton" id="retourListe"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>Liste</button>
     <button type="button" class="bouton plein" id="ouvrirSuivant"><span></span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
   </div>
   <span class="info" id="basInfo"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Tout reste sur ce poste : rien n’est envoyé sur internet.</span>
@@ -331,7 +335,7 @@
     <h2 id="dlgPatientTitre">Nouveau patient</h2>
     <div class="dedans">
       <div class="deux">
-        <label class="champ">Nom<input id="fNom" aria-describedby="fMsg" autocomplete="off" autocapitalize="characters" enterkeyhint="next"></label>
+        <label class="champ">Nom<input id="fNom" aria-required="true" aria-describedby="fMsg" autocomplete="off" autocapitalize="characters" enterkeyhint="next"></label>
         <label class="champ">Prénom<input id="fPrenom" autocomplete="off" autocapitalize="words" enterkeyhint="next"></label>
       </div>
       <p class="msg" id="fMsg" role="alert"></p>
@@ -412,18 +416,18 @@
 </dialog>
 
 <!-- Confirmation avant de retirer un patient qui a déjà des documents -->
-<dialog id="dlgConfirme" aria-labelledby="cTitre">
+<dialog id="dlgConfirme" aria-labelledby="cTitre" aria-describedby="cTexte">
   <div class="corps">
-    <h2 id="cTitre">Retirer ce patient ?</h2>
+    <h2 id="cTitre"></h2>
     <div class="dedans"><p class="texte sans-marge" id="cTexte"></p></div>
     <div class="pied">
-      <button type="button" class="bouton" id="cGarder">Le garder</button>
-      <button type="button" class="bouton danger" id="cRetirer">Retirer</button>
+      <button type="button" class="bouton" id="cNon"></button>
+      <button type="button" class="bouton danger" id="cOui"></button>
     </div>
   </div>
 </dialog>
 
-<div id="annuler" role="status" aria-live="polite" hidden><span id="annulerTexte"></span><button type="button" id="annulerBtn">Remettre</button></div>
+<div id="annuler" role="status" aria-live="polite" hidden><span id="annulerTexte"></span><button type="button" id="annulerBtn" hidden></button></div>
 
 <script src="praticiens.js"></script>
 <script src="patients.js"></script>
@@ -465,7 +469,8 @@
   $("lienExercice").addEventListener("click", function(e){ e.preventDefault(); fermerMenu(); demanderExercice(); });
   function fermerMenu(){ $("menu").classList.remove("ouvert"); $("menuBtn").setAttribute("aria-expanded", "false"); }
   document.addEventListener("click", function(e){ if(!e.target.closest("#menu,#menuBtn")) fermerMenu(); });
-  document.addEventListener("keydown", function(e){ if(e.key==="Escape") fermerMenu(); });
+  document.addEventListener("keydown", function(e){ if(e.key==="Escape" && $("menu").classList.contains("ouvert")){ fermerMenu(); $("menuBtn").focus(); } });
+  $("dlgExercice").addEventListener("close", function(){ setTimeout(function(){ if(document.activeElement===document.body) $("menuBtn").focus(); }, 0); });
 
   (function(){ try{ var l=ADIAPraticiens.liste(); if(l.length>1){ var a=$("praticienActif"); a.textContent=ADIAPraticiens.actif(); a.hidden=false; } }catch(e){} })();
   $("menuBtn").addEventListener("click", function(){ var o=$("menu").classList.toggle("ouvert"); this.setAttribute("aria-expanded", o); });
@@ -511,20 +516,21 @@
       return;
     }
     var av=P.avancement(p), suivant=null;
-    av.forEach(function(d){ if(!suivant && !d.fait && !d.attente) suivant=d; });
+    var dernier=-1; av.forEach(function(d,i){ if(d.fait) dernier=i; });
+    av.forEach(function(d,i){ if(!suivant && i>dernier && !d.fait && !d.attente) suivant=d; });
     var faits=av.filter(function(d){ return d.fait; }).length;
     var initiales=((p.nom||"").trim().charAt(0)+(p.prenom||"").trim().charAt(0)).toUpperCase() || "?";
     var h='<div class="identite"><span class="av" aria-hidden="true">'+esc(initiales)+'</span><div class="qui">'
       +'<h2 tabindex="-1">'+esc(p.nom)+' '+esc(p.prenom)+'</h2>'
       +'<p>'+[p.heure?esc(p.heure):"", esc(p.motif), p.dossier?"Dossier n° "+esc(p.dossier):"", (unSeul()===p.exercice ? "" : (p.exercice==="omni"?"Omnipratique":"Implantologie"))].filter(Boolean).join(" · ")+'</p>'
       +'</div>'+(faits===av.length ? '<span class="tag fait">'+ICO.fait+'Parcours terminé</span>' : "")
-      +'<button type="button" class="bouton petit" id="corriger">Corriger</button></div><ol class="parcours">';
+      +'<button type="button" class="bouton petit" id="corriger">Corriger</button></div><ol class="parcours" aria-label="Parcours du patient">';
     var avant=null;      // ce qui était fait avant le départ vers une fiche : sert une seule fois, au retour
     try{ avant=JSON.parse(sessionStorage.getItem("adia-tableau-faits")||"null"); sessionStorage.removeItem("adia-tableau-faits"); }catch(e){}
     if(!avant || avant.id!==p.id || !avant.faits) avant=null;
     av.forEach(function(d,i){
       /* un bouton, pas un lien : « ouvrir dans un nouvel onglet » chargerait la fiche sans mettre ce patient en service */
-      h+='<li><button type="button" data-page="'+esc(d.page)+'" data-doc="'+d.id+'" class="'+(d.fait?"fait":(d===suivant?"suivant":""))+(d.fait && avant && avant.faits.indexOf(d.id)<0 ? " vient" : "")+'"><span class="num">'+(d.fait?ICO.fait+'<span class="lu">Fait : </span>':(i+1))+'</span>'
+      h+='<li><button type="button" data-page="'+esc(d.page)+'" data-doc="'+d.id+'"'+(d===suivant?' aria-current="step"':"")+(d.attente?' data-attente="'+esc(d.attente)+'"':"")+' class="'+(d.fait?"fait":(d===suivant?"suivant":(d.attente?"plus-tard":"")))+(d.fait && avant && avant.faits.indexOf(d.id)<0 ? " vient" : "")+'"><span class="num">'+(d.fait?ICO.fait+'<span class="lu">Fait : </span>':(i+1))+'</span>'
         +'<span class="t">'+esc(d.titre)+(d.attente && d.attente!=="à ouvrir" ? '<span class="a">'+esc(d.attente)+'</span>' : "")+'</span>'
         +'<span class="vers">'+ICO.vers+'</span></button></li>';
     });
@@ -536,15 +542,16 @@
   function barrePatient(p, suivant){
     $("basPatient").hidden=!p; $("basPatient").classList.toggle("sans-suite", !suivant); $("basInfo").hidden=!!suivant;
     var b=$("ouvrirSuivant"); b.hidden=!suivant;
-    if(suivant){ b.setAttribute("data-page", suivant.page); b.firstChild.textContent="Ouvrir : "+suivant.titre; }
+    if(suivant){ b.setAttribute("data-page", suivant.page); b.setAttribute("data-doc", suivant.id); b.firstChild.textContent="Ouvrir : "+suivant.titre; }
   }
-  function ouvrirDocument(page){
+  function ouvrirDocument(page, doc){
     try{
       var pat=null; P.liste().forEach(function(x){ if(x.id===choisi) pat=x; });
+      if(pat && doc) P.avancement(pat).forEach(function(d){ if(d.id===doc && !d.attente) P.marquer(choisi, doc); });
       if(pat) sessionStorage.setItem("adia-tableau-faits", JSON.stringify({ id:choisi, faits:P.avancement(pat).filter(function(d){ return d.fait; }).map(function(d){ return d.id; }) }));
     }catch(e){}
     try{ P.ouvrir(choisi); sessionStorage.setItem("adia-tableau-choisi", choisi); }
-    catch(err){ dire("Ce patient n’a pas pu être ouvert : "+err.message, 8000, false); return; }
+    catch(err){ dire("Ce patient n’a pas pu être ouvert : "+err.message, 8000); return; }
     location.href=page;
   }
   function rejouer(el, classe){ el.classList.remove(classe); void el.offsetWidth; el.classList.add(classe); }
@@ -560,13 +567,16 @@
   [].forEach.call(document.querySelectorAll("[data-jours]"), function(b){ b.addEventListener("click", function(){ voirTous=b.getAttribute("data-jours")==="tous"; dessinerListe(); }); });
   $("voletPatient").addEventListener("click", function(e){
     if(e.target.closest("#corriger")){ ouvrirFormulaire(choisi); return; }
-    var a=e.target.closest("[data-doc]"); if(a) ouvrirDocument(a.getAttribute("data-page"));
+    var a=e.target.closest("[data-doc]"); if(!a) return;
+    var page=a.getAttribute("data-page"), doc=a.getAttribute("data-doc"), att=a.getAttribute("data-attente");
+    if(att){ dire("Ce document vient "+att+".", 8000, { libelle:"Ouvrir quand même", action:function(){ ouvrirDocument(page, doc); } }); return; }
+    ouvrirDocument(page, doc);
   });
   $("retourListe").addEventListener("click", function(){
     document.body.classList.remove("un-patient"); rejouer($("voletListe"), "revient");
     var b=document.querySelector('.patient[aria-current="true"]'); if(b) b.focus();
   });
-  $("ouvrirSuivant").addEventListener("click", function(){ ouvrirDocument(this.getAttribute("data-page")); });
+  $("ouvrirSuivant").addEventListener("click", function(){ ouvrirDocument(this.getAttribute("data-page"), this.getAttribute("data-doc")); });
 
   /* ---------- ajouter, corriger, retirer ---------- */
   var enCours=null, exForm="omni";
@@ -588,45 +598,57 @@
     var d={ nom:$("fNom").value.toUpperCase(), prenom:$("fPrenom").value, heure:$("fHeure").value, jour:$("fJour").value||P.aujourdhui(), motif:$("fMotif").value, dossier:$("fDossier").value, exercice:exForm };
     try{
       if(!d.nom.trim()) throw new Error("Indiquez le nom du patient.");
+      var etait=enCours;
       if(enCours) P.modifier(enCours, d); else { choisi=P.ajouter(d).id; document.body.classList.add("un-patient"); }
       localStorage.setItem("adia-tableau-exercice", exForm);
     }catch(err){ $("fMsg").textContent=err.message; if(!d.nom.trim()){ $("fNom").setAttribute("aria-invalid","true"); $("fNom").focus(); } return; }
     $("dlgPatient").close(); tout();
+    dire((d.nom.trim()+" "+d.prenom.trim()).trim()+(etait?" : corrections enregistrées.":" ajouté à la liste."), 4000);
   });
-  /* message bref en bas de l'écran ; « Remettre » seulement après un retrait */
-  var garde=null, minuterie=null;
-  function dire(texte, duree, remettre){
-    if(!remettre) garde=null;
-    $("annulerTexte").textContent=texte; $("annulerBtn").hidden=!remettre; $("annuler").hidden=false;
-    clearTimeout(minuterie); minuterie=setTimeout(function(){ $("annuler").hidden=true; garde=null; }, duree);
-    if(remettre) $("annulerBtn").focus({ preventScroll:true });      // « Remettre » à portée de clavier
+  $("fNom").addEventListener("input", function(){ this.removeAttribute("aria-invalid"); $("fMsg").textContent=""; });
+  /* Message bref en bas de l'écran, avec un bouton facultatif. Tant qu'un patient retiré peut être remis, « Remettre » reste. */
+  var garde=null, minuterie=null, actionBref=null;
+  function dire(texte, duree, bouton){
+    if(garde && !bouton){ $("annulerTexte").textContent=texte; return; }        // le délai de « Remettre » continue de courir
+    garde=null; actionBref=bouton ? bouton.action : null;
+    $("annulerTexte").textContent=texte; $("annulerBtn").hidden=!bouton; if(bouton) $("annulerBtn").textContent=bouton.libelle;
+    $("annuler").hidden=false;
+    clearTimeout(minuterie); minuterie=setTimeout(function(){ $("annuler").hidden=true; garde=null; actionBref=null; }, duree);
+    if(bouton) $("annulerBtn").focus({ preventScroll:true });      // le bouton à portée de clavier
   }
+  $("annulerBtn").addEventListener("click", function(){ var a=actionBref; clearTimeout(minuterie); $("annuler").hidden=true; actionBref=null; if(a) a(); });
+  /* Question avant une action qui fait perdre quelque chose. */
+  var actionOui=null;
+  function demander(titre, texte, non, oui, action){
+    $("cTitre").textContent=titre; $("cTexte").textContent=texte; $("cNon").textContent=non; $("cOui").textContent=oui; actionOui=action;
+    $("dlgConfirme").showModal(); $("cNon").focus();
+  }
+  $("cNon").addEventListener("click", function(){ $("dlgConfirme").close(); });
+  $("cOui").addEventListener("click", function(){ var a=actionOui; actionOui=null; $("dlgConfirme").close(); if(a) a(); });
   function retirer(){
     var nom=($("fNom").value+" "+$("fPrenom").value).trim(), id=enCours;
-    var g=P.retirer(id); if($("dlgConfirme").open) $("dlgConfirme").close(); $("dlgPatient").close();
+    var g=P.retirer(id); $("dlgPatient").close();
     if(choisi===id){ choisi=null; document.body.classList.remove("un-patient"); }
-    tout(); dire(nom+" retiré de la liste.", 30000, true); garde=g;
+    tout(); garde=null;
+    dire(nom+" retiré de la liste.", 30000, { libelle:"Remettre", action:function(){
+      if(garde){ P.remettre(garde); choisi=garde.patient.id; document.body.classList.add("un-patient"); garde=null; } tout();
+    } });
+    garde=g;
   }
   $("fRetirer").addEventListener("click", function(){
     var p=null; P.liste().forEach(function(x){ if(x.id===enCours) p=x; });
     var faits=p ? P.avancement(p).filter(function(d){ return d.fait; }).map(function(d){ return d.titre.toLowerCase(); }) : [];
     if(!faits.length){ retirer(); return; }                     // rien de fait : retrait direct, avec « Remettre »
-    $("cTitre").textContent="Retirer "+(p.nom+" "+p.prenom).trim()+" ?";
-    $("cTexte").textContent="Déjà fait : "+faits.join(", ")+". Son plan et sa fiche rangés sur ce poste partent avec lui ; ce qui est classé dans son dossier reste. Vous pourrez le remettre pendant 30 secondes.";
-    $("dlgConfirme").showModal(); $("cGarder").focus();
-  });
-  $("cGarder").addEventListener("click", function(){ $("dlgConfirme").close(); });
-  $("cRetirer").addEventListener("click", retirer);
-  $("annulerBtn").addEventListener("click", function(){
-    if(garde){ P.remettre(garde); choisi=garde.patient.id; document.body.classList.add("un-patient"); garde=null; }
-    clearTimeout(minuterie); $("annuler").hidden=true; tout();
+    demander("Retirer "+(p.nom+" "+p.prenom).trim()+" ?",
+      "Déjà fait : "+faits.join(", ")+". Son plan et sa fiche rangés sur ce poste partent avec lui ; ce qui est classé dans son dossier reste. Vous pourrez le remettre pendant 30 secondes.",
+      "Le garder", "Retirer", retirer);
   });
 
   /* ---------- image d'agenda ---------- */
   var urlImage=null;
   function oublierImage(){ if(urlImage){ try{ URL.revokeObjectURL(urlImage); }catch(e){} urlImage=null; } $("aImage").removeAttribute("src"); }
   function heureDouteuse(h){ var m=/^\D*(\d{1,2})\D+(\d{2})\D*$/.exec(h||""); return !!m && (+m[2])%5!==0; }      // un rendez-vous tombe rarement hors des 5 minutes : lecture à vérifier
-  var lus=[], lecteur=null, lecture=0;     // lecture : numéro de la lecture en cours ; un résultat d'une lecture abandonnée est ignoré
+  var lus=[], lecteur=null, lecture=0, retouche=false;      // retouche : la vérification a été modifiée à la main     // lecture : numéro de la lecture en cours ; un résultat d'une lecture abandonnée est ignoré
   function etape(n){ [1,2,3].forEach(function(i){ $("aEtape"+i).hidden=i!==n; }); $("aValider").hidden=n!==3; $("aAutre").hidden=n!==3; $("aTitre").textContent=n===3?"Vérifiez avant d’ajouter":"Image de l’agenda"; }
   /* Tout ce qui sert à lire une image (17 Ko + 60 Ko, puis 4,6 Mo à la première lecture) n'est chargé que si l'on ouvre « Image de l'agenda ». */
   function script(src){ return new Promise(function(res, rej){ var s=document.createElement("script"); s.src=src; s.onload=res; s.onerror=function(){ rej(new Error("Le programme de lecture d’image n’a pas pu être chargé.")); }; document.head.appendChild(s); }); }
@@ -636,9 +658,14 @@
     return lecteur;
   }
   $("btnAgenda").addEventListener("click", function(){ $("aMsg").textContent=""; etape(1); $("dlgAgenda").showModal(); chargerLecteur().catch(function(){}); });
-  $("aAnnuler").addEventListener("click", function(){ $("dlgAgenda").close(); });
+  function quitterAgenda(){
+    if(!retouche || $("aEtape3").hidden){ $("dlgAgenda").close(); return; }
+    demander("Abandonner la vérification ?", "Vos corrections sur ces rendez-vous seront perdues.", "Continuer", "Abandonner", function(){ $("dlgAgenda").close(); });
+  }
+  $("aAnnuler").addEventListener("click", quitterAgenda);
+  $("dlgAgenda").addEventListener("cancel", function(e){ if(retouche && !$("aEtape3").hidden){ e.preventDefault(); quitterAgenda(); } });      // touche Échap
   $("dlgAgenda").addEventListener("close", function(){
-    lecture++; lus=[]; $("aLignes").innerHTML=""; $("aFichier").value=""; oublierImage();
+    lecture++; lus=[]; retouche=false; $("aLignes").innerHTML=""; $("aFichier").value=""; oublierImage();
     try{ if(window.ADIAAgenda) ADIAAgenda.fermer(); }catch(e){}                                   // le programme de lecture quitte la mémoire
   });
   $("aAutre").addEventListener("click", function(){ lecture++; $("aMsg").textContent=""; oublierImage(); etape(1); });
@@ -675,7 +702,7 @@
       lus.sort(function(a,b){ return (a.double?1:0)-(b.double?1:0); });            // les rendez-vous déjà dans la liste passent à la fin
       oublierImage(); urlImage=URL.createObjectURL(fichier); $("aImage").src=urlImage;      // gardée en mémoire le temps de la vérification, jamais enregistrée
       $("aApercu").open=!window.matchMedia("(max-width:820px),(max-height:520px)").matches;
-      dessinerLignes(); etape(3); $("aTitre").focus();      // le clavier et le lecteur d'écran arrivent sur « Vérifiez avant d'ajouter »
+      retouche=false; dessinerLignes(); etape(3); $("aTitre").focus();      // le clavier et le lecteur d'écran arrivent sur « Vérifiez avant d'ajouter »
     }).catch(function(err){ if(moi!==lecture) return; etape(1); $("aMsg").textContent="La lecture n’a pas abouti : "+(err&&err.message||err)+" Vous pouvez ajouter les patients à la main."; });
   }
   function dessinerLignes(){
@@ -705,7 +732,7 @@
     $("aValider").textContent=n?"Ajouter "+n+" patient"+(n>1?"s":""):"Rien à ajouter"; $("aValider").disabled=!n;
   }
   $("aLignes").addEventListener("input", function(e){
-    var l=e.target.closest(".ligne"); if(!l || !l.hasAttribute("data-i")) return; var r=lus[+l.getAttribute("data-i")];
+    var l=e.target.closest(".ligne"); if(!l || !l.hasAttribute("data-i")) return; var r=lus[+l.getAttribute("data-i")]; retouche=true;
     if(e.target.type==="checkbox"){ r.garder=e.target.checked; l.classList.toggle("non", !r.garder); }
     else ["heure","nom","prenom","motif"].forEach(function(k){ if(e.target.classList.contains(k)) r[k]=e.target.value; });
     resume();
@@ -716,6 +743,7 @@
     var n=$("aLignes").querySelector('.ligne[data-i="'+lus.indexOf(r)+'"] .ex'); if(n) n.focus();
   });
   $("aPlus").addEventListener("click", function(){
+    retouche=true;
     lus.push({ garder:true, double:false, ajoutee:true, heure:"", nom:"", prenom:"", motif:"", doute:false, estimee:false, exercice:unSeul()||"omni" });
     dessinerLignes();
     var c=$("aLignes").querySelector('.ligne[data-i="'+(lus.length-1)+'"] .heure'); if(c){ c.scrollIntoView({ block:"nearest" }); c.focus(); }
@@ -738,7 +766,7 @@
     var premier=null;
     [].forEach.call(document.querySelectorAll(".patient"), function(b){ if(ajoutes.indexOf(b.getAttribute("data-id"))>=0){ b.classList.add("nouveau"); premier=premier||b; } });
     if(premier) premier.scrollIntoView({ block:"nearest" });
-    dire(n+" patient"+(n>1?"s":"")+" ajouté"+(n>1?"s":"")+" à la liste"+(jour!==P.aujourdhui()?" du "+jourLong(jour):"")+".", 6000, false);
+    dire(n+" patient"+(n>1?"s":"")+" ajouté"+(n>1?"s":"")+" à la liste"+(jour!==P.aujourdhui()?" du "+jourLong(jour):"")+".", 6000);
   });
 
   /* ---------- démarrage, et retour depuis une fiche ---------- */

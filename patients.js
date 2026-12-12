@@ -280,9 +280,15 @@
       else if(doc.id==="fiche") fait=ficheFaite;
       else if(doc.parPlan){ var o=json(doc.parPlan)||{}; fait=!!(clePlan && o[clePlan] && Object.keys(o[clePlan]).length); if(!planFait) attente="après le plan"; }
       else if(doc.parFiche){ var s=json(doc.parFiche)||{}; fait=Object.keys(s).some(function(k){ return k.indexOf(debutFiche)===0 && s[k] && Object.keys(s[k]).length; }); if(!ficheFaite && doc.id!=="consignes") attente="après l’intervention"; }
-      else if(doc.apresFiche){ fait=false; if(!ficheFaite) attente="après l’intervention"; else attente="à ouvrir"; }
+      else if(doc.apresFiche){ fait=!!(ficheFaite && p.ouverts && p.ouverts[doc.id]); if(!ficheFaite) attente="après l’intervention"; }      // ce document ne range rien : il est fait une fois ouvert depuis le tableau, intervention saisie
       return { id:doc.id, page:doc.page, titre:doc.titre, fait:fait, attente:fait?"":attente };
     });
+  }
+
+  /* Note qu'un document sans saisie propre (fiche de liaison) a été ouvert pour ce patient. */
+  function marquer(id, doc){
+    var e=etat(), p=trouver(e, id); if(!p) return;
+    p.ouverts=p.ouverts||{}; p.ouverts[doc]=Date.now(); poser(e);
   }
 
   function liste(){
@@ -296,6 +302,6 @@
   /* Poids de la liste dans la mémoire du navigateur (en caractères), pour prévenir avant qu'elle ne soit pleine. */
   function poids(){ return (lire(CLE)||"").length; }
 
-  window.ADIAPatients={ liste:liste, ajouter:ajouter, modifier:modifier, retirer:retirer, remettre:remettre, ouvrir:ouvrir,
+  window.ADIAPatients={ liste:liste, ajouter:ajouter, modifier:modifier, retirer:retirer, remettre:remettre, ouvrir:ouvrir, marquer:marquer,
     ranger:rangerTout, avancement:avancement, poids:poids, aujourdhui:aujourdhui, EXERCICES:EXERCICES, CLE:CLE };
 })();
