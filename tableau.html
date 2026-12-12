@@ -8,154 +8,214 @@
 <meta name="theme-color" content="#173a63">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="adia-suite-tokens.css">
 <style>
+  /* Charte « ADIA Suite » (fichier Figma « ADIA Suite — Charte et composants », pages Fondations et Composants) :
+     couleurs, arrondis et ombre viennent d'adia-suite-tokens.css, copie identique à celle des autres applications.
+     Échelle de texte : 22 titre · 18 sous-titre · 16 corps · 14 secondaire · 12 légende. Espacements : 4 8 12 16 20 24 32. */
+  @font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;src:url("fonts/InterVariable.woff2") format("woff2")}
   *{box-sizing:border-box}
   html,body{height:100%}
-  body{margin:0;background:#eef1f5;color:#10233d;overflow:hidden;
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+  html{accent-color:var(--adia-action);caret-color:var(--adia-action);scrollbar-color:var(--adia-field-line) transparent;scrollbar-width:thin}
+  ::selection{background:#cfdff0;color:var(--adia-text)}
+  body{margin:0;background:var(--adia-bg);color:var(--adia-text);overflow:hidden;
+    font-family:var(--adia-font);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;
     display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100vh;height:100dvh}
   button,input,select{font:inherit}
   [hidden]{display:none !important}
-  :focus-visible{outline:3px solid #6ea6de;outline-offset:2px}
+  :focus-visible{outline:3px solid var(--adia-focus);outline-offset:2px}
+  svg.ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
-  /* Bandeau du haut */
-  .haut{background:#173a63;color:#fff;display:flex;align-items:center;gap:12px;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top))}
-  .haut img{width:36px;height:36px;border-radius:9px;background:#fff;flex:none}
+  /* En-tête marine */
+  .haut{background:var(--adia-header);color:#fff;display:flex;align-items:center;gap:12px;padding:12px 20px;padding-top:calc(12px + env(safe-area-inset-top))}
+  .haut :focus-visible{outline-color:#fff}
+  .haut img{width:40px;height:40px;border-radius:var(--adia-radius-sm);background:#fff;flex:none}
   .haut .titre{min-width:0;flex:1}
-  .haut .titre b{display:block;font-size:17px;line-height:1.2}
-  .haut .titre span{display:block;font-size:13px;color:#cfe2f6;text-transform:capitalize}
+  .haut .titre b{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:700;line-height:24px}
+  .haut .titre > span{display:block;font-size:14px;line-height:20px;color:#c9d8e8}
+  .haut .titre > span::first-letter{text-transform:uppercase}
+  .essai{font-size:11px;font-weight:700;line-height:16px;background:var(--adia-warning-bg);color:var(--adia-warning-text);border-radius:var(--adia-radius-pill);padding:2px 8px}
   .haut nav{display:flex;align-items:center;gap:4px}
-  .haut nav a{color:#dbe7f5;text-decoration:none;font-size:14px;font-weight:600;padding:9px 11px;border-radius:9px;white-space:nowrap}
-  .haut nav a:hover{background:rgba(255,255,255,.14);color:#fff}
-  .haut nav a.praticien{background:#fff;color:#173a63;border-radius:999px;padding:7px 12px}
-  .haut .plus{display:none;appearance:none;border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:9px;min-width:44px;min-height:44px;font-size:20px;cursor:pointer}
-  .haut .titre span.essai{display:inline-block;text-transform:uppercase;color:#4a3500;font-size:11px}
-  .essai{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:#ffd98a;color:#4a3500;border-radius:6px;padding:2px 6px;margin-left:8px;vertical-align:2px}
+  .haut nav a{color:#dbe7f5;text-decoration:none;font-size:14px;font-weight:600;padding:8px 12px;border-radius:var(--adia-radius-sm);white-space:nowrap;transition:background-color .15s}
+  .haut nav a:hover{background:rgba(255,255,255,.12);color:#fff}
+  .haut nav a.praticien{background:rgba(255,255,255,.14);color:#fff;border-radius:var(--adia-radius-pill);margin-right:4px}
+  .haut .plus{display:none;appearance:none;border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:var(--adia-radius-sm);width:44px;height:44px;cursor:pointer;place-items:center}
 
   /* Deux volets : la liste, puis les documents du patient choisi */
-  main{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);min-height:0}
-  .volet{min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:14px 16px}
-  #voletListe{background:#fff;border-right:1px solid #dbe2ec;padding:10px 10px 14px}
-  .jours{display:flex;gap:6px;padding:2px 4px 10px;position:sticky;top:-10px;background:#fff;z-index:1}
-  .jours button{appearance:none;border:1px solid #c5d0de;background:#fff;color:#173a63;border-radius:999px;min-height:38px;padding:6px 14px;font-size:14px;font-weight:700;cursor:pointer}
-  .jours button[aria-pressed="true"]{background:#173a63;border-color:#173a63;color:#fff}
-  .jour-titre{margin:12px 6px 4px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:#5b6779}
-  .patient{display:grid;grid-template-columns:54px minmax(0,1fr) auto;align-items:center;gap:8px;width:100%;text-align:left;appearance:none;
-    border:1px solid transparent;background:transparent;border-radius:12px;padding:9px 8px;min-height:60px;cursor:pointer;color:inherit}
-  .patient:hover{background:#f3f7fc}
-  .patient[aria-current="true"]{background:#e8f0fa;border-color:#22528f}
-  .patient .h{font-size:16px;font-weight:800;color:#173a63;font-variant-numeric:tabular-nums}
-  .patient .h.sans{color:#9aa7b8;font-weight:600}
-  .patient .n{display:block;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .patient .m{display:block;font-size:13px;color:#4c5b70;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
-  .patient .d{text-align:right;font-size:12px;color:#4c5b70;font-weight:700;line-height:1.5}
-  .puce{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.04em;border-radius:6px;padding:1px 6px;background:#e3ebf5;color:#173a63}
-  .puce.omni{background:#e5f3ee;color:#0b5c44}
-  .vide{margin:28px 14px;font-size:15px;line-height:1.55;color:#4c5b70}
-  .vide b{color:#10233d}
+  main{display:grid;grid-template-columns:minmax(320px,400px) minmax(0,1fr);min-height:0}
+  .volet{min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}
+  #voletListe{background:var(--adia-surface);border-right:1px solid var(--adia-line);padding:0 12px 16px}
+  #voletPatient{padding:24px 32px}
+  #voletPatient > *{max-width:760px}
+  .jours{display:flex;gap:8px;padding:12px 4px;position:sticky;top:0;background:var(--adia-surface);z-index:1}
+  .jours button{appearance:none;border:1px solid var(--adia-line);background:#fff;color:var(--adia-text-2);border-radius:var(--adia-radius-pill);min-height:36px;padding:0 16px;font-size:14px;font-weight:600;cursor:pointer;transition:background-color .15s,border-color .15s}
+  .jours button:hover{background:var(--adia-surface-alt)}
+  .jours button[aria-pressed="true"]{background:var(--adia-action-soft);border-color:var(--adia-action);color:var(--adia-action)}
+  .jour-titre{margin:16px 8px 4px;font-size:12px;line-height:16px;font-weight:600;color:var(--adia-muted)}
+  .jour-titre::first-letter{text-transform:uppercase}
+  .patient{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;text-align:left;appearance:none;
+    border:0;background:transparent;border-radius:var(--adia-radius-sm);padding:8px;min-height:60px;cursor:pointer;color:inherit;transition:background-color .15s}
+  .patient:hover{background:var(--adia-surface-alt)}
+  .patient[aria-current="true"]{background:var(--adia-action-soft)}
+  .patient .h{font-size:16px;font-weight:700;color:var(--adia-action);font-variant-numeric:tabular-nums}
+  .patient .h.sans{color:var(--adia-muted);font-weight:500}
+  .patient .n{display:block;font-size:16px;line-height:22px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .patient .m{display:block;font-size:14px;line-height:20px;color:var(--adia-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .patient[aria-current="true"] .m,.patient[aria-current="true"] .d{color:var(--adia-text-2)}
+  .patient .d{display:grid;justify-items:end;gap:4px;font-size:12px;line-height:16px;color:var(--adia-muted);font-weight:600;font-variant-numeric:tabular-nums}
+  .puce{font-size:10px;line-height:14px;font-weight:800;letter-spacing:.04em;border-radius:var(--adia-radius-xs);padding:2px 7px;background:var(--adia-action-soft);color:var(--adia-action)}
+  .puce.omni{background:var(--adia-info-bg);color:var(--adia-info)}
+  .vide{margin:32px 12px;font-size:14px;line-height:22px;color:var(--adia-muted);max-width:44ch}
+  .vide b{display:block;font-size:18px;line-height:24px;font-weight:700;color:var(--adia-text);margin-bottom:4px}
 
-  .fiche-tete{display:flex;align-items:flex-start;gap:12px;justify-content:space-between;margin:2px 0 12px}
-  .fiche-tete h1{margin:0;font-size:24px;letter-spacing:-.01em}
-  .fiche-tete p{margin:4px 0 0;font-size:14px;color:#4c5b70}
+  /* Boutons (Figma : Principal, Secondaire, Discret, Danger ; tailles M 48 et S 36) */
+  .bouton{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--adia-field-line);background:#fff;color:var(--adia-text);
+    border-radius:var(--adia-radius-sm);min-height:48px;padding:0 20px;font-size:16px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background-color .15s,border-color .15s}
+  .bouton:hover{background:var(--adia-surface-alt)}
+  .bouton.plein{background:var(--adia-action);border-color:var(--adia-action);color:#fff}
+  .bouton.plein:hover{background:var(--adia-action-hover);border-color:var(--adia-action-hover)}
+  .bouton.doux{background:var(--adia-action-soft);border-color:var(--adia-action-soft);color:var(--adia-action)}
+  .bouton.doux:hover{border-color:var(--adia-action)}
+  .bouton.danger{color:var(--adia-danger);border-color:var(--adia-danger)}
+  .bouton.danger:hover{background:var(--adia-danger-bg)}
+  .bouton.petit{min-height:36px;padding:0 14px;font-size:14px}
+  .bouton:disabled{background:var(--adia-disabled-bg);border-color:var(--adia-disabled-bg);color:var(--adia-disabled);cursor:default}
   .retour{display:none}
-  .bouton{appearance:none;border:1px solid #c5d0de;background:#fff;color:#173a63;border-radius:10px;min-height:44px;padding:8px 14px;font-size:15px;font-weight:700;cursor:pointer;white-space:nowrap}
-  .bouton:hover{border-color:#173a63}
-  .bouton.plein{background:#173a63;border-color:#173a63;color:#fff}
-  .bouton.plein:hover{background:#1f4c80}
-  .bouton.danger{color:#b0243a;border-color:#e6b9c1}
-  .bouton:disabled{opacity:.5;cursor:default}
-  .parcours{list-style:none;margin:0;padding:0;display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
-  .parcours a{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:10px;text-decoration:none;color:inherit;
-    background:#fff;border:1px solid #dbe2ec;border-radius:12px;padding:12px 14px;min-height:60px}
-  .parcours a:hover{border-color:#22528f;background:#f7fafd}
-  .parcours .num{width:28px;height:28px;line-height:28px;border-radius:50%;background:#173a63;color:#fff;font-size:13px;font-weight:700;text-align:center}
-  .parcours .t{font-size:16px;font-weight:700}
-  .parcours .a{display:block;font-size:12px;color:#5b6779;font-weight:500;margin-top:1px}
-  .etat{font-size:12px;font-weight:800;border-radius:999px;padding:4px 10px;border:1px solid #c5d0de;color:#4c5b70;background:#fff;white-space:nowrap}
-  .etat.fait{background:#067a55;border-color:#067a55;color:#fff}
-  .parcours a.fait .num{background:#067a55}
-  .note{font-size:13px;color:#5b6779;line-height:1.5;margin:14px 2px 0}
 
-  /* Boutons fixes en bas */
-  .bas{background:#fff;border-top:1px solid #d3e0ee;box-shadow:0 -2px 10px rgba(11,61,107,.08);display:flex;gap:8px;padding:9px 12px calc(9px + env(safe-area-inset-bottom))}
-  .bas .bouton{flex:1 1 0;min-height:50px;font-size:16px}
-  .bas .info{flex:2 1 0;align-self:center;font-size:13px;color:#5b6779;padding-left:6px}
+  /* Barre d'identité du patient (composant Figma) */
+  .identite{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:16px;background:var(--adia-card);border:1px solid var(--adia-line);
+    border-radius:var(--adia-radius);box-shadow:var(--adia-shadow);padding:16px 20px}
+  .identite .av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--adia-accent-bg);color:var(--adia-accent-text);font-size:15px;font-weight:700}
+  .identite h1{margin:0;font-size:22px;line-height:28px;font-weight:700;letter-spacing:-.01em;overflow-wrap:anywhere}
+  .identite p{margin:2px 0 0;font-size:14px;line-height:20px;color:var(--adia-muted)}
+  .tag{font-size:12px;line-height:16px;font-weight:700;border-radius:var(--adia-radius-pill);padding:4px 10px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
+  .tag svg.ico{width:12px;height:12px;stroke-width:3}
+  .tag.fait{background:var(--adia-success-bg);color:var(--adia-success-text)}
+  .tag.reste{background:var(--adia-warning-bg);color:var(--adia-warning-text)}
 
-  /* Fenêtres (formulaire patient, image d'agenda) */
-  dialog{border:0;border-radius:16px;padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);color:inherit;box-shadow:0 18px 50px rgba(9,30,60,.35)}
+  /* Le parcours : une suite d'étapes reliées, la prochaine mise en avant */
+  .parcours{list-style:none;margin:16px 0 0;padding:6px;background:var(--adia-card);border:1px solid var(--adia-line);border-radius:var(--adia-radius);box-shadow:var(--adia-shadow)}
+  .parcours a{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:14px;text-decoration:none;color:inherit;
+    border-radius:var(--adia-radius-sm);padding:0 14px;min-height:52px;transition:background-color .15s}
+  .parcours a:hover{background:var(--adia-surface-alt)}
+  .parcours .num{position:relative;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#fff;border:1.5px solid var(--adia-field-line);
+    color:var(--adia-muted);font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+  .parcours .num svg.ico{width:14px;height:14px;stroke-width:3}
+  .parcours li:not(:last-child) .num::after{content:"";position:absolute;left:50%;top:calc(100% + 3px);width:2px;height:18px;margin-left:-1px;border-radius:1px;background:var(--adia-line)}
+  .parcours a.fait .num{background:var(--adia-success);border-color:var(--adia-success);color:#fff}
+  .parcours li:not(:last-child) a.fait .num::after{background:var(--adia-success)}
+  .parcours a.suivant .num{background:var(--adia-action);border-color:var(--adia-action);color:#fff}
+  .parcours .t{font-size:16px;line-height:22px;font-weight:500;color:var(--adia-text-2)}
+  .parcours a.fait .t,.parcours a.suivant .t{font-weight:600;color:var(--adia-text)}
+  .parcours .a{display:block;font-size:12px;line-height:16px;color:var(--adia-muted);font-weight:500}
+  .parcours .ouvrir{display:inline-flex;align-items:center;min-height:36px;padding:0 16px;border-radius:var(--adia-radius-sm);background:var(--adia-action);color:#fff;font-size:14px;font-weight:600}
+  .parcours a.suivant:hover .ouvrir{background:var(--adia-action-hover)}
+  .parcours .vers{color:var(--adia-disabled);display:grid}
+  .parcours a:hover .vers{color:var(--adia-muted)}
+  .note{font-size:14px;line-height:20px;color:var(--adia-muted);margin:16px 4px 0}
+  .texte{font-size:16px;line-height:24px;color:var(--adia-text-2);margin:0 0 12px}
+
+  /* Boutons fixes en bas : sous la liste, toujours au même endroit */
+  .bas{background:var(--adia-surface);border-top:1px solid var(--adia-line);display:grid;grid-template-columns:minmax(320px,400px) minmax(0,1fr);align-items:center;padding-bottom:env(safe-area-inset-bottom)}
+  .bas .actions{display:flex;gap:8px;padding:12px}
+  .bas .bouton{flex:1 1 0;padding:0 12px}
+  .bas .info{font-size:14px;line-height:20px;color:var(--adia-muted);padding:0 32px;display:flex;align-items:center;gap:8px}
+  .bas .info svg.ico{width:16px;height:16px}
+
+  /* Fenêtres (formulaire patient, image d'agenda, exercice) */
+  dialog{border:0;border-radius:var(--adia-radius-lg);padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);color:inherit;box-shadow:0 2px 6px rgba(22,33,46,.08),0 24px 60px rgba(10,32,54,.28)}
   dialog.large{width:min(980px,calc(100vw - 24px))}
-  dialog::backdrop{background:rgba(9,30,60,.45)}
+  dialog::backdrop{background:rgba(10,32,54,.5)}
+  dialog[open]{animation:monte .32s cubic-bezier(.16,1,.3,1)}
+  dialog[open]::backdrop{animation:voile .2s ease-out}
+  @keyframes monte{from{opacity:0;transform:translateY(16px)}}
+  @keyframes voile{from{opacity:0}}
+  @media (prefers-reduced-motion:reduce){ dialog[open],dialog[open]::backdrop{animation:none} *{transition:none !important} }
   dialog form, dialog .corps{display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-height:calc(100dvh - 24px)}
-  dialog h2{margin:0;padding:16px 18px 10px;font-size:19px}
-  dialog .dedans{overflow:auto;padding:4px 18px 14px}
-  dialog .pied{display:flex;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #dbe2ec;background:#f7f9fc;border-radius:0 0 16px 16px}
+  dialog h2{margin:0;padding:20px 24px 8px;font-size:18px;line-height:24px;font-weight:700}
+  dialog .dedans{overflow:auto;padding:4px 24px 20px}
+  dialog .pied{display:flex;gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--adia-separator);background:var(--adia-surface-alt)}
   dialog .pied .bouton{flex:1 1 0}
   dialog .pied .bouton.danger{flex:0 0 auto}
-  label.champ{display:block;font-size:13px;font-weight:700;color:#4c5b70;margin:10px 0 0}
-  label.champ input{display:block;width:100%;margin-top:4px;min-height:46px;border:1px solid #c5d0de;border-radius:10px;padding:8px 12px;font-size:16px;color:#10233d;background:#fff}
-  .deux{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  label.champ{display:block;font-size:14px;line-height:20px;font-weight:600;color:var(--adia-text-2);margin:12px 0 0}
+  label.champ input{display:block;width:100%;margin-top:4px;min-height:48px;border:1px solid var(--adia-field-line);border-radius:var(--adia-radius-sm);padding:8px 12px;font-size:16px;font-weight:400;color:var(--adia-text);background:#fff}
+  input:focus-visible,select:focus-visible{outline:3px solid var(--adia-focus);outline-offset:0;border-color:var(--adia-focus)}
+  .deux{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .choix{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
-  .choix button{appearance:none;border:1px solid #c5d0de;background:#fff;color:#173a63;border-radius:10px;min-height:46px;font-size:15px;font-weight:700;cursor:pointer}
-  .choix button[aria-pressed="true"]{background:#173a63;border-color:#173a63;color:#fff}
-  .msg{font-size:14px;min-height:1.2em;margin:8px 0 0;color:#b0243a}
+  .choix button,.trois button{appearance:none;border:1px solid var(--adia-field-line);background:#fff;color:var(--adia-text);border-radius:var(--adia-radius-sm);min-height:48px;font-size:16px;font-weight:600;cursor:pointer;transition:background-color .15s,border-color .15s}
+  .choix button:hover,.trois button:hover{background:var(--adia-surface-alt)}
+  .choix button[aria-pressed="true"],.trois button[aria-pressed="true"]{background:var(--adia-action-soft);border-color:var(--adia-action);color:var(--adia-action);box-shadow:inset 0 0 0 1px var(--adia-action)}
+  .trois{display:grid;gap:8px}
+  .trois button{text-align:left;padding:12px 16px;min-height:64px}
+  .trois button small{display:block;font-size:14px;line-height:20px;font-weight:400;color:var(--adia-muted)}
+  .trois button[aria-pressed="true"] small{color:var(--adia-text-2)}
+  .msg{font-size:14px;line-height:20px;min-height:20px;margin:8px 0 0;color:var(--adia-danger-text)}
 
-  .depot{border:2px dashed #9db4cf;border-radius:14px;padding:26px 16px;text-align:center;background:#f7fafd;cursor:pointer}
-  .depot.dessus{background:#e8f0fa;border-color:#173a63}
-  .depot b{display:block;font-size:17px;margin-bottom:6px}
-  .depot span{font-size:14px;color:#4c5b70;line-height:1.5}
-  .secret{font-size:13px;color:#0b5c44;background:#e5f3ee;border-radius:10px;padding:9px 12px;margin:12px 0 0;line-height:1.45}
-  .progres{height:8px;border-radius:99px;background:#dbe2ec;overflow:hidden;margin:16px 0 6px}
-  .progres i{display:block;height:100%;width:5%;background:#173a63;transition:width .2s}
-  .lignes{display:grid;gap:6px;margin-top:10px}
-  .ligne{display:grid;grid-template-columns:34px 78px minmax(0,1.1fr) minmax(0,.9fr) minmax(0,1.5fr) 132px;gap:6px;align-items:center}
-  .ligne input[type=text]{width:100%;min-width:0;min-height:42px;border:1px solid #c5d0de;border-radius:8px;padding:6px 9px;font-size:16px;color:#10233d;background:#fff}
-  .ligne input[type=checkbox]{width:24px;height:24px;accent-color:#173a63;justify-self:center}
-  .ligne.doute input.nom, .ligne.doute input.prenom, .ligne input.estimee{border-color:#d9a400;background:#fff9e6}
+  .depot{border:2px dashed var(--adia-field-line);border-radius:var(--adia-radius);padding:32px 16px;text-align:center;background:var(--adia-surface-alt);cursor:pointer;transition:background-color .15s,border-color .15s}
+  .depot:hover,.depot.dessus{background:var(--adia-action-soft);border-color:var(--adia-action)}
+  .depot svg.ico{width:32px;height:32px;stroke-width:1.5;color:var(--adia-action);margin-bottom:8px}
+  .depot b{display:block;font-size:18px;line-height:24px;margin-bottom:4px}
+  .depot span{font-size:14px;line-height:22px;color:var(--adia-muted)}
+  .secret{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:20px;color:var(--adia-success-text);background:var(--adia-success-bg);border-radius:var(--adia-radius-sm);padding:12px 14px;margin:12px 0 0}
+  .secret svg.ico{width:18px;height:18px;margin-top:1px}
+  .progres{height:8px;border-radius:var(--adia-radius-pill);background:var(--adia-separator);overflow:hidden;margin:16px 0 8px}
+  .progres i{display:block;height:100%;width:5%;background:var(--adia-action);border-radius:inherit;transition:width .2s}
+  .lignes{display:grid;gap:8px;margin-top:12px}
+  .ligne{display:grid;grid-template-columns:32px 80px minmax(0,1.1fr) minmax(0,.9fr) minmax(0,1.5fr) 132px;gap:8px;align-items:center}
+  .ligne input[type=text]{width:100%;min-width:0;min-height:44px;border:1px solid var(--adia-field-line);border-radius:var(--adia-radius-sm);padding:6px 10px;font-size:16px;color:var(--adia-text);background:#fff}
+  .ligne input.heure{font-variant-numeric:tabular-nums}
+  .ligne input[type=checkbox]{width:22px;height:22px;justify-self:center}
+  .ligne.doute input.nom, .ligne.doute input.prenom, .ligne input.estimee{border-color:var(--adia-warning);background:var(--adia-warning-bg)}
   .ligne.non{opacity:.45}
-  .ligne .ex{appearance:none;border:1px solid #c5d0de;background:#fff;color:#173a63;border-radius:8px;min-height:42px;font-size:13px;font-weight:800;cursor:pointer}
-  .ligne .ex.omni{background:#e5f3ee;color:#0b5c44;border-color:#b5dccd}
-  .entetes{font-size:12px;font-weight:700;color:#5b6779;text-transform:uppercase;letter-spacing:.06em}
-  .outils{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:#4c5b70}
-  .outils input[type=date]{min-height:40px;border:1px solid #c5d0de;border-radius:8px;padding:4px 8px;font-size:16px}
-  .outils select{min-height:40px;border:1px solid #c5d0de;border-radius:8px;padding:4px 8px;font-size:16px;background:#fff;color:#10233d}
+  .ligne .ex{appearance:none;border:1px solid var(--adia-action-soft);background:var(--adia-action-soft);color:var(--adia-action);border-radius:var(--adia-radius-sm);min-height:44px;font-size:14px;font-weight:600;cursor:pointer}
+  .ligne .ex.omni{background:var(--adia-info-bg);border-color:var(--adia-info-bg);color:var(--adia-info)}
+  .entetes{font-size:12px;line-height:16px;font-weight:600;color:var(--adia-muted)}
+  .outils{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;font-weight:600;color:var(--adia-text-2)}
+  .outils input[type=date],.outils select{min-height:44px;border:1px solid var(--adia-field-line);border-radius:var(--adia-radius-sm);padding:4px 10px;font-size:16px;font-weight:400;background:#fff;color:var(--adia-text)}
 
-  #annuler{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:50;background:#10233d;color:#fff;border-radius:12px;
-    padding:10px 10px 10px 16px;display:flex;align-items:center;gap:12px;font-size:15px;box-shadow:0 8px 24px rgba(9,30,60,.35);max-width:calc(100vw - 24px)}
-  #annuler button{appearance:none;border:0;background:#fff;color:#10233d;border-radius:8px;min-height:40px;padding:6px 14px;font-weight:800;cursor:pointer}
+  #annuler{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom));z-index:50;background:var(--adia-text);color:#fff;border-radius:var(--adia-radius);
+    padding:8px 8px 8px 16px;display:flex;align-items:center;gap:12px;font-size:14px;box-shadow:0 2px 6px rgba(22,33,46,.12),0 12px 28px rgba(10,32,54,.3);max-width:calc(100vw - 24px)}
+  #annuler button{appearance:none;border:0;background:#fff;color:var(--adia-text);border-radius:var(--adia-radius-sm);min-height:40px;padding:0 14px;font-size:14px;font-weight:600;cursor:pointer}
 
   /* Praticien à un seul exercice : la question « implantologie ou omnipratique » disparaît */
   body.un-exercice .si-deux{display:none !important}
-  body.un-exercice .ligne{grid-template-columns:34px 78px minmax(0,1.1fr) minmax(0,.9fr) minmax(0,1.5fr)}
-  .trois{display:grid;gap:8px;margin:6px 0 4px}
-  .trois button{appearance:none;border:1px solid #c5d0de;background:#fff;color:#173a63;border-radius:12px;min-height:58px;padding:8px 14px;font-size:16px;font-weight:700;cursor:pointer;text-align:left}
-  .trois button small{display:block;font-size:13px;font-weight:500;color:#4c5b70;margin-top:2px}
-  .trois button[aria-pressed="true"]{background:#173a63;border-color:#173a63;color:#fff}
-  .trois button[aria-pressed="true"] small{color:#cfe2f6}
+  body.un-exercice .ligne{grid-template-columns:32px 80px minmax(0,1.1fr) minmax(0,.9fr) minmax(0,1.5fr)}
 
   /* Téléphone : un volet à la fois */
   @media (max-width:820px){
     main{grid-template-columns:minmax(0,1fr)}
+    .haut{padding-left:16px;padding-right:12px}
     #voletListe{border-right:0}
+    #voletPatient{padding:12px 12px 16px}
     body:not(.un-patient) #voletPatient{display:none}
     body.un-patient #voletListe{display:none}
-    .retour{display:inline-flex}
-    .haut nav{display:none;position:absolute;right:10px;top:calc(60px + env(safe-area-inset-top));z-index:40;flex-direction:column;align-items:stretch;background:#173a63;border-radius:12px;padding:8px;box-shadow:0 10px 30px rgba(9,30,60,.4)}
+    .retour{display:inline-flex;margin-bottom:12px;padding-left:8px}
+    .jours button{min-height:44px}
+    .bouton.petit{min-height:44px}
+    .haut nav{display:none;position:absolute;right:12px;top:calc(64px + env(safe-area-inset-top));z-index:40;flex-direction:column;align-items:stretch;background:var(--adia-header-deep);border-radius:var(--adia-radius);padding:8px;box-shadow:0 12px 32px rgba(10,32,54,.4)}
     .haut nav.ouvert{display:flex}
-    .haut nav a{font-size:16px;padding:12px 14px}
-    .haut .plus{display:block}
-    .fiche-tete h1{font-size:21px}
+    .haut nav a{font-size:16px;padding:12px 16px}
+    .haut nav a.praticien{margin:0 0 4px;border-radius:var(--adia-radius-sm)}
+    .haut .plus{display:grid}
+    .identite{grid-template-columns:auto minmax(0,1fr) auto;gap:12px;padding:12px 12px 12px 14px}
+    .identite .tag{display:none}
+    .identite h1{font-size:18px;line-height:24px}
+    .parcours{margin-top:12px}
+    .parcours a{padding:0 10px;gap:12px}
+    #voletPatient .note{display:none}      /* téléphone : tout le parcours tient à l'écran, sans défilement */
+    .bas{grid-template-columns:minmax(0,1fr)}
     .bas .info{display:none}
-    .parcours{grid-template-columns:minmax(0,1fr)}
-    dialog{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:16px 16px 0 0;max-height:94dvh}
+    dialog{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:var(--adia-radius-lg) var(--adia-radius-lg) 0 0;max-height:94dvh;box-sizing:border-box;overflow:hidden}
     dialog.large{width:100vw}
     dialog form, dialog .corps{max-height:94dvh}
-    dialog .pied{border-radius:0}
-    dialog{box-sizing:border-box;overflow:hidden}
-    dialog .pied .bouton{min-width:0;padding:8px 6px;font-size:14px;white-space:normal;line-height:1.15}
-    .ligne{grid-template-columns:30px 70px minmax(0,1.15fr) minmax(0,.85fr);background:#f7f9fc;border:1px solid #dbe2ec;border-radius:10px;padding:8px}
+    dialog h2{padding:20px 16px 8px}
+    dialog .dedans{padding:4px 16px 16px}
+    dialog .pied{padding-left:12px;padding-right:12px}
+    dialog .pied .bouton{min-width:0;padding:0 8px;font-size:14px;white-space:normal;line-height:1.2}
+    .ligne{grid-template-columns:30px 72px minmax(0,1.15fr) minmax(0,.85fr);background:var(--adia-surface-alt);border:1px solid var(--adia-line);border-radius:var(--adia-radius-sm);padding:8px}
     .ligne input.motif{grid-column:2 / 4}
-    .ligne .ex{grid-column:4;font-size:12px;padding:0 2px}
-    body.un-exercice .ligne{grid-template-columns:30px 70px minmax(0,1.15fr) minmax(0,.85fr)}
+    .ligne .ex{grid-column:4;font-size:13px;padding:0 2px}
+    body.un-exercice .ligne{grid-template-columns:30px 72px minmax(0,1.15fr) minmax(0,.85fr)}
     body.un-exercice .ligne input.motif{grid-column:2 / 5}
     .entetes{display:none}
   }
@@ -165,8 +225,8 @@
 
 <header class="haut">
   <img src="icon-192.png" alt="">
-  <div class="titre"><b>Patients du jour<span class="essai">maquette</span></b><span id="dateJour"></span></div>
-  <button type="button" class="plus" id="menuBtn" aria-label="Menu" aria-expanded="false">☰</button>
+  <div class="titre"><b>Patients du jour<span class="essai">Maquette</span></b><span id="dateJour"></span></div>
+  <button type="button" class="plus" id="menuBtn" aria-label="Menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <nav id="menu" aria-label="Autres pages">
     <a class="praticien" id="praticienActif" href="index.html#praticiens" hidden></a>
     <a href="index.html#praticiens">Praticiens</a>
@@ -189,9 +249,11 @@
 </main>
 
 <footer class="bas">
-  <button type="button" class="bouton" id="btnAjouter">＋ Patient</button>
-  <button type="button" class="bouton plein" id="btnAgenda">Image de l’agenda</button>
-  <span class="info">Tout reste sur ce poste : rien n’est envoyé sur internet.</span>
+  <div class="actions">
+    <button type="button" class="bouton doux" id="btnAjouter"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Patient</button>
+    <button type="button" class="bouton plein" id="btnAgenda"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5.5-5 4 3.5 2.5-2 4 3.5"/></svg>Image de l’agenda</button>
+  </div>
+  <span class="info"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Tout reste sur ce poste : rien n’est envoyé sur internet.</span>
 </footer>
 
 <!-- Ajouter ou corriger un patient -->
@@ -209,7 +271,7 @@
       </div>
       <label class="champ">Motif<input id="fMotif" autocomplete="off" enterkeyhint="next"></label>
       <label class="champ">N° de dossier (facultatif)<input id="fDossier" autocomplete="off" inputmode="numeric" enterkeyhint="done"></label>
-      <label class="champ si-deux" style="margin-bottom:0">Exercice</label>
+      <label class="champ si-deux">Exercice</label>
       <div class="choix si-deux" id="fExercice">
         <button type="button" data-ex="implanto" aria-pressed="false">Implantologie</button>
         <button type="button" data-ex="omni" aria-pressed="true">Omnipratique</button>
@@ -231,15 +293,16 @@
     <div class="dedans">
       <div id="aEtape1">
         <div class="depot" id="aDepot" role="button" tabindex="0">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5.5-5 4 3.5 2.5-2 4 3.5"/></svg>
           <b>Déposez ici l’image d’écran de votre agenda</b>
           <span>ou touchez pour la choisir — ou collez-la (Ctrl + V sur Windows, ⌘ V sur Mac).<br>La vue « jour » en liste est la mieux lue.</span>
         </div>
         <input type="file" id="aFichier" accept="image/*" hidden>
-        <p class="secret">🔒 L’image est lue par ce poste, dans cette page. Elle n’est ni envoyée sur internet ni conservée : seuls les rendez-vous que vous validez entrent dans la liste.</p>
+        <p class="secret"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>L’image est lue par ce poste, dans cette page. Elle n’est ni envoyée sur internet ni conservée : seuls les rendez-vous que vous validez entrent dans la liste.</span></p>
         <p class="msg" id="aMsg" role="alert"></p>
       </div>
       <div id="aEtape2" hidden>
-        <p style="font-size:15px;margin:10px 0 0">Lecture de l’image sur ce poste…</p>
+        <p class="texte" style="margin:12px 0 0">Lecture de l’image sur ce poste…</p>
         <div class="progres"><i id="aBarre"></i></div>
       </div>
       <div id="aEtape3" hidden>
@@ -267,7 +330,7 @@
   <div class="corps">
     <h2>Votre exercice</h2>
     <div class="dedans">
-      <p style="font-size:15px;line-height:1.5;margin:0 0 8px;color:#4c5b70">Ce choix règle les fiches ouvertes pour vos patients. Il se change à tout moment par le menu « Mon exercice ».</p>
+      <p class="texte">Ce choix règle les fiches ouvertes pour vos patients. Il se change à tout moment par le menu « Mon exercice ».</p>
       <div class="trois" id="eChoix">
         <button type="button" data-ex="omni" aria-pressed="false">Omnipratique<small>Tous mes patients ouvrent les fiches d’omnipratique (implants compris).</small></button>
         <button type="button" data-ex="implanto" aria-pressed="false">Implantologie<small>Tous mes patients ouvrent les fiches d’implantologie.</small></button>
@@ -288,6 +351,8 @@
   "use strict";
   var P=window.ADIAPatients, $=function(id){ return document.getElementById(id); };
   var choisi=null, voirTous=false;
+  function ico(d){ return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>'; }
+  var ICO={ fait:ico('<path d="m5 12.5 4.5 4.5L19 7.5"/>'), vers:ico('<path d="m9 6 6 6-6 6"/>'), retour:ico('<path d="m15 6-6 6 6 6"/>') };
   function esc(t){ return String(t==null?"":t).replace(/[&<>"]/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
   function jourLong(iso){ try{ var d=new Date(iso+"T12:00:00"); return d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}); }catch(e){ return iso; } }
 
@@ -315,7 +380,7 @@
   $("lienExercice").addEventListener("click", function(e){ e.preventDefault(); $("menu").classList.remove("ouvert"); $("dlgExercice").showModal(); });
 
   $("dateJour").textContent=jourLong(P.aujourdhui());
-  (function(){ try{ var l=ADIAPraticiens.liste(); if(l.length>1){ var a=$("praticienActif"); a.textContent="👤 "+ADIAPraticiens.actif(); a.hidden=false; } }catch(e){} })();
+  (function(){ try{ var l=ADIAPraticiens.liste(); if(l.length>1){ var a=$("praticienActif"); a.textContent=ADIAPraticiens.actif(); a.hidden=false; } }catch(e){} })();
   $("menuBtn").addEventListener("click", function(){ var o=$("menu").classList.toggle("ouvert"); this.setAttribute("aria-expanded", o); });
 
   /* ---------- liste ---------- */
@@ -326,7 +391,7 @@
     if(!vus.length){
       h='<p class="vide">'+(tous.length
         ? "<b>Aucun patient pour aujourd’hui.</b><br>Touchez « Tous les jours » pour revoir les précédents."
-        : "<b>La liste est vide.</b><br>Ajoutez un patient avec « ＋ Patient », ou déposez une image d’écran de votre agenda : les rendez-vous lus vous sont montrés pour vérification avant d’entrer ici.")+'</p>';
+        : "<b>La liste est vide.</b><br>Ajoutez un patient avec le bouton « Patient », ou déposez une image d’écran de votre agenda : les rendez-vous lus vous sont montrés pour vérification avant d’entrer ici.")+'</p>';
     }
     vus.forEach(function(p){
       if(voirTous && p.jour!==jour){ jour=p.jour; h+='<div class="jour-titre">'+esc(jour===auj?"Aujourd’hui":jourLong(jour))+'</div>'; }
@@ -334,7 +399,7 @@
       h+='<button type="button" class="patient" data-id="'+p.id+'" aria-current="'+(p.id===choisi)+'">'
         +'<span class="h'+(p.heure?"":" sans")+'">'+esc(p.heure||"—")+'</span>'
         +'<span><span class="n">'+esc(p.nom)+' '+esc(p.prenom)+'</span><span class="m">'+esc(p.motif||(p.dossier?"Dossier n° "+p.dossier:" "))+'</span></span>'
-        +'<span class="d">'+((!seul || p.exercice!==seul) ? '<span class="puce'+(p.exercice==="omni"?" omni":"")+'">'+(p.exercice==="omni"?"OMNI":"IMPLANTO")+'</span><br>' : "")+faits+' / '+av.length+'</span>'
+        +'<span class="d">'+((!seul || p.exercice!==seul) ? '<span class="puce'+(p.exercice==="omni"?" omni":"")+'">'+(p.exercice==="omni"?"OMNI":"IMPLANTO")+'</span>' : "")+'<span>'+faits+' / '+av.length+'</span></span>'
         +'</button>';
     });
     $("liste").innerHTML=h;
@@ -352,16 +417,19 @@
     }
     var av=P.avancement(p), suivant=null;
     av.forEach(function(d){ if(!suivant && !d.fait && !d.attente) suivant=d.id; });
-    var h='<div class="fiche-tete"><div>'
-      +'<button type="button" class="bouton retour" id="retourListe" style="margin-bottom:10px">‹ Patients</button>'
+    var faits=av.filter(function(d){ return d.fait; }).length;
+    var initiales=((p.nom||"").trim().charAt(0)+(p.prenom||"").trim().charAt(0)).toUpperCase() || "?";
+    var h='<button type="button" class="bouton petit retour" id="retourListe">'+ICO.retour+'Patients</button>'
+      +'<div class="identite"><span class="av" aria-hidden="true">'+esc(initiales)+'</span><div>'
       +'<h1>'+esc(p.nom)+' '+esc(p.prenom)+'</h1>'
       +'<p>'+[p.heure?esc(p.heure):"", esc(p.motif), p.dossier?"Dossier n° "+esc(p.dossier):"Sans n° de dossier", (unSeul()===p.exercice ? "" : (p.exercice==="omni"?"Omnipratique":"Implantologie"))].filter(Boolean).join(" · ")+'</p>'
-      +'</div><button type="button" class="bouton" id="corriger">Corriger</button></div><ol class="parcours">';
+      +'</div><span class="tag '+(faits===av.length?"fait":"reste")+'">'+(faits===av.length ? "Parcours terminé" : faits+" sur "+av.length+(faits>1?" faits":" fait"))+'</span>'
+      +'<button type="button" class="bouton petit" id="corriger">Corriger</button></div><ol class="parcours">';
     av.forEach(function(d,i){
       /* pas d'adresse dans href : « ouvrir dans un nouvel onglet » chargerait la fiche sans mettre ce patient en service */
-      h+='<li><a href="#" role="button" data-page="'+esc(d.page)+'" data-doc="'+d.id+'" class="'+(d.fait?"fait":"")+'"><span class="num">'+(i+1)+'</span>'
+      h+='<li><a href="#" role="button" data-page="'+esc(d.page)+'" data-doc="'+d.id+'" class="'+(d.fait?"fait":(d.id===suivant?"suivant":""))+'"><span class="num">'+(d.fait?ICO.fait:(i+1))+'</span>'
         +'<span class="t">'+esc(d.titre)+(d.attente && d.attente!=="à ouvrir" ? '<span class="a">'+esc(d.attente)+'</span>' : "")+'</span>'
-        +'<span class="etat'+(d.fait?" fait":"")+'">'+(d.fait?"✓ Fait":(d.id===suivant?"À faire":"—"))+'</span></a></li>';
+        +(d.fait ? '<span class="tag fait">'+ICO.fait+'Fait</span>' : (d.id===suivant ? '<span class="ouvrir">Ouvrir</span>' : '<span class="vers">'+ICO.vers+'</span>'))+'</a></li>';
     });
     h+='</ol><p class="note">Touchez un document : il s’ouvre sur ce patient. En revenant ici, son plan et sa fiche sont rangés à son nom sur ce poste.</p>';
     v.innerHTML=h;

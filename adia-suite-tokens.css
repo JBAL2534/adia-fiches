@@ -1,0 +1,163 @@
+/* =====================================================================
+   ADIA Suite — design tokens & composants de base (charte commune)
+   ---------------------------------------------------------------------
+   SOURCE DE VÉRITÉ : adia-link (prototypes/adia-suite/adia-suite-tokens.css).
+   Fichier PORTABLE, copié TEL QUEL dans chaque appli (Stock, Clinic, Link, Sté).
+   Ce n'est PAS une librairie partagée à importer : chaque appli garde sa
+   propre copie identique pour rester distribuable séparément (aucun couplage
+   de code). Toute évolution part d'ici puis est recopiée à l'identique.
+
+   CHARTE « MARINE + ACCENT » (décision du 22/11/2026, fichier Figma
+   « ADIA Suite — Charte et composants », page Fondations) :
+   - le marine est réservé à l'en-tête et à l'action principale ;
+   - chaque application prend SA couleur d'accent, celle de son icône ;
+   - une seule police : Inter.
+   Une application choisit son accent en posant data-adia-app="…" sur <html>
+   ou <body> (clinic, ste, stock, link, pilotage). Sans cet attribut, l'accent est
+   le marine.
+
+   Les noms historiques (--adia-indigo, --adia-gradient…) sont CONSERVÉS pour
+   ne casser aucune appli qui les lit ; ils portent désormais le marine.
+   ===================================================================== */
+
+:root{
+  /* --- Marine : en-tête et action principale --- */
+  --adia-header:#123b63; --adia-header-deep:#0a2036;
+  --adia-action:#123b63; --adia-action-hover:#0a2036; --adia-action-soft:#e7eef6;
+
+  /* --- Noms historiques (ancienne charte indigo), remappés sur le marine --- */
+  --adia-gradient:linear-gradient(90deg,#123b63,#123b63);
+  --adia-gradient-rail:linear-gradient(180deg,#123b63,#123b63);
+  --adia-indigo:#123b63; --adia-indigo-d:#0a2036; --adia-violet:#7c6ae0;
+
+  /* --- Fonds --- */
+  --adia-bg:#f4f6f9; --adia-card:#ffffff; --adia-surface:#ffffff;
+  --adia-surface-alt:#f8fafc; --adia-soft:#e7eef6; --adia-gold:#d9a521;
+
+  /* --- Couleurs sémantiques (teinte pleine + pastille texte/fond) --- */
+  --adia-success:#067a55; --adia-success-text:#067a55; --adia-success-bg:#e7f8f1;
+  --adia-danger:#be123c;  --adia-danger-text:#be123c;  --adia-danger-bg:#fde8ed;
+  --adia-warning:#f59e0b; --adia-warning-text:#8a5a00; --adia-warning-bg:#fef3d9;
+  --adia-info:#0369a1;    --adia-info-d:#0369a1;       --adia-info-bg:#e3f5fd;
+  --adia-recording:#b91c1c;
+
+  /* --- Lignes & texte --- */
+  --adia-line:#dbe2ea; --adia-separator:#e9edf2; --adia-field-line:#b4bfcc;
+  --adia-focus:#1b4f82;
+  --adia-text:#16212e; --adia-text-2:#3d4a5c; --adia-muted:#5b6779; --adia-disabled:#b4bfcc;
+  --adia-disabled-bg:#e9edf2;
+
+  /* --- Typographie : Inter partout. Chaque appli embarque le fichier de
+         police (elle doit s'afficher sans internet) ; à défaut, la police du
+         poste prend le relais. --- */
+  --adia-font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --adia-mono:ui-monospace,Menlo,"Cascadia Mono",Consolas,monospace;
+
+  /* --- Formes --- */
+  --adia-radius-xs:6px; --adia-radius-sm:10px; --adia-radius:14px;
+  --adia-radius-lg:16px; --adia-radius-xl:18px; --adia-radius-pill:999px;
+  --adia-shadow:0 1px 2px rgba(22,33,46,.05),0 4px 14px rgba(22,33,46,.06);
+
+  /* --- Accent par application (plein / texte / fond) --- */
+  --adia-accent-clinic:#14b8a6;   --adia-accent-clinic-text:#0f766e;   --adia-accent-clinic-bg:#e6f7f5;
+  --adia-accent-ste:#2e9e63;      --adia-accent-ste-text:#1f7a4a;      --adia-accent-ste-bg:#e8f5ee;
+  --adia-accent-link:#7c6ae0;     --adia-accent-link-text:#5b48c7;     --adia-accent-link-bg:#efecfb;
+  --adia-accent-pilotage:#10b981; --adia-accent-pilotage-text:#067a55; --adia-accent-pilotage-bg:#e7f8f1;
+  --adia-accent-stock:#d9622b;    --adia-accent-stock-text:#a3421a;    --adia-accent-stock-bg:#fcefe6;
+  /* Stock : orange de son icône, choisi le 27/11/2026. Volontairement plus
+     foncé que l'ambre « attention » (#f59e0b), pour ne pas les confondre. */
+
+  /* Accent courant : le marine tant que l'appli ne s'est pas déclarée. */
+  --adia-accent:var(--adia-action); --adia-accent-text:var(--adia-action);
+  --adia-accent-bg:var(--adia-action-soft);
+
+  /* --- Badges de module (fond / texte) : l'accent de chaque appli --- */
+  --adia-mod-stock-bg:#fcefe6;  --adia-mod-stock-text:#a3421a;
+  --adia-mod-clinic-bg:#e6f7f5; --adia-mod-clinic-text:#0f766e;
+  --adia-mod-link-bg:#efecfb;   --adia-mod-link-text:#5b48c7;
+  --adia-mod-ste-bg:#e8f5ee;    --adia-mod-ste-text:#1f7a4a;
+
+  /* --- Statuts communs (5) : teinte pleine (pastille sur fond coloré) ----
+     attente ambre · validé vert · en cours marine · terminé vert · refusé rouge */
+  --adia-attente:#f59e0b; --adia-valide:#067a55; --adia-cours:#123b63;
+  --adia-termine:#067a55; --adia-refuse:#be123c;
+}
+
+[data-adia-app="clinic"]{--adia-accent:var(--adia-accent-clinic);--adia-accent-text:var(--adia-accent-clinic-text);--adia-accent-bg:var(--adia-accent-clinic-bg)}
+[data-adia-app="ste"]{--adia-accent:var(--adia-accent-ste);--adia-accent-text:var(--adia-accent-ste-text);--adia-accent-bg:var(--adia-accent-ste-bg)}
+[data-adia-app="stock"]{--adia-accent:var(--adia-accent-stock);--adia-accent-text:var(--adia-accent-stock-text);--adia-accent-bg:var(--adia-accent-stock-bg)}
+[data-adia-app="link"]{--adia-accent:var(--adia-accent-link);--adia-accent-text:var(--adia-accent-link-text);--adia-accent-bg:var(--adia-accent-link-bg)}
+[data-adia-app="pilotage"]{--adia-accent:var(--adia-accent-pilotage);--adia-accent-text:var(--adia-accent-pilotage-text);--adia-accent-bg:var(--adia-accent-pilotage-bg)}
+
+/* ---------------------------------------------------------------------
+   Composants de base — utilitaires optionnels, mêmes idiomes partout.
+   (préfixe .adia- pour ne heurter aucun style existant d'un module)
+   --------------------------------------------------------------------- */
+
+.adia{font-family:var(--adia-font);color:var(--adia-text);background:var(--adia-bg)}
+
+/* Barre supérieure commune (coque Suite) — marine */
+.adia-topbar{display:flex;align-items:center;gap:16px;padding:14px 26px;
+  background:var(--adia-header);color:#fff}
+.adia-logo{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.18);
+  display:grid;place-items:center;font-weight:800;font-size:17px;color:#fff}
+
+/* Cartes */
+.adia-card{background:var(--adia-card);border:1px solid var(--adia-line);
+  border-radius:var(--adia-radius);padding:16px;box-shadow:var(--adia-shadow)}
+
+/* Boutons */
+.adia-btn{border:none;border-radius:var(--adia-radius-sm);padding:10px 15px;
+  font:inherit;font-weight:600;cursor:pointer;background:var(--adia-action);color:#fff}
+.adia-btn:hover{background:var(--adia-action-hover)}
+.adia-btn.soft{background:var(--adia-action-soft);color:var(--adia-action)}
+.adia-btn.ghost{background:#fff;color:var(--adia-action);border:1px solid var(--adia-line)}
+.adia-btn.danger{background:#fff;color:var(--adia-danger);border:1px solid var(--adia-danger-bg)}
+.adia-btn.sm{padding:7px 11px;font-size:13px}
+
+/* Pastilles de statut (teinte pleine, texte blanc) */
+.adia-pill{font-size:11px;font-weight:800;border-radius:var(--adia-radius-pill);
+  padding:4px 11px;color:#fff;display:inline-block}
+.adia-pill.attente{background:var(--adia-attente)}
+.adia-pill.valide{background:var(--adia-valide)}
+.adia-pill.cours{background:var(--adia-cours)}
+.adia-pill.termine{background:var(--adia-termine)}
+.adia-pill.refuse{background:var(--adia-refuse)}
+
+/* Pastilles douces (fond teinté + texte assorti) — états de file/journal */
+.adia-tag{font-size:10px;font-weight:800;border-radius:var(--adia-radius-pill);
+  padding:3px 9px;display:inline-block}
+.adia-tag.attente{background:var(--adia-warning-bg);color:var(--adia-warning-text)}
+.adia-tag.envoye,.adia-tag.valide{background:var(--adia-success-bg);color:var(--adia-success-text)}
+.adia-tag.cours{background:var(--adia-mod-stock-bg);color:var(--adia-mod-stock-text)}
+.adia-tag.erreur,.adia-tag.refuse{background:var(--adia-danger-bg);color:var(--adia-danger-text)}
+
+/* Badge de provenance / module */
+.adia-mod{font-size:10px;font-weight:800;border-radius:6px;padding:2px 7px;
+  letter-spacing:.04em;display:inline-block}
+.adia-mod.stock{background:var(--adia-mod-stock-bg);color:var(--adia-mod-stock-text)}
+.adia-mod.clinic{background:var(--adia-mod-clinic-bg);color:var(--adia-mod-clinic-text)}
+.adia-mod.link{background:var(--adia-mod-link-bg);color:var(--adia-mod-link-text)}
+.adia-mod.ste{background:var(--adia-mod-ste-bg);color:var(--adia-mod-ste-text)}
+
+/* Avatar à initiales */
+.adia-av{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;
+  color:#fff;font-weight:800;font-size:14px;background:var(--adia-header)}
+
+/* Chips */
+.adia-chip{font-size:11px;background:var(--adia-soft);color:var(--adia-text-2);
+  border-radius:var(--adia-radius-pill);padding:4px 9px;display:inline-flex;
+  align-items:center;gap:5px}
+
+/* Valeur monospace (références, lots, clés external_ref) */
+.adia-mono{font-family:var(--adia-mono);font-size:12px;color:var(--adia-action);font-weight:700}
+
+/* Sous-onglets (motif anti-scroll, identique à ADIA Stock) */
+.adia-tabs{display:flex;gap:6px;border-bottom:1px solid var(--adia-line);
+  margin-bottom:14px;flex-wrap:wrap}
+.adia-tab{padding:9px 14px;border:1px solid var(--adia-line);border-bottom:none;
+  border-radius:var(--adia-radius-sm) var(--adia-radius-sm) 0 0;background:var(--adia-separator);
+  cursor:pointer;font-weight:600;font-size:13px;color:var(--adia-text-2)}
+.adia-tab.active{background:#fff;color:var(--adia-action)}
+.adia-section{display:none}
+.adia-section.active{display:block}
