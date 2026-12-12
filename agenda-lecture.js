@@ -37,7 +37,9 @@
 
   function recomposer(im){
     var l=im.width, h=im.height;
-    var MAXI=2600; if(l>MAXI*1.5 || h>MAXI*2){ var r=Math.min(MAXI*1.5/l, MAXI*2/h); l=Math.round(l*r); h=Math.round(h*r); }   // très grande image : ramenée à une taille raisonnable
+    /* Grande image (photo d'écran prise au téléphone) : ramenée à 6 millions de points au plus.
+       Au-delà, la mémoire demandée fait recharger la page sur iPhone. */
+    var SURFACE=6e6; if(l*h>SURFACE){ var r=Math.sqrt(SURFACE/(l*h)); l=Math.max(1,Math.round(l*r)); h=Math.max(1,Math.round(h*r)); }
     var c=document.createElement("canvas"); c.width=l; c.height=h;
     var x=c.getContext("2d", { willReadFrequently:true }); x.fillStyle="#fff"; x.fillRect(0,0,l,h); x.drawImage(im,0,0,l,h);
     var d=x.getImageData(0,0,l,h), p=d.data;

@@ -67,6 +67,13 @@
   function planDe(cles, ex){ try{ return JSON.parse((cles||{})[EXERCICES[ex].plan]||"null"); }catch(e){ return null; } }
   function ficheDe(cles, ex){ try{ return JSON.parse((cles||{})[EXERCICES[ex].fiche]||"null"); }catch(e){ return null; } }
   function rempli(plan){ return !!(plan && (Object.keys(plan.teeth||{}).length || (plan.sessions||[]).some(function(s){ return String((s&&s.actes)||"").trim(); }))); }
+  function ficheRemplie(cles, ex){
+    var E=EXERCICES[ex], fi=ficheDe(cles, ex), passage=null, implants=null;
+    try{ passage=JSON.parse((cles||{})[E.passage]||"null"); }catch(e){}
+    try{ implants=JSON.parse((cles||{})[E.fiche.replace(/-v1$/,"-implants-v1")]||"null"); }catch(e){}
+    return !!(passage && (passage.nom||passage.dossier)) || !!(fi && (String(fi.date||"").trim() || String(fi.description||"").trim()))
+        || !!(Array.isArray(implants) && implants.length);
+  }
   function identite(cles, ex){
     var pl=planDe(cles, ex), fi=ficheDe(cles, ex), p=(pl&&pl.p)||{};
     var nom=String(p.nom||"").trim(), dossier=String(p.dossier||"").trim();
@@ -81,7 +88,8 @@
     if(p.dossier && id.dossier) return p.dossier===id.dossier ? "oui" : "non";
     var a=norme(nomComplet(p)), b=norme(id.nom);
     if(a && a===b) return "oui";
-    if(a && b && a.split("_")[0]===b.split("_")[0]) return "oui";                 // même nom de famille : prénom corrigé dans le plan
+    /* Un même nom de famille ne suffit pas (deux patients d'une même famille) : sans n° de dossier,
+       seul le nom complet identique, ou un plan identique sous un nom corrigé, désigne le même patient. */
     var avant=planDe(p.cles, ex), apres=planDe(cles, ex);
     if(rempli(avant) && JSON.stringify(avant.teeth)===JSON.stringify(apres&&apres.teeth)) return "oui";   // même plan, nom corrigé
     return "non";
@@ -135,6 +143,7 @@
     var e=etat(), p=trouver(e, id); if(!p) throw new Error("Patient introuvable.");
     var ex=p.exercice, E=EXERCICES[ex];
     ranger(ex, e);
+    poser(e);                    // le patient précédent est rangé AVANT de toucher aux places : si la mémoire est pleine, on s'arrête ici, rien n'est perdu
     p=trouver(e, id);
     if(e.actif[ex]!==p.id){
       var cles=(p.cles && p.cles[E.plan]) ? p.cles : clesNeuves(p, ex);
@@ -163,11 +172,11 @@
   function modifier(id, d){
     var e=etat(), p=trouver(e, id); if(!p) return null;
     var ex=p.exercice, E=EXERCICES[ex], enService=e.actif[ex]===p.id;
-    if(enService) ranger(ex, e), p=trouver(e, id);
+    if(enService){ ranger(ex, e); p=trouver(e, id); if(!p) return null; enService=e.actif[ex]===p.id; }   // le rangement a pu changer le patient en service
     var avant={ nom:p.nom, prenom:p.prenom, dossier:p.dossier, complet:nomComplet(p), exercice:p.exercice };
     ["nom","prenom","dossier","heure","motif","jour"].forEach(function(k){ if(d[k]!==undefined) p[k]=String(d[k]).trim(); });
     if(d.exercice && d.exercice!==p.exercice){
-      if(p.cles && rempli(planDe(p.cles, ex))) throw new Error("Ce patient a déjà un plan en "+E.nom.toLowerCase()+" : son exercice ne peut plus être changé ici.");
+      if(p.cles && (rempli(planDe(p.cles, ex)) || ficheRemplie(p.cles, ex))) throw new Error("Ce patient a déjà un plan ou une fiche d\u2019intervention en "+E.nom.toLowerCase()+" : son exercice ne peut plus être changé ici.");
       if(enService){ E.places.concat(E.proprietaires).forEach(function(c){ localStorage.removeItem(c); }); e.actif[ex]=null; enService=false; }
       p.exercice=d.exercice; p.cles=null;
     }
@@ -181,10 +190,27 @@
         nouvelleCle=[slug(pl.p.dossier), slug(pl.p.nom).toUpperCase()].join("|");
         p.cles[E.plan]=JSON.stringify(pl);
       }
+      var debutAvant=null, debutApres=null;
       if(fi){
+        debutAvant=[slug(fi.dossier), slug(fi.nom).toUpperCase(), slug(fi.prenom)].join("|")+"|";
         if(norme(fi.nom)===norme(avant.nom) || !fi.nom){ fi.nom=p.nom; fi.prenom=p.prenom; }
         if((fi.dossier||"")===avant.dossier) fi.dossier=p.dossier;
+        debutApres=[slug(fi.dossier), slug(fi.nom).toUpperCase(), slug(fi.prenom)].join("|")+"|";
         p.cles[E.fiche]=JSON.stringify(fi);
+      }
+      /* consignes, passeport, traçabilité, labo : rangés sous « dossier|NOM|prénom|date », ils suivent aussi */
+      if(debutAvant && debutApres && debutAvant!==debutApres && debutAvant!=="|||"){
+        var vus={};
+        E.docs.concat([{ parFiche:"adia-passeport-v1" }]).forEach(function(doc){
+          if(!doc.parFiche || vus[doc.parFiche]) return; vus[doc.parFiche]=1;
+          var o=json(doc.parFiche), change=false; if(!o) return;
+          Object.keys(o).forEach(function(k){
+            if(k.indexOf(debutAvant)!==0) return;
+            var n=debutApres+k.slice(debutAvant.length);
+            if(!(n in o)){ o[n]=o[k]; delete o[k]; change=true; }
+          });
+          if(change) localStorage.setItem(doc.parFiche, JSON.stringify(o));
+        });
       }
       /* les saisies du devis et du devis à prévoir sont rangées sous « dossier|NOM » : elles suivent */
       if(ancienneCle && nouvelleCle && ancienneCle!==nouvelleCle) E.docs.forEach(function(doc){
@@ -206,7 +232,7 @@
   function retirer(id){
     var e=etat(), p=trouver(e, id); if(!p) return null;
     var ex=p.exercice, E=EXERCICES[ex], enService=e.actif[ex]===p.id;
-    if(enService){ ranger(ex, e); p=trouver(e, id); }
+    if(enService){ ranger(ex, e); p=trouver(e, id); if(!p) return null; enService=e.actif[ex]===p.id; }
     var garde={ patient:JSON.parse(JSON.stringify(p)), enService:enService, proprietaires:{} };
     if(enService){
       E.proprietaires.forEach(function(c){ garde.proprietaires[c]=lire(c); });
@@ -222,7 +248,8 @@
     var e=etat(), p=garde.patient, ex=p.exercice, E=EXERCICES[ex];
     if(trouver(e, p.id)) return;
     e.liste.push(p);
-    if(garde.enService && !e.actif[ex] && identite(photo(ex), ex).nom===""){
+    var enPlace=identite(photo(ex), ex);
+    if(garde.enService && !e.actif[ex] && !enPlace.nom && !enPlace.dossier){
       E.places.forEach(function(c){ if(p.cles && typeof p.cles[c]==="string") localStorage.setItem(c, p.cles[c]); });
       Object.keys(garde.proprietaires||{}).forEach(function(c){ if(garde.proprietaires[c]!==null) localStorage.setItem(c, garde.proprietaires[c]); });
       e.actif[ex]=p.id;
@@ -238,7 +265,7 @@
     var pl=planDe(cles, ex), fi=ficheDe(cles, ex), passage=null;
     try{ passage=JSON.parse(cles[E.passage]||"null"); }catch(x){}
     var planFait=rempli(pl);
-    var ficheFaite=!!(passage && (passage.nom||passage.dossier)) || !!(fi && (String(fi.date||"").trim() || String(fi.description||"").trim()));
+    var ficheFaite=ficheRemplie(cles, ex);
     var clePlan=pl&&pl.p ? [slug(pl.p.dossier), slug(pl.p.nom).toUpperCase()].join("|") : null;
     var debutFiche=p.dossier ? slug(p.dossier)+"|" : "|"+slug(p.nom).toUpperCase()+"|";
     var implants=!!(passage && passage.implants && passage.implants.length);

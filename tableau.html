@@ -310,7 +310,8 @@
       +'<p>'+[p.heure?esc(p.heure):"", esc(p.motif), p.dossier?"Dossier n° "+esc(p.dossier):"Sans n° de dossier", (p.exercice==="omni"?"Omnipratique":"Implantologie")].filter(Boolean).join(" · ")+'</p>'
       +'</div><button type="button" class="bouton" id="corriger">Corriger</button></div><ol class="parcours">';
     av.forEach(function(d,i){
-      h+='<li><a href="'+esc(d.page)+'" data-doc="'+d.id+'" class="'+(d.fait?"fait":"")+'"><span class="num">'+(i+1)+'</span>'
+      /* pas d'adresse dans href : « ouvrir dans un nouvel onglet » chargerait la fiche sans mettre ce patient en service */
+      h+='<li><a href="#" role="button" data-page="'+esc(d.page)+'" data-doc="'+d.id+'" class="'+(d.fait?"fait":"")+'"><span class="num">'+(i+1)+'</span>'
         +'<span class="t">'+esc(d.titre)+(d.attente && d.attente!=="à ouvrir" ? '<span class="a">'+esc(d.attente)+'</span>' : "")+'</span>'
         +'<span class="etat'+(d.fait?" fait":"")+'">'+(d.fait?"✓ Fait":(d.id===suivant?"À faire":"—"))+'</span></a></li>';
     });
@@ -332,7 +333,7 @@
     e.preventDefault();
     try{ P.ouvrir(choisi); sessionStorage.setItem("adia-tableau-choisi", choisi); }
     catch(err){ alert("Ce patient n’a pas pu être ouvert : "+err.message); return; }
-    location.href=a.getAttribute("href");
+    location.href=a.getAttribute("data-page");
   });
 
   /* ---------- ajouter, corriger, retirer ---------- */
@@ -370,7 +371,7 @@
   $("annulerBtn").addEventListener("click", function(){ if(garde){ P.remettre(garde); choisi=garde.patient.id; garde=null; } clearTimeout(minuterie); $("annuler").hidden=true; tout(); });
 
   /* ---------- image d'agenda ---------- */
-  var lus=[], lecteur=null;
+  var lus=[], lecteur=null, lecture=0;     // lecture : numéro de la lecture en cours ; un résultat d'une lecture abandonnée est ignoré
   function etape(n){ [1,2,3].forEach(function(i){ $("aEtape"+i).hidden=i!==n; }); $("aValider").hidden=n!==3; $("aAutre").hidden=n!==3; $("aTitre").textContent=n===3?"Vérifiez avant d’ajouter":"Image de l’agenda"; }
   function chargerLecteur(){
     if(window.Tesseract) return Promise.resolve();
@@ -379,8 +380,11 @@
   }
   $("btnAgenda").addEventListener("click", function(){ $("aMsg").textContent=""; etape(1); $("dlgAgenda").showModal(); chargerLecteur().catch(function(){}); });
   $("aAnnuler").addEventListener("click", function(){ $("dlgAgenda").close(); });
-  $("dlgAgenda").addEventListener("close", function(){ lus=[]; $("aLignes").innerHTML=""; $("aFichier").value=""; });
-  $("aAutre").addEventListener("click", function(){ $("aMsg").textContent=""; etape(1); });
+  $("dlgAgenda").addEventListener("close", function(){
+    lecture++; lus=[]; $("aLignes").innerHTML=""; $("aFichier").value="";
+    try{ ADIAAgenda.fermer(); }catch(e){}                                   // le programme de lecture quitte la mémoire
+  });
+  $("aAutre").addEventListener("click", function(){ lecture++; $("aMsg").textContent=""; etape(1); });
   var depot=$("aDepot");
   depot.addEventListener("click", function(){ $("aFichier").click(); });
   depot.addEventListener("keydown", function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); $("aFichier").click(); } });
@@ -397,10 +401,12 @@
   function exerciceSelonMotif(m){ return /implant|greffe|sinus|chirurg|pilier|membrane|comblement|rog\b|prf\b/i.test(m||"") ? "implanto" : "omni"; }
   function lireImage(fichier){
     if(!fichier || !/^image\//.test(fichier.type||"image/")){ $("aMsg").textContent="Ce fichier n’est pas une image."; return; }
+    var moi=++lecture;
     etape(2); $("aBarre").style.width="8%";
     chargerLecteur().then(function(){
-      return ADIAAgenda.lire(fichier, function(a){ $("aBarre").style.width=Math.round(10+a*88)+"%"; });
+      return ADIAAgenda.lire(fichier, function(a){ if(moi===lecture) $("aBarre").style.width=Math.round(10+a*88)+"%"; });
     }).then(function(res){
+      if(moi!==lecture) return;
       $("aFichier").value="";
       if(!res.rdv.length){ etape(1); $("aMsg").textContent="Aucun rendez-vous n’a été reconnu sur cette image. Essayez la vue « jour » de l’agenda, en plein écran, ou ajoutez les patients à la main."; return; }
       var deja=P.liste(), jour=P.aujourdhui(), mode=localStorage.getItem("adia-tableau-agenda-exercice")||"motif";
@@ -410,7 +416,7 @@
         return { garder:!double, double:double, heure:r.heure, nom:r.nom, prenom:r.prenom, motif:r.motif, doute:r.confiance<75, estimee:r.heureEstimee, exercice:mode==="motif"?exerciceSelonMotif(r.motif):mode };
       });
       dessinerLignes(); etape(3);
-    }).catch(function(err){ etape(1); $("aMsg").textContent="La lecture n’a pas abouti : "+(err&&err.message||err)+" Vous pouvez ajouter les patients à la main."; });
+    }).catch(function(err){ if(moi!==lecture) return; etape(1); $("aMsg").textContent="La lecture n’a pas abouti : "+(err&&err.message||err)+" Vous pouvez ajouter les patients à la main."; });
   }
   function dessinerLignes(){
     var h='<div class="ligne entetes"><span></span><span>Heure</span><span>Nom</span><span>Prénom</span><span>Motif</span><span>Exercice</span></div>';
@@ -450,7 +456,8 @@
     var jour=$("aJour").value||P.aujourdhui(), n=0;
     lus.forEach(function(r){
       if(!r.garder || !r.nom.trim()) return;
-      var m=/^(\d{1,2})\s?[h:.]\s?(\d{2})?$/i.exec(r.heure.trim()), heure=m?("0"+m[1]).slice(-2)+":"+(m[2]||"00"):"";
+      var m=/^(\d{1,2})\s*(?:[h:.]\s*(\d{2})?|(\d{2}))?$/i.exec(r.heure.trim()), heure="";     // 9h30, 9:30, 9 h 30, 0930, 9h, 9
+      if(m && +m[1]<=23 && +(m[2]||m[3]||0)<=59) heure=("0"+m[1]).slice(-2)+":"+(m[2]||m[3]||"00");
       P.ajouter({ nom:r.nom.toUpperCase(), prenom:r.prenom, heure:heure, motif:r.motif, exercice:r.exercice, jour:jour, origine:"agenda" }); n++;
     });
     $("dlgAgenda").close(); if(jour!==P.aujourdhui()) voirTous=true; tout();
