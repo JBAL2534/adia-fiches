@@ -427,7 +427,6 @@
 
 <script src="praticiens.js"></script>
 <script src="patients.js"></script>
-<script src="agenda-lecture.js"></script>
 <script>
 (function(){
   "use strict";
@@ -629,16 +628,18 @@
   function heureDouteuse(h){ var m=/^\D*(\d{1,2})\D+(\d{2})\D*$/.exec(h||""); return !!m && (+m[2])%5!==0; }      // un rendez-vous tombe rarement hors des 5 minutes : lecture à vérifier
   var lus=[], lecteur=null, lecture=0;     // lecture : numéro de la lecture en cours ; un résultat d'une lecture abandonnée est ignoré
   function etape(n){ [1,2,3].forEach(function(i){ $("aEtape"+i).hidden=i!==n; }); $("aValider").hidden=n!==3; $("aAutre").hidden=n!==3; $("aTitre").textContent=n===3?"Vérifiez avant d’ajouter":"Image de l’agenda"; }
+  /* Tout ce qui sert à lire une image (17 Ko + 60 Ko, puis 4,6 Mo à la première lecture) n'est chargé que si l'on ouvre « Image de l'agenda ». */
+  function script(src){ return new Promise(function(res, rej){ var s=document.createElement("script"); s.src=src; s.onload=res; s.onerror=function(){ rej(new Error("Le programme de lecture d’image n’a pas pu être chargé.")); }; document.head.appendChild(s); }); }
   function chargerLecteur(){
-    if(window.Tesseract) return Promise.resolve();
-    if(!lecteur) lecteur=new Promise(function(res, rej){ var s=document.createElement("script"); s.src="ocr/tesseract.min.js"; s.onload=res; s.onerror=function(){ lecteur=null; rej(new Error("Le programme de lecture d’image n’a pas pu être chargé.")); }; document.head.appendChild(s); });
+    if(window.Tesseract && window.ADIAAgenda) return Promise.resolve();
+    if(!lecteur) lecteur=Promise.all([ window.Tesseract ? null : script("ocr/tesseract.min.js"), window.ADIAAgenda ? null : script("agenda-lecture.js") ]).catch(function(e){ lecteur=null; throw e; });
     return lecteur;
   }
   $("btnAgenda").addEventListener("click", function(){ $("aMsg").textContent=""; etape(1); $("dlgAgenda").showModal(); chargerLecteur().catch(function(){}); });
   $("aAnnuler").addEventListener("click", function(){ $("dlgAgenda").close(); });
   $("dlgAgenda").addEventListener("close", function(){
     lecture++; lus=[]; $("aLignes").innerHTML=""; $("aFichier").value=""; oublierImage();
-    try{ ADIAAgenda.fermer(); }catch(e){}                                   // le programme de lecture quitte la mémoire
+    try{ if(window.ADIAAgenda) ADIAAgenda.fermer(); }catch(e){}                                   // le programme de lecture quitte la mémoire
   });
   $("aAutre").addEventListener("click", function(){ lecture++; $("aMsg").textContent=""; oublierImage(); etape(1); });
   var depot=$("aDepot");
