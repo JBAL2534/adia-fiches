@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Essai — lecture des images d'agenda fictives</title>
+<style>body{font:15px/1.5 -apple-system,Segoe UI,Arial,sans-serif;margin:20px;color:#10233d}table{border-collapse:collapse;margin:8px 0 22px}td,th{border:1px solid #cfd8e3;padding:4px 8px;text-align:left}.ko{background:#fde8ed}.ok{background:#e7f6ee}</style>
+</head>
+<body>
+<h1>Lecture des trois images d'agenda fictives</h1>
+<p>Chaque image est lue sur ce poste, puis comparée à la liste exacte (<code>verite.json</code>). Adresse : ajouter <code>?mode=6</code> ou <code>?facteur=2</code> pour essayer d'autres réglages.</p>
+<div id="out">Lecture en cours…</div>
+<script src="../../ocr/tesseract.min.js"></script>
+<script src="../../agenda-lecture.js"></script>
+<script>
+(async function(){
+  var q=new URLSearchParams(location.search), opt={ mode:q.get("mode")||"", facteur:+q.get("facteur")||0 };
+  var IMAGES=["agenda-1-liste.png","agenda-2-grille.png","agenda-3-deux-fauteuils.jpg"];
+  var verite=await (await fetch("verite.json")).json(), out=document.getElementById("out"), bilan=[];
+  function esc(t){ return String(t).replace(/[&<>]/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c]; }); }
+  out.innerHTML="";
+  for(var n=0;n<IMAGES.length;n++){
+    var t0=performance.now();
+    var blob=await (await fetch(IMAGES[n])).blob();
+    var res=await ADIAAgenda.lire(blob, null, opt), duree=Math.round(performance.now()-t0);
+    var ok={heure:0,nom:0,prenom:0,motif:0,tout:0}, lignes="";
+    verite.forEach(function(v){
+      var r=res.rdv.find(function(x){ return x.nom===v.nom; }) || res.rdv.find(function(x){ return x.heure===v.heure; }) || {heure:"",nom:"",prenom:"",motif:""};
+      var c={ heure:r.heure===v.heure, nom:r.nom===v.nom, prenom:r.prenom===v.prenom, motif:r.motif===v.motif };
+      ["heure","nom","prenom","motif"].forEach(function(k){ if(c[k]) ok[k]++; });
+      if(c.heure&&c.nom&&c.prenom&&c.motif) ok.tout++;
+      lignes+="<tr><td>"+esc(v.heure+" "+v.nom+" "+v.prenom+" — "+v.motif)+"</td>"+["heure","nom","prenom","motif"].map(function(k){ return "<td class='"+(c[k]?"ok":"ko")+"'>"+esc(r[k]||"∅")+"</td>"; }).join("")+"</tr>";
+    });
+    var enTrop=res.rdv.filter(function(x){ return !verite.some(function(v){ return v.nom===x.nom || v.heure===x.heure; }); });
+    bilan.push({ image:IMAGES[n], duree_ms:duree, sur:verite.length, ok:ok, lus:res.rdv.length, en_trop:enTrop.map(function(x){ return x.heure+" "+x.nom+" "+x.prenom+" | "+x.motif; }) });
+    out.insertAdjacentHTML("beforeend","<h2>"+IMAGES[n]+" — "+ok.tout+"/"+verite.length+" lignes entièrement justes ("+duree+" ms)</h2><table><tr><th>Attendu</th><th>Heure</th><th>Nom</th><th>Prénom</th><th>Motif</th></tr>"+lignes+"</table>"+(enTrop.length?"<p>Lignes en trop : "+esc(JSON.stringify(enTrop))+"</p>":""));
+  }
+  window.__bilan=bilan; document.title="FINI";
+})().catch(function(e){ document.getElementById("out").textContent="Erreur : "+e.message; window.__bilan={erreur:String(e&&e.message||e)}; document.title="FINI"; });
+</script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Essai local — patients du jour</title>
+<style>body{font:17px/1.55 -apple-system,Segoe UI,Arial,sans-serif;margin:0;padding:28px 20px;background:#eef1f5;color:#10233d}main{max-width:640px;margin:auto;background:#fff;border:1px solid #dbe2ec;border-radius:16px;padding:22px}button,a.b{display:block;width:100%;margin:10px 0 0;min-height:52px;border-radius:12px;border:1px solid #173a63;background:#173a63;color:#fff;font:inherit;font-weight:700;text-align:center;line-height:50px;text-decoration:none;cursor:pointer}button.clair{background:#fff;color:#173a63}p.ok{color:#067a55;font-weight:700}</style>
+</head>
+<body>
+<main>
+<h1 style="margin-top:0;font-size:24px">Essai local de la maquette</h1>
+<p>Cette page ne fonctionne que sur ce poste (adresse « localhost »). Elle ouvre les fiches sans passer par la licence et, si vous le voulez, remplit la liste avec des <b>patients fictifs</b>.</p>
+<button id="ouvrir">1. Ouvrir l’accès sur ce poste d’essai</button>
+<button id="exemples" class="clair">2. Ajouter six patients fictifs pour aujourd’hui</button>
+<a class="b" href="../tableau.html">3. Aller aux patients du jour</a>
+<button id="vider" class="clair" style="border-color:#b0243a;color:#b0243a">Vider la liste de patients de ce poste d’essai</button>
+<p id="msg" class="ok"></p>
+<p style="font-size:14px;color:#5b6779">Images d’agenda fictives à déposer dans la maquette : dossier <code>essais/agenda/</code> (<a href="agenda/agenda-1-liste.png">liste</a>, <a href="agenda/agenda-2-grille.png">grille colorée</a>, <a href="agenda/agenda-3-deux-fauteuils.jpg">deux fauteuils, très petit</a>). Mesure chiffrée : <a href="agenda/mesure.html">mesure.html</a>.</p>
+</main>
+<script src="../patients.js"></script>
+<script>
+(function(){
+  var local=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname), msg=document.getElementById("msg");
+  if(!local){ document.querySelector("main").innerHTML="<p>Cette page d’essai ne fonctionne que sur un poste local.</p>"; return; }
+  function b64(o){ return btoa(JSON.stringify(o)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
+  document.getElementById("ouvrir").onclick=function(){
+    /* Faux laissez-passer, valable sur ce poste d'essai seulement : l'hébergeur réel le refuserait (signature absente). */
+    var fin=Date.now()+30*24*3600*1000;
+    var jeton=b64({alg:"none"})+"."+b64({app:"fiches",exp:Math.floor(fin/1000),essai:true})+".essai-local";
+    localStorage.setItem("adia-acces-service","http://127.0.0.1:9");      // aucun appel au vrai service de licences
+    localStorage.setItem("adia-acces-v1", JSON.stringify({ jeton:jeton, etat:"active", expire:fin, dernierContact:Date.now(), poste:"Poste d’essai" }));
+    msg.textContent="Accès ouvert sur ce poste d’essai.";
+  };
+  document.getElementById("exemples").onclick=function(){
+    [["08:30","DURAND","Élise","Contrôle + détartrage","omni"],["09:00","MARTINEAU","Paul","Pose implant 36","implanto"],["10:00","LE GOFF","Maëlle","Empreinte couronne 14","omni"],
+     ["11:00","D'ANGELO","Rosa","Dépose sutures","implanto"],["14:00","PETITJEAN","Hugo","Extraction 48","omni"],["15:30","LEFÈVRE","Noël","Greffe osseuse secteur 2","implanto"]]
+    .forEach(function(r){ ADIAPatients.ajouter({ heure:r[0], nom:r[1], prenom:r[2], motif:r[3], exercice:r[4], origine:"essai" }); });
+    msg.textContent="Six patients fictifs ajoutés.";
+  };
+  document.getElementById("vider").onclick=function(){ if(confirm("Vider la liste de patients de ce poste d’essai ?")){ localStorage.removeItem(ADIAPatients.CLE); msg.textContent="Liste vidée."; } };
+})();
+</script>
+</body>
+</html>

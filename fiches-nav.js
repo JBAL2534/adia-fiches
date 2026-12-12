@@ -133,6 +133,12 @@
     nav.id="adiaNav"; nav.className="noprint"; nav.setAttribute("aria-label","Documents de l'intervention");
     document.documentElement.classList.add("adiaRail");
     var marque=document.createElement("a"); marque.className="rail adiaNavMarque"; marque.href="index.html#"+(OMNI?"omnipratique":"implantologie"); marque.textContent="‹ ADIA Fiches"; marque.title="Retour à l\u2019accueil";
+    /* Maquette « patients du jour » : sur un poste où le tableau de bord a été ouvert, on y revient d'un toucher. */
+    try{ if(localStorage.getItem("adia-tableau-retour")==="1"){
+      marque.className="adiaNavMarque"; marque.href="tableau.html"; marque.textContent="‹ Patients"; marque.title="Retour aux patients du jour";
+      marque.style.cssText="flex:0 0 auto;background:rgba(255,255,255,.16);color:#fff";
+      marque.addEventListener("click",function(){ try{ if(window.adiaAvantNavigation) window.adiaAvantNavigation(); }catch(e){} });
+    } }catch(e){}
     nav.appendChild(marque);
     var titre=document.createElement("div"); titre.className="rail adiaNavTitre"; titre.textContent=OMNI?"Omnipratique":"Implantologie"; nav.appendChild(titre);
     DOCS.forEach(function(d,i){

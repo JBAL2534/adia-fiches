@@ -1,0 +1,274 @@
+/* ADIA Fiches — plusieurs patients sur le poste (maquette du tableau de bord).
+
+   Les fiches ne connaissent qu'UN patient « en cours » par exercice : elles lisent et
+   écrivent toujours aux mêmes places du navigateur (plan, fiche d'intervention…).
+   On ne touche pas à cela. Ce fichier tient, à côté, une LISTE de patients :
+     - ouvrir un patient = ranger dans la liste celui qui occupait les places,
+       puis recopier à ces places le plan et la fiche du patient choisi ;
+     - revenir au tableau de bord = ranger de nouveau.
+   Les fiches fonctionnent donc exactement comme avant, sans modification.
+
+   Les devis, consignes, passeports, fiches de laboratoire et traçabilités rangent déjà
+   leurs saisies patient par patient : ils n'ont pas besoin d'être déplacés.
+
+   Tout reste dans le navigateur de ce poste. Rien n'est envoyé. */
+(function(){
+  "use strict";
+  var CLE="adia-patients-v1";
+  var EXERCICES={
+    implanto:{ nom:"Implantologie", plan:"bitton_fiche_current", fiche:"fiche-intervention-v1", passage:"adia-fiches-handoff-v1",
+      places:["bitton_fiche_current","fiche-intervention-v1","fiche-intervention-implants-v1","fiche-intervention-customs-v1","adia-fiches-handoff-v1"],
+      proprietaires:["adia-srv-proprietaire","adia-srv-plan-proprietaire"],
+      listes:{ actsList:"bitton_acts", correspondents:"bitton_correspondents" },
+      docs:[
+        { id:"plan", page:"plan-de-traitement.html", titre:"Plan de traitement" },
+        { id:"devis", page:"devis-chirurgie.html", titre:"Devis", parPlan:"chir-devis-v1" },
+        { id:"aprevoir", page:"devis-a-prevoir.html", titre:"Devis prothétique à prévoir", parPlan:"aprevoir-v1" },
+        { id:"fiche", page:"fiche-intervention.html", titre:"Fiche d’intervention" },
+        { id:"consignes", page:"consignes-chirurgie.html", titre:"Consignes au patient", parFiche:"chir-consignes-v1" },
+        { id:"liaison", page:"liaison-prothese.html", titre:"Fiche de liaison prothèse", apresFiche:true },
+        { id:"passeport", page:"passeport-implantaire.html", titre:"Passeport implantaire", parFiche:"adia-passeport-v1" },
+        { id:"tracabilite", page:"tracabilite.html", titre:"Traçabilité", parFiche:"adia-tracabilite-v1" }
+      ] },
+    omni:{ nom:"Omnipratique", plan:"omni_plan_current", fiche:"omni-fiche-v1", passage:"adia-omni-handoff-v1",
+      places:["omni_plan_current","omni-fiche-v1","omni-fiche-implants-v1","omni-fiche-customs-v1","omni-fiche-actes-v1","adia-omni-handoff-v1"],
+      proprietaires:["adia-srv-omni-proprietaire","adia-srv-omniplan-proprietaire"],
+      listes:{ actsList:"omni_plan_acts", correspondents:"bitton_correspondents" },
+      docs:[
+        { id:"plan", page:"plan-omnipratique.html", titre:"Plan de traitement" },
+        { id:"devis", page:"devis-omnipratique.html", titre:"Devis", parPlan:"omni-devis-v1" },
+        { id:"aprevoir", page:"devis-a-prevoir.html?profil=omni", titre:"Devis prothétique à prévoir", parPlan:"omni-aprevoir-v1" },
+        { id:"fiche", page:"fiche-omnipratique.html", titre:"Fiche d’intervention" },
+        { id:"labo", page:"labo-omnipratique.html", titre:"Fiche de laboratoire", parFiche:"omni-labo-v1" },
+        { id:"consignes", page:"consignes-omnipratique.html", titre:"Consignes au patient", parFiche:"omni-consignes-v1" },
+        { id:"tracabilite", page:"tracabilite-omnipratique.html", titre:"Traçabilité", parFiche:"omni-tracabilite-v1" }
+      ] }
+  };
+
+  function lire(c){ try{ return localStorage.getItem(c); }catch(e){ return null; } }
+  function json(c){ try{ return JSON.parse(lire(c)||"null"); }catch(e){ return null; } }
+  function slug(s){ return String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9]+/g,"_").replace(/^_+|_+$/g,""); }   // même règle que fiches-commun.js
+  function norme(s){ return slug(s).toUpperCase(); }
+  function aujourdhui(){ var d=new Date(); return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2); }
+  function nouvelId(){ return "pt"+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+
+  function etat(){
+    var e=json(CLE);
+    if(!e || !Array.isArray(e.liste)) e={ version:1, actif:{}, liste:[] };
+    e.actif=e.actif||{};
+    return e;
+  }
+  function poser(e){ localStorage.setItem(CLE, JSON.stringify(e)); }
+  function trouver(e, id){ for(var i=0;i<e.liste.length;i++) if(e.liste[i].id===id) return e.liste[i]; return null; }
+  function nomComplet(p){ return [p.nom, p.prenom].filter(Boolean).join(" ").trim(); }
+
+  /* ---------- ce qui occupe les places des fiches ---------- */
+  function photo(ex){ var o={}; EXERCICES[ex].places.forEach(function(c){ var v=lire(c); if(v!==null) o[c]=v; }); return o; }
+  function planDe(cles, ex){ try{ return JSON.parse((cles||{})[EXERCICES[ex].plan]||"null"); }catch(e){ return null; } }
+  function ficheDe(cles, ex){ try{ return JSON.parse((cles||{})[EXERCICES[ex].fiche]||"null"); }catch(e){ return null; } }
+  function rempli(plan){ return !!(plan && (Object.keys(plan.teeth||{}).length || (plan.sessions||[]).some(function(s){ return String((s&&s.actes)||"").trim(); }))); }
+  function identite(cles, ex){
+    var pl=planDe(cles, ex), fi=ficheDe(cles, ex), p=(pl&&pl.p)||{};
+    var nom=String(p.nom||"").trim(), dossier=String(p.dossier||"").trim();
+    if(!nom && fi) nom=[fi.nom, fi.prenom].filter(Boolean).join(" ").trim();
+    if(!dossier && fi) dossier=String(fi.dossier||"").trim();
+    return { nom:nom, dossier:dossier };
+  }
+  /* Ce qui est aux places des fiches est-il bien le patient p ? */
+  function estLui(p, cles, ex){
+    var id=identite(cles, ex);
+    if(!id.nom && !id.dossier) return "vide";
+    if(p.dossier && id.dossier) return p.dossier===id.dossier ? "oui" : "non";
+    var a=norme(nomComplet(p)), b=norme(id.nom);
+    if(a && a===b) return "oui";
+    if(a && b && a.split("_")[0]===b.split("_")[0]) return "oui";                 // même nom de famille : prénom corrigé dans le plan
+    var avant=planDe(p.cles, ex), apres=planDe(cles, ex);
+    if(rempli(avant) && JSON.stringify(avant.teeth)===JSON.stringify(apres&&apres.teeth)) return "oui";   // même plan, nom corrigé
+    return "non";
+  }
+
+  /* Range dans la liste ce qui occupe les places d'un exercice.
+     - c'est le patient en service : sa copie est mise à jour ;
+     - c'est quelqu'un d'autre (patient saisi directement dans un plan) : il entre dans la liste ;
+     - les places sont vides (« Nouveau patient » fait dans le plan) : on ne touche à rien. */
+  function ranger(ex, e){
+    var seul=!e; e=e||etat();
+    var cles=photo(ex), actif=trouver(e, e.actif[ex]), id=identite(cles, ex);
+    var lui=actif ? estLui(actif, cles, ex) : (id.nom||id.dossier ? "non" : "vide");
+    if(lui==="oui"){
+      actif.cles=cles; actif.modifie=Date.now();
+      if(id.dossier) actif.dossier=id.dossier;
+    } else if(lui==="non"){
+      var connu=null;
+      e.liste.forEach(function(p){ if(!connu && p.exercice===ex && p!==actif && estLui(p, cles, ex)==="oui") connu=p; });
+      if(connu){ connu.cles=cles; connu.modifie=Date.now(); if(id.dossier) connu.dossier=id.dossier; e.actif[ex]=connu.id; }
+      else {
+        var mots=id.nom.split(/\s+/), nom=[], i=0;
+        while(i<mots.length && mots[i] && mots[i]===mots[i].toUpperCase()){ nom.push(mots[i]); i++; }
+        if(!nom.length && mots[0]){ nom.push(mots[0]); i=1; }
+        var n={ id:nouvelId(), nom:nom.join(" "), prenom:mots.slice(i).join(" "), dossier:id.dossier, exercice:ex,
+                heure:"", motif:"", jour:aujourdhui(), origine:"fiches", cree:Date.now(), modifie:Date.now(), cles:cles };
+        e.liste.push(n); e.actif[ex]=n.id;
+      }
+    } else { e.actif[ex]=null; }
+    if(seul) poser(e);
+    return e;
+  }
+  function rangerTout(){ var e=etat(); ranger("implanto", e); ranger("omni", e); poser(e); return e; }
+
+  /* Un plan vierge au nom du patient, avec les listes du cabinet de ce poste (comme « Nouveau patient » dans le plan). */
+  function clesNeuves(p, ex){
+    var E=EXERCICES[ex], enPlace=json(E.plan)||{};
+    var plan={ teeth:{}, alerts:{}, bprf:"", sessions:[{duree:"",actes:""}], activeTooth:null, activeSession:0,
+      p:{ nom:nomComplet(p), dossier:p.dossier||"", correspondant:"", date:"", allergies:"", atcd:"", complements:"" } };
+    ["actsList","alertsList","correspondents"].forEach(function(k){
+      if(enPlace[k]) plan[k]=enPlace[k];
+      else if(E.listes[k]){ var a=json(E.listes[k]); if(Array.isArray(a) && a.length) plan[k]=a; }
+    });
+    var o={}; o[E.plan]=JSON.stringify(plan);
+    o[E.fiche]=JSON.stringify({ nom:p.nom||"", prenom:p.prenom||"", dossier:p.dossier||"" });
+    return o;
+  }
+
+  /* Met un patient « en service » : les fiches s'ouvriront sur lui. */
+  function ouvrir(id){
+    var e=etat(), p=trouver(e, id); if(!p) throw new Error("Patient introuvable.");
+    var ex=p.exercice, E=EXERCICES[ex];
+    ranger(ex, e);
+    p=trouver(e, id);
+    if(e.actif[ex]!==p.id){
+      var cles=(p.cles && p.cles[E.plan]) ? p.cles : clesNeuves(p, ex);
+      E.places.forEach(function(c){ if(typeof cles[c]==="string") localStorage.setItem(c, cles[c]); else localStorage.removeItem(c); });
+      /* Le plan et la fiche vérifient à qui appartient ce qu'ils affichent (n° de dossier) avant d'écrire dans « docpatient ». */
+      E.proprietaires.forEach(function(c){ if(p.dossier) localStorage.setItem(c, p.dossier); else localStorage.removeItem(c); });
+      p.cles=cles; e.actif[ex]=p.id;
+    }
+    p.ouvert=Date.now();
+    poser(e);
+    return p;
+  }
+
+  function ajouter(d){
+    var e=etat();
+    var p={ id:nouvelId(), nom:String(d.nom||"").trim(), prenom:String(d.prenom||"").trim(), dossier:String(d.dossier||"").trim(),
+            exercice:d.exercice==="implanto"?"implanto":"omni", heure:String(d.heure||"").trim(), motif:String(d.motif||"").trim(),
+            jour:d.jour||aujourdhui(), origine:d.origine||"saisie", cree:Date.now(), modifie:Date.now(), cles:null };
+    if(!p.nom) throw new Error("Indiquez le nom du patient.");
+    e.liste.push(p); poser(e);
+    return p;
+  }
+
+  /* Corrige un patient. Nom, prénom ou n° de dossier corrigés suivent dans son plan et sa fiche
+     (tant qu'ils portaient l'ancien), et dans les saisies de ses devis et documents. */
+  function modifier(id, d){
+    var e=etat(), p=trouver(e, id); if(!p) return null;
+    var ex=p.exercice, E=EXERCICES[ex], enService=e.actif[ex]===p.id;
+    if(enService) ranger(ex, e), p=trouver(e, id);
+    var avant={ nom:p.nom, prenom:p.prenom, dossier:p.dossier, complet:nomComplet(p), exercice:p.exercice };
+    ["nom","prenom","dossier","heure","motif","jour"].forEach(function(k){ if(d[k]!==undefined) p[k]=String(d[k]).trim(); });
+    if(d.exercice && d.exercice!==p.exercice){
+      if(p.cles && rempli(planDe(p.cles, ex))) throw new Error("Ce patient a déjà un plan en "+E.nom.toLowerCase()+" : son exercice ne peut plus être changé ici.");
+      if(enService){ E.places.concat(E.proprietaires).forEach(function(c){ localStorage.removeItem(c); }); e.actif[ex]=null; enService=false; }
+      p.exercice=d.exercice; p.cles=null;
+    }
+    var identiteChange=(avant.complet!==nomComplet(p) || avant.dossier!==p.dossier) && p.exercice===avant.exercice;
+    if(identiteChange && p.cles){
+      var pl=planDe(p.cles, ex), fi=ficheDe(p.cles, ex), ancienneCle=null, nouvelleCle=null;
+      if(pl && pl.p){
+        ancienneCle=[slug(pl.p.dossier), slug(pl.p.nom).toUpperCase()].join("|");
+        if(norme(pl.p.nom)===norme(avant.complet) || !pl.p.nom) pl.p.nom=nomComplet(p);
+        if((pl.p.dossier||"")===avant.dossier) pl.p.dossier=p.dossier;
+        nouvelleCle=[slug(pl.p.dossier), slug(pl.p.nom).toUpperCase()].join("|");
+        p.cles[E.plan]=JSON.stringify(pl);
+      }
+      if(fi){
+        if(norme(fi.nom)===norme(avant.nom) || !fi.nom){ fi.nom=p.nom; fi.prenom=p.prenom; }
+        if((fi.dossier||"")===avant.dossier) fi.dossier=p.dossier;
+        p.cles[E.fiche]=JSON.stringify(fi);
+      }
+      /* les saisies du devis et du devis à prévoir sont rangées sous « dossier|NOM » : elles suivent */
+      if(ancienneCle && nouvelleCle && ancienneCle!==nouvelleCle) E.docs.forEach(function(doc){
+        if(!doc.parPlan) return;
+        var o=json(doc.parPlan); if(o && o[ancienneCle] && !o[nouvelleCle]){ o[nouvelleCle]=o[ancienneCle]; delete o[ancienneCle]; localStorage.setItem(doc.parPlan, JSON.stringify(o)); }
+      });
+      if(enService){
+        [E.plan, E.fiche].forEach(function(c){ if(typeof p.cles[c]==="string") localStorage.setItem(c, p.cles[c]); });
+        E.proprietaires.forEach(function(c){ if(p.dossier) localStorage.setItem(c, p.dossier); else localStorage.removeItem(c); });
+      }
+    }
+    p.modifie=Date.now();
+    poser(e);
+    return p;
+  }
+
+  /* Retire un patient de la liste de ce poste. Rend de quoi annuler. Les documents déjà enregistrés
+     dans son dossier (« docpatient ») ne sont pas touchés. */
+  function retirer(id){
+    var e=etat(), p=trouver(e, id); if(!p) return null;
+    var ex=p.exercice, E=EXERCICES[ex], enService=e.actif[ex]===p.id;
+    if(enService){ ranger(ex, e); p=trouver(e, id); }
+    var garde={ patient:JSON.parse(JSON.stringify(p)), enService:enService, proprietaires:{} };
+    if(enService){
+      E.proprietaires.forEach(function(c){ garde.proprietaires[c]=lire(c); });
+      E.places.concat(E.proprietaires).forEach(function(c){ localStorage.removeItem(c); });
+      e.actif[ex]=null;
+    }
+    e.liste=e.liste.filter(function(x){ return x.id!==id; });
+    poser(e);
+    return garde;
+  }
+  function remettre(garde){
+    if(!garde || !garde.patient) return;
+    var e=etat(), p=garde.patient, ex=p.exercice, E=EXERCICES[ex];
+    if(trouver(e, p.id)) return;
+    e.liste.push(p);
+    if(garde.enService && !e.actif[ex] && identite(photo(ex), ex).nom===""){
+      E.places.forEach(function(c){ if(p.cles && typeof p.cles[c]==="string") localStorage.setItem(c, p.cles[c]); });
+      Object.keys(garde.proprietaires||{}).forEach(function(c){ if(garde.proprietaires[c]!==null) localStorage.setItem(c, garde.proprietaires[c]); });
+      e.actif[ex]=p.id;
+    }
+    poser(e);
+  }
+
+  /* ---------- où en est chaque document ---------- */
+  function avancement(p){
+    var e=etat(); p=trouver(e, p.id)||p;                       // la liste montrée à l'écran ne porte pas les copies : on reprend le patient complet
+    var ex=p.exercice, E=EXERCICES[ex];
+    var cles=(e.actif[ex]===p.id) ? photo(ex) : (p.cles||{});
+    var pl=planDe(cles, ex), fi=ficheDe(cles, ex), passage=null;
+    try{ passage=JSON.parse(cles[E.passage]||"null"); }catch(x){}
+    var planFait=rempli(pl);
+    var ficheFaite=!!(passage && (passage.nom||passage.dossier)) || !!(fi && (String(fi.date||"").trim() || String(fi.description||"").trim()));
+    var clePlan=pl&&pl.p ? [slug(pl.p.dossier), slug(pl.p.nom).toUpperCase()].join("|") : null;
+    var debutFiche=p.dossier ? slug(p.dossier)+"|" : "|"+slug(p.nom).toUpperCase()+"|";
+    var implants=!!(passage && passage.implants && passage.implants.length);
+    var docs=E.docs.slice();
+    if(ex==="omni" && implants){
+      docs.push({ id:"liaison", page:"liaison-prothese.html?profil=omni", titre:"Fiche de liaison prothèse", apresFiche:true });
+      docs.push({ id:"passeport", page:"passeport-implantaire.html?profil=omni", titre:"Passeport implantaire", parFiche:"adia-passeport-v1" });
+    }
+    return docs.map(function(doc){
+      var fait=false, attente="";
+      if(doc.id==="plan") fait=planFait;
+      else if(doc.id==="fiche") fait=ficheFaite;
+      else if(doc.parPlan){ var o=json(doc.parPlan)||{}; fait=!!(clePlan && o[clePlan] && Object.keys(o[clePlan]).length); if(!planFait) attente="après le plan"; }
+      else if(doc.parFiche){ var s=json(doc.parFiche)||{}; fait=Object.keys(s).some(function(k){ return k.indexOf(debutFiche)===0 && s[k] && Object.keys(s[k]).length; }); if(!ficheFaite && doc.id!=="consignes") attente="après l’intervention"; }
+      else if(doc.apresFiche){ fait=false; if(!ficheFaite) attente="après l’intervention"; else attente="à ouvrir"; }
+      return { id:doc.id, page:doc.page, titre:doc.titre, fait:fait, attente:fait?"":attente };
+    });
+  }
+
+  function liste(){
+    var e=etat();
+    return e.liste.map(function(p){
+      return { id:p.id, nom:p.nom, prenom:p.prenom, dossier:p.dossier, exercice:p.exercice, heure:p.heure, motif:p.motif, jour:p.jour,
+               origine:p.origine, modifie:p.modifie, enService:e.actif[p.exercice]===p.id };
+    }).sort(function(a,b){ return (a.jour||"").localeCompare(b.jour||"") || (a.heure||"99").localeCompare(b.heure||"99") || a.nom.localeCompare(b.nom); });
+  }
+
+  /* Poids de la liste dans la mémoire du navigateur (en caractères), pour prévenir avant qu'elle ne soit pleine. */
+  function poids(){ return (lire(CLE)||"").length; }
+
+  window.ADIAPatients={ liste:liste, ajouter:ajouter, modifier:modifier, retirer:retirer, remettre:remettre, ouvrir:ouvrir,
+    ranger:rangerTout, avancement:avancement, poids:poids, aujourdhui:aujourdhui, EXERCICES:EXERCICES, CLE:CLE };
+})();
