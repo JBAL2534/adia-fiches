@@ -53,6 +53,11 @@
   #voletPatient > *{max-width:760px}
   .jours{display:flex;gap:8px;padding:12px 4px;position:sticky;top:0;background:var(--adia-surface);z-index:1}
   .jours button{appearance:none;border:1px solid var(--champ);background:#fff;color:var(--adia-text-2);border-radius:var(--adia-radius-pill);min-height:36px;padding:0 16px;font-size:0.875rem;font-weight:600;cursor:pointer;transition:background-color .15s,border-color .15s}
+  .ancien{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;min-height:56px;border-bottom:1px solid var(--adia-line);cursor:pointer}
+  .ancien:last-child{border-bottom:0}
+  .ancien input{width:22px;height:22px;justify-self:center}
+  .ancien b{display:block;font-weight:600;overflow-wrap:break-word}
+  .ancien small{display:block;font-size:0.875rem;line-height:1.25rem;color:var(--adia-muted)}
   .jours{flex-wrap:wrap}
   .cherche{flex:1 0 100%}
   .cherche input,#fPraticien{width:100%;min-height:44px;border:1px solid var(--champ);border-radius:var(--adia-radius-sm);padding:0 12px;font:inherit;color:var(--adia-text);background:#fff}
@@ -408,6 +413,21 @@
   </div>
 </dialog>
 
+<!-- Patients sans activité depuis 12 mois : on continue, ou on retire -->
+<dialog id="dlgAnciens" aria-labelledby="nTitre" aria-describedby="nTexte">
+  <div class="corps">
+    <h2 id="nTitre">Patients sans activité depuis 12 mois</h2>
+    <div class="dedans">
+      <p class="texte" id="nTexte">Cochez ceux à retirer de la liste de ce poste. Les autres restent un an de plus. Ce qui est classé dans leur dossier n’est pas touché.</p>
+      <div id="nLignes"></div>
+    </div>
+    <div class="pied">
+      <button type="button" class="bouton" id="nPlusTard">Plus tard</button>
+      <button type="button" class="bouton plein" id="nValider">Tous les garder</button>
+    </div>
+  </div>
+</dialog>
+
 <!-- Liste commune au poste, ou une liste par praticien : seulement quand le poste a plusieurs praticiens -->
 <dialog id="dlgListe" aria-labelledby="lTitre">
   <div class="corps">
@@ -531,6 +551,35 @@
   $("fCherche").addEventListener("input", function(){ dessinerListe(); });
   function sansAccent(t){ return String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(); }
 
+  /* ---------- douze mois : on continue, ou on retire ----------
+     Rien ne quitte la liste sans réponse. Non coché = gardé un an de plus (certains traitements durent plus d'un an). */
+  function ouvrirAnciens(){
+    var vieux=P.anciens().filter(function(p){ return !seulementMoi() || aMoi(p); });
+    $("nLignes").innerHTML=vieux.map(function(p){
+      var av=P.avancement(p), faits=av.filter(function(d){ return d.fait; }).length;
+      return '<label class="ancien"><input type="checkbox" data-id="'+p.id+'"><span><b>'+esc((p.nom+" "+p.prenom).trim())+'</b>'
+        +'<small>Dernière activité : '+esc(new Date(p.dernier).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}))+' · '+faits+' sur '+av.length
+        +(plusieurs() && nomPraticien(p.praticien) ? ' · '+esc(nomPraticien(p.praticien)) : "")+'</small></span></label>';
+    }).join("");
+    boutonAnciens(); $("dlgAnciens").showModal();
+  }
+  function cochesAnciens(){ return [].map.call($("nLignes").querySelectorAll("input:checked"), function(c){ return c.getAttribute("data-id"); }); }
+  function boutonAnciens(){
+    var n=cochesAnciens().length, b=$("nValider");
+    b.textContent=n ? "Retirer "+n+" patient"+(n>1?"s":"") : "Tous les garder";
+    b.className="bouton "+(n?"danger":"plein");
+  }
+  $("nLignes").addEventListener("change", boutonAnciens);
+  $("nPlusTard").addEventListener("click", function(){ $("dlgAnciens").close(); });
+  $("nValider").addEventListener("click", function(){
+    var retirer=cochesAnciens(), garder=[].map.call($("nLignes").querySelectorAll("input:not(:checked)"), function(c){ return c.getAttribute("data-id"); });
+    retirer.forEach(function(id){ P.retirer(id); if(choisi===id){ choisi=null; document.body.classList.remove("un-patient"); } });
+    P.prolonger(garder);
+    $("dlgAnciens").close(); tout();
+    var r=retirer.length, g=garder.length;
+    dire((r ? r+" patient"+(r>1?"s":"")+" retiré"+(r>1?"s":"")+" de la liste" : "")+(r&&g?", ":"")+(g ? g+" gardé"+(g>1?"s":"")+" un an de plus" : "")+".", 6000);
+  });
+
   /* ---------- liste ---------- */
   var MAX_LIGNES=150;                                          // au-delà, on cherche par le nom plutôt que de tout dessiner
   function dessinerListe(){
@@ -563,6 +612,8 @@
         +'</button>';
     });
     if(!voirTous && autres) h+='<button type="button" class="autres" data-voir-tous>'+autres+' patient'+(autres>1?"s":"")+' d’autres jours — les voir</button>';
+    var vieux=P.anciens().filter(function(p){ return !seulementMoi() || aMoi(p); });
+    if(vieux.length) h+='<button type="button" class="autres" data-anciens>'+vieux.length+' patient'+(vieux.length>1?"s":"")+' sans activité depuis 12 mois — continuer ou retirer</button>';
     if(coupe) h+='<p class="vide">'+coupe+' patient'+(coupe>1?"s":"")+' plus ancien'+(coupe>1?"s":"")+' : cherchez un nom pour les retrouver.</p>';
     $("liste").innerHTML=h;
     [].forEach.call(document.querySelectorAll("[data-jours]"), function(b){ b.setAttribute("aria-pressed", (b.getAttribute("data-jours")==="tous")===voirTous); });
@@ -628,6 +679,7 @@
 
   $("liste").addEventListener("click", function(e){
     if(e.target.closest("[data-voir-tous]")){ voirTous=true; dessinerListe(); return; }
+    if(e.target.closest("[data-anciens]")){ ouvrirAnciens(); return; }
     var b=e.target.closest(".patient"); if(!b) return;
     choisi=b.getAttribute("data-id"); document.body.classList.add("un-patient"); tout();
     $("voletPatient").scrollTop=0; rejouer($("voletPatient"), "arrive");
@@ -852,10 +904,9 @@
   window.addEventListener("pageshow", function(e){ if(e.persisted) rafraichir(); });
   document.addEventListener("visibilitychange", function(){ if(!document.hidden && !$("dlgPatient").open && !$("dlgAgenda").open) rafraichir(); });
   window.addEventListener("storage", function(e){ if(e.key===P.CLE) tout(); else if(e.key==="adia-praticiens-v1" || e.key===CLE_LISTE){ appliquerListe(); tout(); } });
-  /* douze mois sur le poste : les patients anciens passent en réserve, ceux de plus d'un an quittent la liste */
+  /* douze mois sur le poste : les patients anciens passent en réserve ; au-delà d'un an, la liste pose la question */
   P.entretenir().then(function(r){
-    if(r.retires || r.reserves) tout();
-    if(r.retires) dire(r.retires+" patient"+(r.retires>1?"s":"")+" sans activité depuis plus de 12 mois "+(r.retires>1?"ont":"a")+" quitté la liste.", 8000);
+    if(r.reserves) tout();
   });
 })();
 </script>

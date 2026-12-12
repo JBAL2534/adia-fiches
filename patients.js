@@ -310,10 +310,26 @@
        - au bout de 30 jours sans activité, le plan et la fiche d'un patient passent dans la RÉSERVE
          du navigateur (bien plus grande, toujours sur ce poste) ; le patient reste dans la liste
          et tout revient à sa place dès qu'on le rouvre ;
-       - au bout de 12 mois sans activité, le patient quitte la liste.
+       - au bout de 12 mois sans activité, rien n'est retiré d'office (certains traitements durent plus
+         d'un an) : le tableau pose la question, patient par patient — le garder un an de plus, ou le retirer.
      Rien n'est envoyé nulle part. */
   var RESERVE_JOURS=30, DUREE_MOIS=12, JOUR=86400000;
-  function dernier(p){ var j=p.jour ? new Date(p.jour+"T12:00:00").getTime() : 0; return Math.max(j||0, p.ouvert||0, p.modifie||0, p.cree||0); }
+  function dernier(p){ var j=p.jour ? new Date(p.jour+"T12:00:00").getTime() : 0; return Math.max(j||0, p.ouvert||0, p.modifie||0, p.cree||0, p.prolonge||0); }
+  function limiteAnciens(){ var d=new Date(); d.setMonth(d.getMonth()-DUREE_MOIS); return d.getTime(); }
+  /* Les patients sans activité depuis plus de 12 mois, à qui la question est à poser. */
+  function anciens(){
+    var e=etat(), lim=limiteAnciens();
+    return e.liste.filter(function(p){ return e.actif[p.exercice]!==p.id && dernier(p)<lim; })
+      .map(function(p){ return { id:p.id, nom:p.nom, prenom:p.prenom, dossier:p.dossier, exercice:p.exercice, praticien:p.praticien||"", dernier:dernier(p) }; })
+      .sort(function(a,b){ return a.dernier-b.dernier; });
+  }
+  /* « On continue » : ces patients restent, et la question ne reviendra que dans 12 mois. */
+  function prolonger(ids){
+    var e=etat(), n=0;
+    (ids||[]).forEach(function(id){ var p=trouver(e, id); if(p){ p.prolonge=Date.now(); n++; } });
+    if(n) poser(e);
+    return n;
+  }
   function figer(p){
     var ex=p.exercice, E=EXERCICES[ex], cles=p.cles||{}, pl=planDe(cles, ex), passage=null;
     try{ passage=JSON.parse(cles[E.passage]||"null"); }catch(x){}
@@ -339,13 +355,10 @@
       });
     });
   }
-  /* À appeler à l'ouverture du tableau. Rend { retires, reserves }. */
+  /* À appeler à l'ouverture du tableau. Rend { reserves }. Ne retire jamais personne. */
   function entretenir(){
-    var e=etat(), maintenant=Date.now(), limite=new Date(); limite.setMonth(limite.getMonth()-DUREE_MOIS);
-    var avant=e.liste.length;
-    e.liste=e.liste.filter(function(p){ return e.actif[p.exercice]===p.id || dernier(p)>=limite.getTime(); });
-    var res={ retires:avant-e.liste.length, reserves:0 };
-    if(res.retires) poser(e);
+    var e=etat(), maintenant=Date.now();
+    var res={ reserves:0 };
     if(!window.indexedDB) return Promise.resolve(res);
     try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(x){}      // demande au navigateur de ne pas vider ce poste de lui-même
     var aRanger=e.liste.filter(function(p){ return p.cles && !p.reserve && e.actif[p.exercice]!==p.id && dernier(p)<maintenant-RESERVE_JOURS*JOUR; })
@@ -381,6 +394,6 @@
   /* Poids de la liste dans la mémoire du navigateur (en caractères), pour prévenir avant qu'elle ne soit pleine. */
   function poids(){ return (lire(CLE)||"").length; }
 
-  window.ADIAPatients={ liste:liste, ajouter:ajouter, modifier:modifier, retirer:retirer, remettre:remettre, ouvrir:ouvrir, marquer:marquer, entretenir:entretenir, reprendre:reprendre,
+  window.ADIAPatients={ liste:liste, ajouter:ajouter, modifier:modifier, retirer:retirer, remettre:remettre, ouvrir:ouvrir, marquer:marquer, entretenir:entretenir, reprendre:reprendre, anciens:anciens, prolonger:prolonger,
     ranger:rangerTout, avancement:avancement, poids:poids, aujourdhui:aujourdhui, EXERCICES:EXERCICES, CLE:CLE };
 })();
