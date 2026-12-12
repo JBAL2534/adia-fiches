@@ -6,13 +6,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Fiche de laboratoire – v1.4</title>
-<meta name="theme-color" content="#173a63">
+<meta name="theme-color" content="#123b63">
 <link rel="icon" href="icon-192.png">
 <script src="dossier-patient.js"></script>
 <script src="fiches-commun.js"></script>
 <script src="fiches-nav.js" defer></script>
 <style>
-  :root{ --bleu:#173a63; --gris:#555; }
+  :root{ --bleu:#123b63; --gris:#555; }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
   body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#111;background:#eceff3;line-height:1.4}
@@ -240,7 +240,7 @@
       +[["nom","Nom et prénom"],["initiales","Anonymisée : initiales + référence"],["reference","Anonymisée : référence seule"]].map(function(o){ return '<option value="'+o[0]+'"'+(anonymat()===o[0]?" selected":"")+'>'+o[1]+'</option>'; }).join("")
       +'</select></label>'+(anonymat()!=="nom" ? ' — le nom ne figure ni sur la fiche imprimée, ni dans le Word, ni dans le nom du fichier.'+(data.dossier?'':' <b style="color:#b0243a">Aucun n° de dossier : écrivez une référence à la main.</b>') : '')+'</div>';
     h+='<div class="hint noprint" style="margin:8px 0 0">Préparée depuis <b>'+(planMode?"le plan de traitement":"la fiche d’intervention")+'</b>.'
-      +(autre?' <a href="#" id="autreSource" style="color:#173a63">Utiliser plutôt '+(planMode?"la fiche d’intervention":"le plan de traitement")+'</a>':'')+'</div>';
+      +(autre?' <a href="#" id="autreSource" style="color:#123b63">Utiliser plutôt '+(planMode?"la fiche d’intervention":"le plan de traitement")+'</a>':'')+'</div>';
     if(planMode){
       h+='<div class="hint noprint" style="margin:6px 0 0"><label>Travaux de : <select id="choixSeance" style="font-size:14px;padding:5px 8px;border-radius:7px;border:1px solid #9fb0c6">'
         +data.seances.map(function(n){ return '<option value="'+n+'"'+(data.seance===n?" selected":"")+'>Séance n° '+(n+1)+'</option>'; }).join("")

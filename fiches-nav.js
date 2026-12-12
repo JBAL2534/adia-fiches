@@ -46,13 +46,14 @@
     function page(h){ return h.split("?")[0]; }
     var st=document.createElement("style");
     st.textContent=
-      "#adiaNav{position:sticky;top:0;z-index:90;display:flex;gap:6px;padding:6px 8px;background:#173a63;"
-      +"font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.18)}"
+      "@font-face{font-family:'Inter';font-style:normal;font-weight:100 900;font-display:swap;src:url('fonts/InterVariable.woff2') format('woff2')}"
+      +"#adiaNav{position:sticky;top:0;z-index:90;display:flex;gap:6px;padding:6px 8px;background:#123b63;"
+      +"font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.18)}"
       +"#adiaNav a{flex:1 1 0;min-width:0;min-height:44px;display:flex;align-items:center;justify-content:center;"
       +"padding:0 6px;border-radius:9px;color:#dbe7f5;text-decoration:none;font-size:15px;font-weight:600;"
       +"white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
       +"#adiaNav a:hover{background:rgba(255,255,255,.14);color:#fff}"
-      +"#adiaNav a[aria-current=page]{background:#fff;color:#173a63}"
+      +"#adiaNav a[aria-current=page]{background:#fff;color:#123b63}"
       +"@media (max-width:480px){#adiaNav{gap:3px;padding:5px 4px;overflow-x:auto}#adiaNav a{font-size:13px;padding:0 6px;flex:1 0 auto}}"
       // Grand écran : la barre devient un menu fixe à gauche, avec le nom complet des documents.
       +"#adiaNav .rail{display:none}#adiaNav .long{display:none}"
@@ -64,7 +65,7 @@
       +"#adiaNav .rail{display:block}#adiaNav a.rail{display:flex}#adiaNav .long{display:inline}#adiaNav .court{display:none}"
       +"#adiaNav a{flex:0 0 auto;justify-content:flex-start;padding:0 10px;font-size:15px;white-space:normal;line-height:1.2;min-height:42px}"
       +"#adiaNav a .n{flex:0 0 22px;width:22px;height:22px;line-height:22px;margin-right:9px;border-radius:50%;background:rgba(255,255,255,.18);font-size:12px;text-align:center}"
-      +"#adiaNav a[aria-current=page] .n{background:#173a63;color:#fff}"
+      +"#adiaNav a[aria-current=page] .n{background:#123b63;color:#fff}"
       +"#adiaNav a.adiaNavMarque{font-size:17px;font-weight:800;color:#fff;margin-bottom:6px}"
       +"#adiaNav .adiaNavTitre{margin:10px 10px 4px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#a9c3e0;font-weight:700}"
       +"#adiaNav #adiaNavPraticien{margin-top:10px;border-radius:11px !important;padding:8px 10px !important;min-height:0}"
@@ -162,7 +163,7 @@
         var nomActif=""; pr.liste.forEach(function(p){ if(p.id===pr.actif) nomActif=p.nom; });
         var puce=document.createElement("a"); puce.id="adiaNavPraticien"; puce.href="index.html#praticiens";
         puce.textContent="👤 "+(nomActif||"?"); puce.title="Praticien en service sur ce poste — changer depuis l\u2019accueil";
-        puce.style.cssText="flex:0 0 auto;background:#fff;color:#173a63;border-radius:999px;padding:0 12px;font-size:14px";
+        puce.style.cssText="flex:0 0 auto;background:#fff;color:#123b63;border-radius:999px;padding:0 12px;font-size:14px";
         nav.appendChild(puce);
         window.addEventListener("storage", function(ev){
           if(ev.key!=="adia-praticiens-v1") return;

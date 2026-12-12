@@ -15,7 +15,7 @@
 export const config = {
   runtime: "nodejs",
   // Tout, sauf ce qu'il faut pour s'activer et se documenter.
-  matcher: ["/((?!acces\\.html|acces\\.js|reglages\\.js|praticiens\\.js|manuel\\.html|manuel-chirurgie\\.html|sw\\.js|icon-192\\.png|icon-512\\.png|logo-cds\\.png|favicon\\.ico|[a-z-]+\\.webmanifest).*)"],
+  matcher: ["/((?!acces\\.html|acces\\.js|reglages\\.js|praticiens\\.js|manuel\\.html|manuel-chirurgie\\.html|sw\\.js|fonts/InterVariable\\.woff2|icon-192\\.png|icon-512\\.png|logo-cds\\.png|favicon\\.ico|[a-z-]+\\.webmanifest).*)"],
 };
 
 const EMETTEUR = "https://licences.adia-academie.ai";

@@ -9,13 +9,13 @@
 <link rel="manifest" href="omni.webmanifest">
 <script src="fiches-nav.js" defer></script>
 <script src="dossier-patient.js"></script>
-<meta name="theme-color" content="#173a63">
+<meta name="theme-color" content="#123b63">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-title" content="Fiche">
 <style>
   :root{
-    --bleu:#1a3e6f; --gris:#555; --bord:#333; --ok:#1e7a3a; --surl:#fff3b0;
+    --bleu:#123b63; --gris:#555; --bord:#333; --ok:#1e7a3a; --surl:#fff3b0;
   }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
@@ -147,7 +147,7 @@
   .page{ max-width:900px; margin:22px auto 46px; background:#fff; border-radius:18px;
     box-shadow:0 12px 34px rgba(20,40,80,.12); padding:0; overflow:hidden; }
   .page > *:not(.hdr){ padding-left:26px; padding-right:26px; }
-  .hdr{ background:linear-gradient(160deg,#22528f,#173a63); color:#fff; display:flex;
+  .hdr{ background:linear-gradient(160deg,#22528f,#123b63); color:#fff; display:flex;
     align-items:center; justify-content:space-between; gap:18px; flex-wrap:wrap; padding:20px 26px; }
   .hdr #entete{ text-align:left; margin:0; flex:1 1 260px; }
   .hdr-title{ font:800 14px/1.2 -apple-system,"Segoe UI",Arial,sans-serif; letter-spacing:.16em;
@@ -156,7 +156,7 @@
   .ident{ background:#f7f9fc; border:1px solid #e4e9f2; border-radius:14px; padding:14px 16px; margin:16px 0; }
   .ident .row label{ color:#3a4a66; }
   section{ border-top:1px solid #e7ebf2; padding:16px 0; }
-  section > h2{ color:#173a63; font-size:15px; letter-spacing:.05em; }
+  section > h2{ color:#123b63; font-size:15px; letter-spacing:.05em; }
   input[type=text], textarea, select, input[type=date]{ border:1px solid #d3dae6; border-radius:10px; background:#fff; }
   input[type=text]:focus, textarea:focus, select:focus, input[type=date]:focus{
     outline:none; border-color:#2a5aa0; box-shadow:0 0 0 3px rgba(42,90,160,.15); }
@@ -411,7 +411,7 @@
     var inp="width:100%;padding:9px;margin:2px 0 8px;border:1px solid #ccc;border-radius:8px";
     var lab="font-size:12px;color:#555";
     ov.innerHTML="<form style='background:#fff;padding:20px;border-radius:12px;min-width:300px;max-width:380px;max-height:92vh;overflow:auto;font-family:sans-serif'>"
-      +"<h3 style='margin:0 0 10px;color:#173a63'>En-tête du cabinet</h3>"
+      +"<h3 style='margin:0 0 10px;color:#123b63'>En-tête du cabinet</h3>"
       +"<label style='"+lab+"'>Nom du dentiste</label><input id='enD' style='"+inp+"'>"
       +"<label style='"+lab+"'>Nom du cabinet</label><input id='enC' style='"+inp+"'>"
       +"<label style='"+lab+"'>Spécialité</label><input id='enS' placeholder='ex : Chirurgie implantaire' style='"+inp+"'>"
@@ -419,7 +419,7 @@
       +"<label style='"+lab+"'>Téléphone</label><input id='enT' placeholder='01 23 45 67 89' style='"+inp+"'>"
       +"<label style='"+lab+"'>Email</label><input id='enM' placeholder='cabinet@exemple.fr' style='"+inp+"'>"
       +"<label style='"+lab+"'>Logo</label><div style='display:flex;align-items:center;gap:10px;margin:2px 0 12px'><img id='enLp' style='max-height:46px;max-width:120px;border:1px solid #eee;border-radius:6px;display:none'><input id='enL' type='file' accept='image/*' style='flex:1;font-size:12px'><button type='button' id='enLrm' style='padding:6px 8px;border:1px solid #ccc;border-radius:6px;background:#f4f6f9;cursor:pointer;font-size:12px'>retirer</button></div>"
-      +"<div style='display:flex;gap:8px'><button type='submit' style='flex:1;padding:10px;border:none;border-radius:8px;background:#173a63;color:#fff;font-weight:600;cursor:pointer'>Enregistrer</button>"
+      +"<div style='display:flex;gap:8px'><button type='submit' style='flex:1;padding:10px;border:none;border-radius:8px;background:#123b63;color:#fff;font-weight:600;cursor:pointer'>Enregistrer</button>"
       +"<button type='button' id='enX' style='padding:10px;border:1px solid #ccc;border-radius:8px;background:#f4f6f9;cursor:pointer'>Annuler</button></div></form>";
     document.body.appendChild(ov);
     var q=function(id){ return ov.querySelector(id); };
@@ -1214,7 +1214,7 @@
       }
     });
     var tog=document.createElement("button"); tog.type="button"; tog.className="addbtn";
-    tog.style.cssText=sysEdit?"background:#1a7a3a;color:#fff;border:1px solid #1a7a3a":"background:#f4f6f9;color:#1a3e6f;border:1px solid #cbd2dc";
+    tog.style.cssText=sysEdit?"background:#1a7a3a;color:#fff;border:1px solid #1a7a3a":"background:#f4f6f9;color:#123b63;border:1px solid #cbd2dc";
     tog.textContent=sysEdit?"✓ Terminer":"✎ Modifier la liste";
     tog.addEventListener("click", function(){
       sysEdit=!sysEdit;
@@ -2123,7 +2123,7 @@
     function c(id){var el=document.getElementById(id);return el?el.checked:false;}
     function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
     function box(ck,label){ var L=esc(label); return "<span style='white-space:nowrap'><span style='font-size:13pt"+(ck?";color:#c0110f":"")+"'>"+(ck?"&#9746;":"&#9744;")+"</span> "+(ck?"<b style='color:#c0110f'>"+L+"</b>":L)+"</span>"; }
-    var NAVY="#173a63", RED="#c0110f";
+    var NAVY="#123b63", RED="#c0110f";
     var H3="font-size:11.5pt;color:"+NAVY+";font-weight:bold;margin:13px 0 4px;border-bottom:1.5px solid "+NAVY+";padding-bottom:2px";
     var letterhead=(function(){ var e=getEntete();
       var logo=e.logo?"<img src='"+e.logo+"' style='max-height:58px;max-width:210px'><br>":"";
@@ -2281,11 +2281,11 @@ window.adiaRetourCabinet=function(){ try{ localStorage.removeItem("adia-mode-cab
       var ov=document.createElement("div");
       ov.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center";
       ov.innerHTML="<form style='background:#fff;padding:20px;border-radius:12px;min-width:280px;font-family:sans-serif'>"
-        +"<h3 style='margin:0 0 10px;color:#1a3e6f'>Connexion ADIA (une fois)</h3>"
+        +"<h3 style='margin:0 0 10px;color:#123b63'>Connexion ADIA (une fois)</h3>"
         +"<p style='font-size:13px;color:#555;margin:0 0 10px'>Votre compte ADIA Clinic, pour la dictee IA.</p>"
         +"<input id='iaMail' type='email' placeholder='email' style='width:100%;padding:9px;margin:0 0 8px;border:1px solid #ccc;border-radius:8px'>"
         +"<input id='iaPwd' type='password' placeholder='mot de passe' style='width:100%;padding:9px;margin:0 0 12px;border:1px solid #ccc;border-radius:8px'>"
-        +"<div style='display:flex;gap:8px'><button type='submit' style='flex:1;padding:10px;border:none;border-radius:8px;background:#1a3e6f;color:#fff;font-weight:600;cursor:pointer'>Se connecter</button>"
+        +"<div style='display:flex;gap:8px'><button type='submit' style='flex:1;padding:10px;border:none;border-radius:8px;background:#123b63;color:#fff;font-weight:600;cursor:pointer'>Se connecter</button>"
         +"<button type='button' id='iaCancel' style='padding:10px;border:1px solid #ccc;border-radius:8px;background:#f4f6f9;cursor:pointer'>Annuler</button></div>"
         +"<div id='iaErr' style='color:#b0243a;font-size:13px;margin-top:8px'></div></form>";
       document.body.appendChild(ov);
@@ -2388,7 +2388,7 @@ window.adiaRetourCabinet=function(){ try{ localStorage.removeItem("adia-mode-cab
     rec.ondataavailable=function(e){ if(e.data.size) chunks.push(e.data); };
     rec.onstop=async function(){
       stream.getTracks().forEach(function(t){t.stop();});
-      recording=false; btn.textContent="🎤 Dicter la fiche"; btn.style.background="#1a3e6f";
+      recording=false; btn.textContent="🎤 Dicter la fiche"; btn.style.background="#123b63";
       var blob=new Blob(chunks,{type: rec.mimeType||"audio/webm"});
       if(blob.size<1200){ setMsg("Rien n'a été capté (micro muet ou dictée trop courte). Vérifiez que le BON micro est actif dans Windows, puis reparlez plus longtemps.",true); return; }
       var td;
@@ -2433,14 +2433,14 @@ window.adiaRetourCabinet=function(){ try{ localStorage.removeItem("adia-mode-cab
     var cab=window.adiaModeCabinet && window.adiaModeCabinet();
     var b=document.createElement("button"); b.id="iaDicteeBtn"; b.type="button";
     b.textContent="🎤 Dicter la fiche";
-    b.style.cssText="width:100%;padding:16px;font:700 19px/1 sans-serif;color:#fff;background:#1a3e6f;border:none;border-radius:12px;cursor:pointer";
+    b.style.cssText="width:100%;padding:16px;font:700 19px/1 sans-serif;color:#fff;background:#123b63;border:none;border-radius:12px;cursor:pointer";
     b.title="Dictée naturelle : l'IA remplit la fiche (connexion ADIA + internet)";
     b.addEventListener("click", function(){ if(window.adiaModeCabinet && window.adiaModeCabinet()) return; toggleRecord(b); });
     var msg=document.createElement("div"); msg.id="iaDicteeMsg"; msg.style.cssText="font-size:14px;font-weight:600;color:#1a7a3a;margin-top:8px;min-height:20px;padding:6px 8px;border-radius:8px;background:#eef3fa";
     if(cab){
       var av=document.createElement("div"); av.id="modeCabinet";
       av.style.cssText="font-size:13.5px;line-height:1.4;color:#334;background:#eef3fa;border:1px solid #cfdbec;border-radius:10px;padding:9px 11px";
-      av.innerHTML="🔒 <b>Mode cabinet</b> — aucune donnée du patient ne quitte le cabinet. La dictée IA est coupée : saisissez au clavier, ou utilisez la dictée intégrée de l’ordinateur dans chaque champ. <a href='#' id='reactIA' style='color:#1a3e6f'>Réactiver l’IA</a>";
+      av.innerHTML="🔒 <b>Mode cabinet</b> — aucune donnée du patient ne quitte le cabinet. La dictée IA est coupée : saisissez au clavier, ou utilisez la dictée intégrée de l’ordinateur dans chaque champ. <a href='#' id='reactIA' style='color:#123b63'>Réactiver l’IA</a>";
       wrap.appendChild(av);
       setTimeout(function(){ var a=document.getElementById("reactIA"); if(a) a.addEventListener("click",function(e){ e.preventDefault(); window.adiaReactiverIA(); }); },0);
     } else {
@@ -2564,7 +2564,7 @@ window.adiaRetourCabinet=function(){ try{ localStorage.removeItem("adia-mode-cab
     bloque=true;
     var off=document.getElementById("srvOffre"); if(!off) return;
     off.innerHTML="<div style='margin-top:6px;padding:8px 10px;border:1px solid #e3a0a8;background:#fdf0f1;border-radius:8px'>⚠️ La fiche du dossier n° "+esc(n)+" a été modifiée sur un autre poste le "+esc(fmt(po.enregistre))+". L\u2019enregistrement automatique est suspendu."
-      +" <button type='button' id='cfOuvrir' style='margin:4px 4px 0 6px;padding:6px 10px;border-radius:7px;border:1px solid #1a3e6f;background:#1a3e6f;color:#fff;font-weight:700;cursor:pointer'>Afficher l\u2019autre version</button>"
+      +" <button type='button' id='cfOuvrir' style='margin:4px 4px 0 6px;padding:6px 10px;border-radius:7px;border:1px solid #123b63;background:#123b63;color:#fff;font-weight:700;cursor:pointer'>Afficher l\u2019autre version</button>"
       +"<button type='button' id='cfGarder' style='margin-top:4px;padding:6px 10px;border-radius:7px;border:1px solid #b0243a;background:#fff;color:#b0243a;cursor:pointer'>Garder la mienne</button></div>";
     document.getElementById("cfOuvrir").addEventListener("click", function(){ poser(po.donnees); setVu(n, po.enregistre); setProprio(n); location.reload(); });
     document.getElementById("cfGarder").addEventListener("click", async function(){ bloque=false; off.innerHTML=""; if(await ecrire(n, snap(), true)){ dernier=JSON.stringify(snap()); dire("✓ Votre version est enregistrée ; l\u2019autre est gardée en copie dans le dossier."); } });
