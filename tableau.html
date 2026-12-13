@@ -9,6 +9,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
 <link rel="preload" href="fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="manifest" href="accueil.webmanifest">
 <link rel="stylesheet" href="adia-suite-tokens.css">
 <style>
   /* Charte « ADIA Suite » (fichier Figma « ADIA Suite — Charte et composants », pages Fondations et Composants) :
@@ -474,6 +475,12 @@
 
 <div id="annuler" role="status" aria-live="polite" hidden><span id="annulerTexte"></span><button type="button" id="annulerBtn" hidden></button></div>
 
+<script>
+/* fonctionnement sans internet : c'est désormais la page d'accueil, elle installe donc la mise en mémoire des fiches */
+if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
+  window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
+}
+</script>
 <script src="praticiens.js"></script>
 <script src="patients.js"></script>
 <script>

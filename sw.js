@@ -3,10 +3,13 @@
    la version en ligne (donc la plus récente) ; sans internet, ou si le réseau ne
    répond pas en 3 secondes, ou s'il renvoie une page d'erreur (panne de l'hébergeur),
    on sert la copie gardée. Aucune donnée de patient ici :
-   seuls les fichiers de l'application sont concernés. */
-var CACHE="adia-fiches-v60";
+   seuls les fichiers de l'application sont concernés.
+   Le programme de lecture d'image (dossier « ocr/ », 4,6 Mo) n'est pas pris d'avance : il est
+   gardé à sa première utilisation, pour ne pas charger chaque téléphone de ce qu'il n'utilise peut-être pas. */
+var CACHE="adia-fiches-v61";
 var FICHIERS=[
-  "./","index.html",
+  "./","index.html","tableau.html","patients.js","agenda-lecture.js",
+  "adia-suite-tokens.css","fonts/InterVariable.woff2",
   "fiche-intervention.html","plan-de-traitement.html","liaison-prothese.html",
   "passeport-implantaire.html","tracabilite.html",
   "fiche-omnipratique.html","plan-omnipratique.html","labo-omnipratique.html","devis-omnipratique.html","devis-a-prevoir.html","manuel.html",

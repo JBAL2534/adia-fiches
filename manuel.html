@@ -59,14 +59,14 @@
 <div class="page">
 
   <div class="noprint-bar">
-    <a href="index.html">← Accueil des fiches</a>
+    <a href="tableau.html">← Patients du jour</a>
     <button type="button" onclick="window.print()">🖨️ Imprimer ou enregistrer en PDF</button>
   </div>
 
   <header>
     <div class="sur">ADIA · Fiches du cabinet</div>
     <h1>Manuel d'utilisation</h1>
-    <p>Plan de traitement, devis, fiche d'intervention et documents qui en découlent, pour l'omnipratique et la chirurgie implantaire. Version du 30 novembre 2026.</p>
+    <p>Plan de traitement, devis, fiche d'intervention et documents qui en découlent, pour l'omnipratique et la chirurgie implantaire. Version du 13 décembre 2026.</p>
   </header>
 
   <nav class="sommaire">
@@ -75,6 +75,7 @@
       <li><a href="#principe">Le principe</a></li>
       <li><a href="#ouvrir">Ouvrir et installer les fiches</a></li>
       <li><a href="#reglages">Premiers réglages (une seule fois)</a></li>
+      <li><a href="#jour">Patients du jour : l'accueil des fiches</a></li>
       <li><a href="#patient">Un patient, du plan aux documents</a></li>
       <li><a href="#documents">Chaque document en détail</a></li>
       <li><a href="#sortir">Imprimer, Word, dossier du patient</a></li>
@@ -87,7 +88,7 @@
 
   <h2 id="principe"><span class="n">1</span>Le principe</h2>
   <p>Les fiches sont des pages qui s'ouvrent dans le navigateur. <b>On saisit une fois, dans le plan de traitement</b> : le patient, ses alertes médicales et les actes dent par dent. Tous les autres documents se remplissent ensuite à partir du plan, sans rien recopier.</p>
-  <p>La page d'accueil présente un menu à gauche : les deux exercices, puis les outils du poste (<b>Praticiens</b>, <b>Mes réglages</b>, <b>Manuel et installation</b>). Sur un téléphone, les exercices sont en haut et les outils du poste en bas de l'écran. Il existe deux ensembles de fiches :</p>
+  <p>Les fiches s'ouvrent sur <b>Patients du jour</b> : la liste des patients du jour et, pour chacun, ses documents dans l'ordre du parcours (partie 4). Le menu <span class="btn">☰</span> en haut à droite mène au reste : <b>Praticiens du poste</b>, <b>Mon exercice</b>, <b>Mes réglages</b>, ce manuel et <b>Toutes les fiches</b> (l'ancien accueil, avec les deux exercices).</p>
   <ul>
     <li><b>Omnipratique</b> : soins, endodontie, prothèse, parodontie, chirurgie, implants. Neuf documents.</li>
     <li><b>Implantologie</b> (chirurgie implantaire) : la version d'origine, centrée sur la chirurgie et la pose d'implants. Huit documents. Elle a aussi sa propre page d'accueil, installable seule, avec son manuel : <code>chirurgie.html</code>.</li>
@@ -168,11 +169,41 @@
   <h3>Plusieurs praticiens sur un même poste</h3>
   <p>Au secrétariat par exemple. Sur l'accueil, rubrique <b>Praticiens</b> du menu : saisissez « Dr Prénom NOM », puis <span class="btn">Ajouter un praticien</span>. Chacun garde son en-tête, son identité sur les devis (RPPS, ADELI) et ses honoraires. Un nouveau praticien reprend l'adresse et les honoraires du cabinet : complétez son en-tête et son identité dans un devis.</p>
   <p>Cliquez sur un nom pour le mettre en service. Il figure ensuite sur chaque fiche, en haut à droite de la barre bleue (« 👤 Dr … ») : <b>vérifiez-le avant chaque document</b>. Les patients ne changent pas : ils restent rangés par numéro de dossier.</p>
+  <p>Avec plusieurs praticiens, le menu de <b>Patients du jour</b> propose aussi <b>Liste des patients</b> : une liste commune au poste, ou une liste par praticien (partie 4).</p>
 
-  <h2 id="patient"><span class="n">4</span>Un patient, du plan aux documents</h2>
+  <h2 id="jour"><span class="n">4</span>Patients du jour : l'accueil des fiches</h2>
+  <p>C'est la page qui s'ouvre en premier. À gauche (en haut sur un téléphone), les patients du jour ; à droite, les documents du patient choisi, dans l'ordre du parcours. Le bouton bleu en bas de l'écran ouvre toujours la <b>prochaine étape</b> (« Ouvrir : Devis », par exemple).</p>
+  <h3>Mon exercice (une fois par poste)</h3>
+  <p>À la première ouverture, les fiches demandent votre exercice : <b>Omnipratique</b>, <b>Implantologie</b> ou <b>Les deux</b>. Avec un seul exercice, vous n'avez plus jamais à choisir : tous vos patients prennent le vôtre. Avec « Les deux », le choix se fait patient par patient. Se change par le menu <span class="btn">☰</span> › <b>Mon exercice</b>.</p>
+  <h3>Mettre les patients dans la liste</h3>
+  <ul>
+    <li><b>Un patient</b> : <span class="btn">＋ Ajouter</span>, puis nom, prénom, heure, motif et, si possible, le numéro de dossier.</li>
+    <li><b>Toute la journée d'un coup</b> : faites une capture d'écran de votre agenda, puis <span class="btn">Image de l'agenda</span> et déposez-la (ou collez-la avec <span class="btn">Ctrl</span> + <span class="btn">V</span>). Les rendez-vous lus s'affichent à côté de l'image : <b>comparez avec l'image, il peut en manquer</b>. Ce qui est en jaune est à relire. Corrigez si besoin, puis <span class="btn">Ajouter</span>.</li>
+    <li>Un patient saisi directement dans un plan de traitement entre aussi dans la liste.</li>
+  </ul>
+  <div class="encadre"><b>L'image de l'agenda est lue sur le poste</b>Elle n'est envoyée nulle part. La première lecture demande internet, le temps de charger le programme de lecture (environ 5 Mo) ; ensuite il reste sur le poste.</div>
+  <h3>Suivre un patient</h3>
+  <ol>
+    <li>Touchez le patient dans la liste : ses documents s'affichent. Une étape faite porte une coche verte ; la prochaine est en bleu.</li>
+    <li>Touchez une étape, ou le bouton bleu du bas, pour ouvrir le document. Le patient y est déjà.</li>
+    <li>Revenez par <span class="btn">‹ Patients</span> dans la barre bleue du document : l'étape faite se coche.</li>
+  </ol>
+  <p>Une étape grisée (« après l'intervention ») attend une étape précédente ; elle peut s'ouvrir quand même. Une étape inutile pour ce patient peut être sautée : le bouton bleu passe à la suivante. <span class="btn">Corriger</span> modifie le nom, l'heure, le motif ou le numéro de dossier, et permet de retirer le patient de la liste (on peut le remettre pendant 30 secondes).</p>
+  <h3>Les autres jours</h3>
+  <p><span class="btn">Tous les jours</span> montre tous les patients gardés sur le poste, les plus récents d'abord, avec une case pour <b>chercher un nom ou un numéro de dossier</b>.</p>
+  <p>Les patients restent dans la liste <b>douze mois</b> après leur dernière activité. Au-delà, rien n'est retiré d'office : une ligne en bas de la liste propose de les revoir, et vous cochez ceux à retirer ; les autres restent un an de plus (utile pour les traitements longs). Retirer un patient de la liste ne touche pas à ce qui est classé dans son dossier.</p>
+  <h3>Plusieurs praticiens sur le poste</h3>
+  <p>Menu <span class="btn">☰</span> › <b>Liste des patients</b> (visible seulement s'il y a plusieurs praticiens) :</p>
+  <ul>
+    <li><b>Liste commune au poste</b> : tous les patients, avec le nom de leur praticien ; le bouton <span class="btn">Mes patients</span> ne montre que ceux du praticien en service. Ouvrir le document d'un patient d'un confrère met ce confrère en service, pour que le document porte son en-tête.</li>
+    <li><b>Une liste par praticien</b> : seuls les patients du praticien en service s'affichent.</li>
+  </ul>
+  <p>C'est un rangement, pas un verrou : quiconque change de praticien en service voit sa liste.</p>
+
+  <h2 id="patient"><span class="n">5</span>Un patient, du plan aux documents</h2>
   <div class="encadre"><b>L'ordre à suivre</b>Plan de traitement → devis → devis à prévoir pour le correspondant → fiche d'intervention → laboratoire, consignes, traçabilité → liaison implantaire et passeport, si des implants sont posés.</div>
   <ol>
-    <li><b>Nouveau patient.</b> Dans le plan, bouton <span class="btn">＋ Nouveau patient</span> en haut à droite. Le plan et la fiche d'intervention repartent de zéro ; vos réglages et vos listes sont gardés.</li>
+    <li><b>Nouveau patient.</b> Le plus simple : l'ajouter dans <b>Patients du jour</b> (partie 4), puis ouvrir son plan. À défaut, dans le plan, bouton <span class="btn">＋ Nouveau patient</span> en haut à droite. Le plan et la fiche d'intervention repartent de zéro ; vos réglages et vos listes sont gardés.</li>
     <li><b>Le patient.</b> Nom et prénom, <b>numéro de dossier</b>, date, correspondant.</li>
     <li><b>Les alertes.</b> Cliquez sur les alertes concernées (elles passent en couleur), notez allergies et antécédents.</li>
     <li><b>L'odontogramme.</b> Cliquez sur le numéro d'une dent, puis sur les boutons d'actes : ils s'inscrivent sur la ligne de la dent. Vous pouvez aussi écrire directement dans la case.</li>
@@ -181,7 +212,7 @@
   </ol>
   <p>Les alertes, les allergies et les antécédents du plan sont repris dans la fiche d'intervention, puis dans les consignes au patient.</p>
 
-  <h2 id="documents"><span class="n">5</span>Chaque document en détail</h2>
+  <h2 id="documents"><span class="n">6</span>Chaque document en détail</h2>
   <h3>Devis</h3>
   <p>La chirurgie implantaire utilise le même modèle de devis, avec sa propre grille d'honoraires : voir le manuel de la chirurgie.</p>
   <p>Le modèle conventionnel en entente directe, sur deux pages en paysage, avec une ligne par dent et par acte du plan.</p>
@@ -212,25 +243,26 @@
   <h3>Fiche de liaison implantaire et passeport</h3>
   <p>Apparaissent dans la barre dès qu'un implant est saisi. La liaison sert au correspondant ou à la préparation par l'assistante (transferts, analogues, délais) ; ses références de pièces sont celles de <b>Nobel Biocare</b>. Le passeport suit le modèle de l'Ordre.</p>
 
-  <h2 id="sortir"><span class="n">6</span>Imprimer, Word, dossier du patient</h2>
+  <h2 id="sortir"><span class="n">7</span>Imprimer, Word, dossier du patient</h2>
   <table>
     <tr><th style="width:36%">Bouton</th><th>Effet</th></tr>
     <tr><td><span class="btn">🖨️ Imprimer</span></td><td>Impression, ou PDF en choisissant « Enregistrer au format PDF » comme imprimante. Les boutons et les aides n'apparaissent pas sur le papier.</td></tr>
     <tr><td><span class="btn">📝 Word</span></td><td>Télécharge le document au format Word.</td></tr>
     <tr><td><span class="btn">💾 Word dans le dossier</span></td><td>Enregistre le Word dans le dossier du patient (Chrome et Edge) : si le dossier « docpatient » est réglé, dans le sous-dossier qui porte son numéro, sinon dans le dossier choisi. Un document du même nom n'est jamais remplacé : le nouveau s'appelle « … (2) ». <b>C'est la voie à utiliser sans Connecteur.</b></td></tr>
-    <tr><td><span class="btn">📁 Classer dans le dossier (ADIA)</span> et <span class="btn">Importer le patient (ADIA)</span></td><td>Avec le Connecteur ADIA (version 0.5.7 ou plus depuis fiches.adia-academie.ai) sur un poste Windows : <b>Importer</b> reprend le patient lu dans Julie, <b>Classer</b> range le document directement dans son dossier. Voir la partie 8.</td></tr>
+    <tr><td><span class="btn">📁 Classer dans le dossier (ADIA)</span> et <span class="btn">Importer le patient (ADIA)</span></td><td>Avec le Connecteur ADIA (version 0.5.7 ou plus depuis fiches.adia-academie.ai) sur un poste Windows : <b>Importer</b> reprend le patient lu dans Julie, <b>Classer</b> range le document directement dans son dossier. Voir la partie 9.</td></tr>
   </table>
   <p>Tout texte d'un document se corrige en cliquant dessus avant d'imprimer. Les corrections sont retenues pour le patient.</p>
 
-  <h2 id="donnees"><span class="n">7</span>Où sont les données</h2>
+  <h2 id="donnees"><span class="n">8</span>Où sont les données</h2>
   <ul>
     <li><b>Tout reste sur votre poste</b>, dans le navigateur. Aucune donnée de patient n'est envoyée sur internet : l'adresse sert à charger les pages, et seule la vérification de la licence (e-mail, code de licence, identifiant anonyme du poste) passe par internet.</li>
     <li><b>Un poste ne voit pas ce qui est saisi sur un autre.</b> D'où l'intérêt du dossier « docpatient » (partie 3), qui garde le plan et la fiche de chaque patient sur votre serveur.</li>
+    <li><b>La liste des patients</b> (partie 4) est gardée sur le poste, douze mois après la dernière activité de chaque patient. Après trente jours sans activité, son plan et sa fiche passent dans une réserve du navigateur, toujours sur le poste, et reviennent dès qu'on le rouvre.</li>
     <li><b>Effacer les données de navigation</b> de Chrome ou d'Edge efface aussi le plan en cours et vos réglages. Ce qui a été rangé dans le dossier du patient est conservé.</li>
     <li>Le navigateur est un outil de préparation de documents : il ne remplace ni votre logiciel métier ni son dossier patient.</li>
   </ul>
 
-  <h2 id="connecteur"><span class="n">8</span>Le Connecteur ADIA</h2>
+  <h2 id="connecteur"><span class="n">9</span>Le Connecteur ADIA</h2>
   <p>Le Connecteur est un petit programme pour <b>Windows</b>, fourni avec ce manuel (fichier <code>ADIA_Connecteur.zip</code>, version 0.5.7). Il lit le patient ouvert dans le logiciel <b>Julie</b> et range les documents dans le dossier du patient, pour <b>ADIA Clinic</b> comme pour les fiches.</p>
   <div class="attention"><b>Le Connecteur est facultatif.</b>Les fiches fonctionnent entièrement sans lui, avec <span class="btn">💾 Word dans le dossier</span> et le dossier « docpatient » (partie 3). Il apporte deux boutons utiles si vous travaillez sous Windows avec Julie : <span class="btn">Importer le patient (ADIA)</span> et <span class="btn">📁 Classer dans le dossier (ADIA)</span>.</div>
   <h3>Installation (2 minutes, sans droits d'administrateur)</h3>
@@ -257,7 +289,7 @@
   </ol>
   <p>La notice complète, avec la vérification après installation et la désinstallation, est dans le fichier <code>LISEZ-MOI - notice du connecteur.txt</code> du paquet.</p>
 
-  <h2 id="limites"><span class="n">9</span>Ce que les fiches ne font pas</h2>
+  <h2 id="limites"><span class="n">10</span>Ce que les fiches ne font pas</h2>
   <ul>
     <li>Elles ne fournissent <b>aucun tarif ni aucune cotation</b> : vous saisissez et tenez à jour vos montants.</li>
     <li>Pas de télétransmission, pas de lien avec l'Assurance Maladie ni les complémentaires.</li>
@@ -266,21 +298,23 @@
     <li>La dictée vocale ne remplit pas les lignes d'actes.</li>
   </ul>
 
-  <h2 id="probleme"><span class="n">10</span>En cas de problème</h2>
+  <h2 id="probleme"><span class="n">11</span>En cas de problème</h2>
   <table>
     <tr><th style="width:40%">Ce que vous voyez</th><th>Que faire</th></tr>
     <tr><td>La page « Accès ADIA » s'affiche</td><td>Ce poste n'est pas encore activé, ou il a été libéré : saisissez e-mail, mot de passe et code de licence (partie 2).</td></tr>
     <tr><td>« Tous les postes de votre licence sont occupés »</td><td>Libérez un ancien poste (page Accès ADIA › <span class="btn">Libérer ce poste</span>), ou demandez une place de plus à ADIA.</td></tr>
     <tr><td>Bandeau rouge « Lecture seule »</td><td>Licence expirée, retirée, ou poste sans internet depuis plus de 30 jours. Connectez le poste à internet, puis page Accès ADIA › <span class="btn">Vérifier maintenant</span>. Sinon, contactez ADIA.</td></tr>
     <tr><td>Une nouveauté annoncée n'apparaît pas</td><td>Rechargez (Ctrl + R), fermez l'application, rouvrez-la, rechargez encore.</td></tr>
+    <tr><td>Un patient n'apparaît pas dans « Patients du jour »</td><td>Touchez <span class="btn">Tous les jours</span> : il est peut-être d'un autre jour. Cherchez son nom. En liste par praticien, vérifiez le praticien en service.</td></tr>
+    <tr><td>L'image de l'agenda est mal lue</td><td>Faites une capture plus grande (zoom de l'agenda), sans autre fenêtre par-dessus. Corrigez les lignes en jaune, ou <span class="btn">Ajouter une ligne</span> pour un rendez-vous manqué.</td></tr>
     <tr><td>Les documents portent « Dr Prénom NOM »</td><td>L'en-tête n'est pas enregistré : partie 3.</td></tr>
     <tr><td>Le patient n'apparaît pas dans un document</td><td>Vérifiez qu'il est saisi dans le plan, avec son numéro de dossier, puis cliquez sur <span class="btn">↻ Recharger</span> dans le document.</td></tr>
     <tr><td>Un bouton ne fait rien dans la fiche d'intervention</td><td>Vous êtes peut-être dans un écran de réglage des listes : cliquez sur <span class="btn">✓ Terminer</span> (bouton vert).</td></tr>
-    <tr><td>« Connecteur ADIA non trouvé »</td><td>Le Connecteur n'est pas installé, pas lancé, ou en version antérieure à 0.5.7 : vérifiez son icône dans la barre des tâches (partie 8). En attendant, utilisez <span class="btn">💾 Word dans le dossier</span>.</td></tr>
+    <tr><td>« Connecteur ADIA non trouvé »</td><td>Le Connecteur n'est pas installé, pas lancé, ou en version antérieure à 0.5.7 : vérifiez son icône dans la barre des tâches (partie 9). En attendant, utilisez <span class="btn">💾 Word dans le dossier</span>.</td></tr>
     <tr><td>Plan non enregistré dans le dossier du patient</td><td>Choisissez de nouveau le dossier « docpatient » et acceptez l'autorisation.</td></tr>
   </table>
 
-  <div class="pied">Fiches ADIA — manuel d'utilisation, version du 30 novembre 2026. Les exemples de ce manuel ne contiennent aucune donnée de patient.</div>
+  <div class="pied">Fiches ADIA — manuel d'utilisation, version du 13 décembre 2026. Les exemples de ce manuel ne contiennent aucune donnée de patient.</div>
 </div>
 </body>
 </html>
