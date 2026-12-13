@@ -363,3 +363,72 @@
     });
   });
 })();
+
+/* ---------- Bandeau rouge « Mise à jour disponible » ----------
+   Chaque poste garde une copie des fiches (fonctionnement sans internet), dont le nom porte le
+   numéro de version (« adia-fiches-v62 »). Le site en ligne annonce le sien dans sw.js.
+   Si le site est plus récent que le poste, un bandeau rouge le dit en haut de chaque page,
+   avec un bouton qui installe la mise à jour et recharge la page. Rien d'autre n'est échangé :
+   on lit seulement le numéro du fichier sw.js du site. Ce que l'on saisissait reste enregistré
+   sur le poste : les fiches enregistrent au fil de la saisie. */
+(function(){
+  "use strict";
+  if(!("serviceWorker" in navigator) || !window.caches || !/^https?:$/.test(location.protocol)) return;
+  var montre = false;
+  function versionPoste(){
+    return caches.keys().then(function(noms){
+      var v = 0; noms.forEach(function(n){ var m = /^adia-fiches-v(\d+)$/.exec(n); if(m && +m[1] > v) v = +m[1]; });
+      return v;
+    });
+  }
+  function versionEnLigne(){
+    return fetch("sw.js", { cache: "no-store", credentials: "same-origin" }).then(function(r){ return r.ok ? r.text() : ""; })
+      .then(function(t){ var m = /adia-fiches-v(\d+)/.exec(t || ""); return m ? +m[1] : 0; });
+  }
+  function installer(bouton){
+    bouton.disabled = true; bouton.textContent = "Mise à jour…";
+    var fini = false;
+    function recharger(){ if(fini) return; fini = true; location.reload(); }
+    navigator.serviceWorker.addEventListener("controllerchange", recharger);
+    setTimeout(recharger, 6000);                                   // au pire, on recharge : la page en ligne est prise de toute façon
+    navigator.serviceWorker.getRegistration().then(function(r){ return r ? r.update() : navigator.serviceWorker.register("sw.js"); })
+      .catch(function(){ recharger(); });
+  }
+  function bandeau(enLigne, poste){
+    var b = document.querySelector(".adia-maj");
+    if(!b){
+      b = document.createElement("div");
+      b.className = "adia-maj no-print";
+      b.setAttribute("data-acces-libre", "");
+      b.setAttribute("role", "status");
+      b.style.cssText = "position:relative;z-index:99998;padding:8px 16px;font:600 15px/1.4 system-ui,-apple-system,sans-serif;"
+        + "display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;background:#b91c1c;color:#fff;text-align:center";
+      var s = document.createElement("span"); b.appendChild(s);
+      var bt = document.createElement("button"); bt.type = "button"; bt.textContent = "Mettre à jour";
+      bt.style.cssText = "appearance:none;border:0;border-radius:8px;background:#fff;color:#b91c1c;font:700 15px/1 system-ui,-apple-system,sans-serif;min-height:40px;padding:0 16px;cursor:pointer";
+      bt.addEventListener("click", function(){ installer(bt); });
+      b.appendChild(bt);
+      document.body.insertBefore(b, document.body.firstChild);
+      var st = document.createElement("style");
+      st.textContent = "@media print{.adia-maj{display:none!important}}";
+      document.head.appendChild(st);
+    }
+    b.firstChild.textContent = "Version " + enLigne + " disponible";
+    b.setAttribute("title", "Ce poste a la version " + poste + ".");
+    montre = true;
+  }
+  function verifier(){
+    if(document.hidden) return;
+    Promise.all([versionEnLigne(), versionPoste()]).then(function(v){
+      var enLigne = v[0], poste = v[1];
+      if(enLigne && poste && enLigne > poste) bandeau(enLigne, poste);
+      else if(montre){ var b = document.querySelector(".adia-maj"); if(b) b.remove(); montre = false; }
+    }).catch(function(){});                                         // sans internet : pas de bandeau
+  }
+  function demarrer(){
+    setTimeout(verifier, 3000);                                     // laisse d'abord la page s'afficher
+    setInterval(verifier, 15 * 60 * 1000);
+    document.addEventListener("visibilitychange", function(){ if(!document.hidden) verifier(); });
+  }
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", demarrer); else demarrer();
+})();

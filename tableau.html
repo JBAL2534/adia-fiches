@@ -24,6 +24,9 @@
     font-family:var(--adia-font);font-size:1rem;line-height:1.5;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;
     --champ:#8291a5;      /* contour des champs et des cases : assez foncé pour être vu (3 pour 1 sur blanc) ; la charte donne #b4bfcc */
     display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;height:100vh;height:100dvh}
+  /* bandeaux posés en tête de page (mise à jour, accès) : une rangée de plus chacun */
+  body:has(> .adia-maj),body:has(> .adia-acces-bandeau){grid-template-rows:auto auto minmax(0,1fr) auto}
+  body:has(> .adia-maj):has(> .adia-acces-bandeau){grid-template-rows:auto auto auto minmax(0,1fr) auto}
   button,input,select{font:inherit}
   input,select{accent-color:var(--adia-action);caret-color:var(--adia-action)}
   .volet,dialog .dedans,#aApercu .cadre{scrollbar-width:thin;scrollbar-color:#b4bfcc transparent}
