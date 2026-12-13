@@ -347,6 +347,7 @@
   <form method="dialog" id="formPatient" novalidate>
     <h2 id="dlgPatientTitre">Nouveau patient</h2>
     <div class="dedans">
+      <button type="button" class="bouton petit" id="fLogiciel">Prendre le patient ouvert dans le logiciel</button>
       <div class="deux">
         <label class="champ">Nom<input id="fNom" aria-required="true" aria-describedby="fMsg" autocomplete="off" autocapitalize="characters" enterkeyhint="next"></label>
         <label class="champ">Prénom<input id="fPrenom" autocomplete="off" autocapitalize="words" enterkeyhint="next"></label>
@@ -712,7 +713,7 @@
     $("fPraticien").value=p ? (sansPraticien ? "" : p.praticien) : moi;
     $("dlgPatientTitre").textContent=p?"Corriger le patient":"Nouveau patient";
     $("fNom").value=p?p.nom:""; $("fPrenom").value=p?p.prenom:""; $("fHeure").value=p?p.heure:""; $("fJour").value=p?p.jour:P.aujourdhui();
-    $("fMotif").value=p?p.motif:""; $("fDossier").value=p?p.dossier:""; $("fMsg").textContent=""; $("fNom").removeAttribute("aria-invalid"); $("fRetirer").hidden=!p;
+    $("fMotif").value=p?p.motif:""; $("fDossier").value=p?p.dossier:""; $("fMsg").textContent=""; $("fNom").removeAttribute("aria-invalid"); $("fRetirer").hidden=!p; $("fLogiciel").hidden=!!p;
     poserEx(p?p.exercice:(unSeul()||localStorage.getItem("adia-tableau-exercice")||"omni"));
     $("dlgPatient").showModal(); if(!p) $("fNom").focus();
   }
@@ -895,6 +896,79 @@
     dire(n+" patient"+(n>1?"s":"")+" ajouté"+(n>1?"s":"")+" à la liste"+(jour!==P.aujourdhui()?" du "+jourLong(jour):"")+".", 6000);
   });
 
+  /* ---------- patient amené par le Connecteur ADIA ----------
+     Le Connecteur (programme du poste, sous Windows) lit le patient ouvert dans le logiciel du cabinet quand on fait
+     son raccourci, et le tient à disposition sur le poste même (127.0.0.1). Rien ne passe par internet.
+     - la première fois, on le demande par « Prendre le patient ouvert dans le logiciel » ;
+     - ensuite ce tableau regarde tout seul : chaque nouveau patient lu par le raccourci entre dans la liste.
+     Tant que le Connecteur n'a jamais répondu sur ce poste, le tableau ne l'interroge pas de lui-même. */
+  var CLE_CNX="adia-tableau-connecteur", veille=null;
+  function decoupeNom(label){                                   // même règle que les fiches : le NOM est en majuscules, où qu'il soit
+    var mots=String(label||"").trim().split(/\s+/).filter(Boolean), nom=[], prenom=[];
+    function maj(t){ return /[A-ZÀ-Ý]/.test(t) && t===t.toUpperCase() && t!==t.toLowerCase(); }
+    mots.forEach(function(t){ (maj(t)?nom:prenom).push(t); });
+    if(!nom.length && mots.length){ nom=[mots[0]]; prenom=mots.slice(1); }
+    if(!prenom.length && nom.length>1) prenom=[nom.pop()];
+    return { nom:nom.join(" "), prenom:prenom.join(" ") };
+  }
+  /* Rend le dernier patient lu par le Connecteur, null s'il n'en a pas ; échoue si le Connecteur ne répond pas. */
+  function lireConnecteur(){
+    var bases=["http://127.0.0.1:8765","http://localhost:8765"];
+    function essai(i){
+      if(i>=bases.length) return Promise.reject(new Error("absent"));
+      return fetch(bases[i]+"/patient-admin/latest", { cache:"no-store" }).then(function(r){ if(!r.ok) throw new Error("refus"); return r.json(); }).then(function(d){
+        var dossier=String((d && d.patient_folder_id) || "").trim(), label=String((d && d.patient_label) || "").trim();
+        if(!dossier && !label) return null;
+        var np=decoupeNom(label);
+        return { nom:np.nom.toUpperCase(), prenom:np.prenom, dossier:dossier, cle:dossier+"|"+label };
+      }, function(){ return essai(i+1); });
+    }
+    return essai(0);
+  }
+  /* Fait entrer ce patient dans la liste (ou le retrouve s'il y est déjà) et le montre. */
+  function accueillir(pt){
+    var deja=null;
+    P.liste().forEach(function(x){
+      if(deja) return;
+      if(pt.dossier ? x.dossier===pt.dossier : (x.nom.toUpperCase()===pt.nom && (x.prenom||"").toLowerCase()===pt.prenom.toLowerCase())) deja=x;
+    });
+    var nom=(pt.nom+" "+pt.prenom).trim();
+    if(deja){ choisi=deja.id; }
+    else {
+      var ex=unSeul(); if(!ex){ try{ ex=localStorage.getItem("adia-tableau-exercice"); }catch(e){} }
+      choisi=P.ajouter({ nom:pt.nom, prenom:pt.prenom, dossier:pt.dossier, exercice:ex||"omni", jour:P.aujourdhui(), origine:"connecteur" }).id;
+    }
+    document.body.classList.add("un-patient"); tout();
+    $("voletPatient").scrollTop=0; rejouer($("voletPatient"), "arrive");
+    dire(deja ? nom+" est déjà dans la liste." : nom+" ajouté depuis le logiciel.", 5000);
+  }
+  $("fLogiciel").addEventListener("click", function(){
+    var msg=$("fMsg"); msg.textContent="Lecture du Connecteur ADIA…";
+    lireConnecteur().then(function(pt){
+      try{ localStorage.setItem(CLE_CNX, pt ? pt.cle : ""); }catch(e){}      // le Connecteur a répondu : le tableau pourra regarder tout seul
+      veiller();
+      if(!pt){ msg.textContent="Le Connecteur répond, mais aucun patient n’a été lu. Ouvrez la fiche du patient dans votre logiciel, faites le raccourci du Connecteur, puis recommencez."; return; }
+      if(!pt.nom){ $("fDossier").value=pt.dossier; msg.textContent="Le logiciel a donné le n° de dossier, pas le nom : complétez-le."; $("fNom").focus(); return; }
+      msg.textContent=""; $("dlgPatient").close();
+      try{ accueillir(pt); }catch(err){ dire(err.message, 8000); }
+    }, function(){ msg.textContent="Connecteur ADIA non trouvé sur ce poste. Vérifiez qu’il est lancé (icône dans la barre des tâches)."; });
+  });
+  function regarder(){
+    if(document.hidden || document.querySelector("dialog[open]")) return;      // jamais pendant une saisie
+    lireConnecteur().then(function(pt){
+      if(!pt) return;
+      var vu=null; try{ vu=localStorage.getItem(CLE_CNX); }catch(e){}
+      if(pt.cle===vu) return;                                                   // déjà accueilli
+      try{ localStorage.setItem(CLE_CNX, pt.cle); }catch(e){}
+      if(pt.nom){ try{ accueillir(pt); }catch(err){ dire(err.message, 8000); } }
+    }, function(){ clearInterval(veille); veille=null; });                      // Connecteur arrêté : on cesse de l'interroger jusqu'au prochain retour sur la page
+  }
+  function veiller(){
+    var connu=null; try{ connu=localStorage.getItem(CLE_CNX); }catch(e){}
+    if(veille || connu===null) return;
+    veille=setInterval(regarder, 3000); regarder();
+  }
+
   /* ---------- démarrage, et retour depuis une fiche ---------- */
   function rafraichir(){ try{ P.ranger(); }catch(e){} appliquerListe(); tout(); }
   try{ choisi=sessionStorage.getItem("adia-tableau-choisi")||null; if(choisi) document.body.classList.add("un-patient"); }catch(e){}
@@ -902,7 +976,8 @@
   rafraichir();
   if(!monExercice()) demanderExercice();
   window.addEventListener("pageshow", function(e){ if(e.persisted) rafraichir(); });
-  document.addEventListener("visibilitychange", function(){ if(!document.hidden && !$("dlgPatient").open && !$("dlgAgenda").open) rafraichir(); });
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden && !$("dlgPatient").open && !$("dlgAgenda").open) rafraichir(); if(!document.hidden) veiller(); });
+  veiller();
   window.addEventListener("storage", function(e){ if(e.key===P.CLE) tout(); else if(e.key==="adia-praticiens-v1" || e.key===CLE_LISTE){ appliquerListe(); tout(); } });
   /* douze mois sur le poste : les patients anciens passent en réserve ; au-delà d'un an, la liste pose la question */
   P.entretenir().then(function(r){
