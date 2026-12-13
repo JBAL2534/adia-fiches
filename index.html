@@ -42,6 +42,8 @@ window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); 
   .menu .pied{margin-top:auto;padding:14px 12px 0;border-top:1px solid rgba(255,255,255,.18);font-size:13px;color:#cfe2f6}
   .menu .pied a{color:#fff;font-weight:700;text-decoration:none;display:block;font-size:14px}
   .menu .pied span{display:block;margin-bottom:2px}
+  .menu .pied .version-poste{margin:8px 0 0}
+  p.note .version-poste{display:block;margin-top:4px}
   /* Partie droite */
   .page{padding:26px 30px 40px;max-width:1080px;width:100%}
   .tete{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:0 0 18px}
@@ -150,7 +152,7 @@ window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); 
       <button type="button" data-vue="reglages"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="long">Mes réglages</span><span class="court">Réglages</span></button>
       <button type="button" data-vue="aide"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/></svg><span class="long">Manuel et installation</span><span class="court">Manuel</span></button>
     </div>
-    <div class="pied"><span>Praticien en service</span><a href="#praticiens" id="piedPraticien">—</a></div>
+    <div class="pied"><span>Praticien en service</span><a href="#praticiens" id="piedPraticien">—</a><span class="version-poste" hidden></span></div>
   </nav>
   <main class="page">
     <div class="tete">
@@ -272,7 +274,7 @@ window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); 
       </div></section>
       <section class="vue" id="vue-aide" data-titre="Manuel et installation" hidden>
         <div class="bloc"><h2>Manuel d'utilisation</h2>
-          <p class="note">Premiers réglages, parcours d'un patient, impression et rangement.</p>
+          <p class="note">Premiers réglages, parcours d'un patient, impression et rangement.<span class="version-poste" hidden></span></p>
           <div class="grille"><a class="doc" href="manuel.html"><span class="t">📘 Ouvrir le manuel</span><span class="s">Fiches d'implantologie et d'omnipratique.</span></a></div>
         </div>
         <div class="bloc"><h2>Installer comme une application</h2>
@@ -300,6 +302,16 @@ window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); 
   if(VUES.indexOf(depart)<0){ try{ depart=localStorage.getItem(CLE)||""; }catch(e){} }
   montrer(depart, true);
   // Nom du praticien en service, rappelé en bas du menu.
+/* Numéro de version gardé par CE poste (nom de la mémoire hors connexion, « adia-fiches-v62 ») :
+     s'il est plus petit que celui annoncé, le poste n'a pas encore pris la mise à jour. */
+  function adiaVersionPoste(){
+    if(!window.caches) return Promise.resolve(null);
+    return caches.keys().then(function(noms){
+      var v=0; noms.forEach(function(n){ var m=/^adia-fiches-v(\d+)$/.exec(n); if(m && +m[1]>v) v=+m[1]; });
+      return v || null;
+    }).catch(function(){ return null; });
+  }
+  adiaVersionPoste().then(function(v){ if(!v) return; [].forEach.call(document.querySelectorAll(".version-poste"), function(el){ el.textContent=(el.closest(".pied")?"":"Version de ce poste : ")+(el.closest(".pied")?"Version "+v:v); el.hidden=false; }); });
   function pied(){ try{ var a=window.ADIAPraticiens && ADIAPraticiens.actif(); document.getElementById("piedPraticien").textContent=a||"À régler"; }catch(e){} }
   window.addEventListener("load", pied); window.addEventListener("storage", pied);
   document.addEventListener("click", function(){ setTimeout(pied,0); });

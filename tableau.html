@@ -42,6 +42,7 @@
   .essai{font-size:0.75rem;font-weight:700;line-height:1rem;background:var(--adia-warning-bg);color:var(--adia-warning-text);border-radius:var(--adia-radius-pill);padding:2px 8px}
   .haut nav{display:flex;align-items:center;gap:4px}
   .haut nav a{color:#dbe7f5;text-decoration:none;font-size:0.875rem;font-weight:600;padding:8px 12px;border-radius:var(--adia-radius-sm);white-space:nowrap;transition:background-color .15s}
+  .haut nav .version{color:#b9cde3;font-size:0.75rem;font-weight:500;padding:8px 4px 8px 12px;white-space:nowrap}
   .haut nav a:hover{background:rgba(255,255,255,.12);color:#fff}
   .haut nav a.praticien{background:rgba(255,255,255,.14);color:#fff;border-radius:var(--adia-radius-pill);margin-right:4px}
   .haut .plus{display:none;appearance:none;border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:var(--adia-radius-sm);width:44px;height:44px;cursor:pointer;place-items:center}
@@ -254,6 +255,7 @@
     .haut nav.ouvert{display:flex}
     .haut nav a{font-size:1rem;padding:12px 16px}
     .haut nav a.praticien{margin:0 0 4px;border-radius:var(--adia-radius-sm)}
+    .haut nav .version{display:block;padding:12px 16px 4px;border-top:1px solid rgba(255,255,255,.18);margin-top:4px;font-size:0.875rem}
     .haut .plus{display:grid}
   }
 
@@ -315,6 +317,7 @@
     <a href="index.html#reglages">Mes réglages</a>
     <a href="manuel.html">Manuel</a>
     <a href="index.html#fiches">Toutes les fiches</a>
+    <span class="version" id="version" hidden></span>
   </nav>
 </header>
 
@@ -901,6 +904,19 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
     if(premier) premier.scrollIntoView({ block:"nearest" });
     dire(n+" patient"+(n>1?"s":"")+" ajouté"+(n>1?"s":"")+" à la liste"+(jour!==P.aujourdhui()?" du "+jourLong(jour):"")+".", 6000);
   });
+
+  /* Numéro de version gardé par CE poste (nom de la mémoire hors connexion, « adia-fiches-v62 ») :
+     s'il est plus petit que celui annoncé, le poste n'a pas encore pris la mise à jour. */
+  function adiaVersionPoste(){
+    if(!window.caches) return Promise.resolve(null);
+    return caches.keys().then(function(noms){
+      var v=0; noms.forEach(function(n){ var m=/^adia-fiches-v(\d+)$/.exec(n); if(m && +m[1]>v) v=+m[1]; });
+      return v || null;
+    }).catch(function(){ return null; });
+  }
+  function montrerVersion(){ adiaVersionPoste().then(function(v){ var el=$("version"); if(v){ el.textContent="Version "+v; el.hidden=false; } }); }
+  montrerVersion();
+  if(navigator.serviceWorker) navigator.serviceWorker.addEventListener("controllerchange", function(){ setTimeout(montrerVersion, 500); });     // la mise à jour vient d'arriver
 
   /* ---------- démarrage, et retour depuis une fiche ---------- */
   function rafraichir(){ try{ P.ranger(); }catch(e){} appliquerListe(); tout(); }
