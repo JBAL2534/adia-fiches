@@ -88,7 +88,12 @@
       +"#dc-root section>div>div:first-child>div{flex-wrap:wrap !important}"
       +"#dc-root [style*='grid-template-columns: 1fr 150px 150px'],#dc-root [style*='grid-template-columns: 1fr 1fr']{grid-template-columns:1fr !important}"
       +"#dc-root [style*='grid-template-columns: 58px 120px 1fr 42px']{grid-template-columns:58px 78px minmax(0,1fr) 30px !important;padding-left:8px !important;padding-right:8px !important}"
-      +"#dc-root [style*='position: sticky']{max-height:34vh;overflow-y:auto}"
+      /* Actes fréquents : la ligne reste visible pendant qu'on fait défiler les dents, mais
+         sur une seule rangée qu'on fait glisser du doigt — sinon elle couvre la moitié de l'écran. */
+      +"#dc-root [style*='position: sticky']{padding-top:6px !important;padding-bottom:6px !important;gap:4px !important}"
+      +"#dc-root [style*='position: sticky']>span{font-size:10px !important;line-height:1.2 !important}"
+      +"#dc-root [style*='position: sticky']>div{flex-wrap:nowrap !important;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}"
+      +"#dc-root [style*='position: sticky']>div>*{flex:none !important}"
       /* 16 px : en dessous, l'iPhone agrandit toute la page dès qu'on touche un champ */
       +"#dc-root input,#dc-root select,#dc-root textarea{max-width:100% !important;min-width:0 !important;font-size:16px !important}"
       +"#adiaBarre{position:fixed;left:0;right:0;bottom:0;z-index:99990;display:flex;flex-wrap:wrap;gap:6px;"
