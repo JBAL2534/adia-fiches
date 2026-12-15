@@ -317,7 +317,7 @@
     <a href="index.html#praticiens">Praticiens du poste</a>
     <a href="#" id="lienExercice">Mon exercice</a>
     <a href="#" id="lienListe" hidden>Liste des patients</a>
-    <a href="#" id="lienPartage">Liste partagée entre les postes</a>
+    <a href="#" id="lienPartage">Liste partagée</a>
     <a href="index.html#reglages">Mes réglages</a>
     <a href="manuel.html">Manuel</a>
     <a href="index.html#fiches">Toutes les fiches</a>
@@ -967,7 +967,7 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
     var e=ADIAPartage.etat(), b=$("partagePause"), t={ autoriser:"Liste partagée en pause — toucher pour reprendre", choisir:"Liste partagée en pause — choisir le dossier « docpatient »", panne:"Liste partagée en pause : le serveur ne répond pas — réessayer" }[e]||"";
     if(b.textContent!==t) b.textContent=t; b.hidden=!t;
     $("lienPartage").hidden=!ADIAPartage.possible;
-    $("lienPartage").textContent="Liste partagée entre les postes : "+(ADIAPartage.actif()?"oui":"non");
+    $("lienPartage").textContent="Liste partagée : "+(ADIAPartage.actif()?"oui":"non");
     $("basTexte").textContent=ADIAPartage.actif() ? "Liste partagée par votre serveur : rien n’est envoyé sur internet." : "Tout reste sur ce poste : rien n’est envoyé sur internet.";
   }
   function echanger(demander){
