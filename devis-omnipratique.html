@@ -27,9 +27,9 @@
   .hint{font-size:12.5px;color:#666;margin-top:6px}
   details.regl{margin:10px 0 0;border:1px solid #c9d3e2;border-radius:8px;padding:8px 10px;background:#f7f9fc}
   details.regl summary{cursor:pointer;font-weight:700;color:var(--bleu);font-size:14px;min-height:28px}
-  details.regl .defile{overflow-x:auto}
+  details.regl .defile{overflow:auto;max-height:60vh}
   details.regl table{min-width:980px}
-  details.regl th{background:var(--bleu);color:#fff;font-size:11px;padding:5px 6px;text-align:left}
+  details.regl th{position:sticky;top:0;z-index:1;background:var(--bleu);color:#fff;font-size:11px;padding:5px 6px;text-align:left}
   details.regl td{background:#fff;padding:3px 4px;border:1px solid #c9d3e2}
   details.regl input[type=text]{width:100%;padding:6px 6px;font-size:13.5px;border:1px solid #b9c4d4;border-radius:6px}
   details.regl input.court{text-align:right}
@@ -115,7 +115,7 @@
       <button id="reload" title="Recharger depuis le plan de traitement">↻ Recharger le plan</button>
     </div>
     <div id="live" class="live"></div>
-    <div class="hint">Devis conventionnel (entente directe), rempli depuis l'odontogramme du plan de traitement. <b>Les cotations, honoraires et bases de remboursement viennent de votre grille</b> : remplissez-la une fois ci-dessous, elle est retenue sur ce poste. Tout reste modifiable dans le devis avant impression ; les cases grisées se calculent seules. Imprimez en paysage.</div>
+    <div class="hint">Devis conventionnel (entente directe), rempli depuis l'odontogramme du plan de traitement. <b>Les cotations, honoraires et bases de remboursement viennent de votre grille</b> : remplissez-la une fois dans « ⚙ Grille du cabinet », juste en dessous ; elle est retenue sur ce poste. Tout reste modifiable dans le devis avant impression ; les cases grisées se calculent seules. Imprimez en paysage.</div>
     <div id="reglages"></div>
   </div>
 
@@ -262,10 +262,11 @@
     return h;
   }
 
-  function renderReglages(){
-    var ouvert=false; try{ ouvert=sessionStorage.getItem("omni-devis-regl-ouvert")==="1"; }catch(e){}
+  function renderReglages(sansPlan){
+    /* Ouverte d'office tant qu'elle n'a jamais été remplie, ou quand il n'y a pas encore de plan ; ensuite, comme on l'a laissée. */
+    var ouvert=sansPlan || !Object.keys(grille()).length; try{ var o=sessionStorage.getItem("omni-devis-regl-ouvert"); if(o && !sansPlan) ouvert=o==="1"; }catch(e){}
     function inp(k,ch,v,ph,court){ return '<input type="text"'+(court?' class="court"':'')+' data-regl="'+esc(k)+'" data-champ="'+ch+'" value="'+esc(v)+'" placeholder="'+esc(ph||"")+'">'; }
-    regl.innerHTML='<details class="regl" id="reglGrille"'+(ouvert?" open":"")+'><summary>⚙ Grille du cabinet : cotations, honoraires, bases de remboursement</summary>'
+    regl.innerHTML='<details class="regl" id="reglGrille"'+(ouvert?" open":"")+'><summary>⚙ Grille du cabinet : cotations, honoraires, bases de remboursement <span style="font-weight:400">— toucher pour ouvrir ou fermer</span></summary>'
       +'<div class="hint" style="margin:6px 0">Tous les actes du plan figurent au devis : décochez ceux qui n’ont pas à y être (soins à tarif opposable, par exemple) et écrivez pour chacun sa <b>description précise et détaillée</b> (elle est reprise telle quelle dans tous vos devis) et saisissez les montants, tels qu’ils sont en vigueur. <b>Aucun montant n’est fourni par l’application : c’est vous qui les saisissez et les tenez à jour.</b> '
       +'Matériau : 1 à 6 · Panier : 1 = 100 % Santé, 2 = modéré, 3 = libre, 4 = Complémentaire santé solidaire. '
       +'Taux de remboursement de l’Assurance Maladie obligatoire : <input type="text" id="tauxAmo" value="'+esc(String(taux()).replace(".",","))+'" style="width:54px;text-align:right;padding:5px 6px;border:1px solid #b9c4d4;border-radius:6px"> % (à vérifier)</div>'
@@ -277,14 +278,14 @@
       +'</table></div></details>';
   }
 
-  function render(){
+  function render(garderGrille){                     // garderGrille : une case de la grille vient d'être remplie, on ne la redessine pas sous les doigts
     plan=lirePlan();
     if(!plan || (!String(plan.p.nom||"").trim() && !Object.keys(plan.teeth||{}).length)){
-      regl.innerHTML="";
-      doc.innerHTML='<div class="empty">Aucun plan de traitement à reprendre.<br>Ouvrez le <a href="plan-omnipratique.html">plan de traitement</a>, saisissez le patient et les actes par dent, puis revenez ici.</div>';
+      if(!garderGrille) renderReglages(true);      // la grille se remplit aussi sans patient
+      doc.innerHTML='<div class="empty">Aucun plan de traitement à reprendre pour le devis.<br>Vous pouvez déjà remplir la grille ci-dessus. Pour un devis, ouvrez le <a href="plan-omnipratique.html">plan de traitement</a>, saisissez le patient et les actes par dent, puis revenez ici.</div>';
       return;
     }
-    renderReglages();
+    if(!garderGrille) renderReglages(false);
     var auj=F.fmtCourt(new Date()), s=saisies(), h='';
 
     /* ---------------- page 1 ---------------- */
@@ -380,7 +381,7 @@
     var k=t.getAttribute("data-regl"), ch=t.getAttribute("data-champ"), g=lire(GRILLE), cur=ligneGrille(k);
     g[k]=g[k]||{on:cur.on};
     g[k][ch] = ch==="on" ? t.checked : t.value.trim();
-    ecrire(GRILLE,g); render();
+    ecrire(GRILLE,g); render(true);
   });
 
   var bar=F.barre({
