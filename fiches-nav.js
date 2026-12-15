@@ -55,7 +55,10 @@
   window.adiaNavPasseport=function(oui){
     avecImplants=!!oui;
     [].forEach.call(document.querySelectorAll("#adiaNav a[data-implants]"), function(a){ a.style.display=avecImplants?"":"none"; });
+    numeroter(document);
   };
+  /* Les numéros suivent les fiches montrées. */
+  function numeroter(ou){ var i=0; [].forEach.call(ou.querySelectorAll("#adiaNav a .n, a .n"), function(n){ if(n.parentNode.style.display!=="none" && (ou!==document || n.closest("#adiaNav"))) n.textContent=++i; }); }
 
   function poser(){
     if(document.getElementById("adiaNav")) return;
@@ -176,6 +179,7 @@
       });
       nav.appendChild(a);
     });
+    numeroter(nav);
     // Poste partagé : le praticien en service reste visible sur chaque fiche.
     try{
       var pr=JSON.parse(localStorage.getItem("adia-praticiens-v1")||"null");

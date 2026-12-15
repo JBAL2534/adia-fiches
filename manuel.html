@@ -66,7 +66,7 @@
   <header>
     <div class="sur">ADIA · Fiches du cabinet</div>
     <h1>Manuel d'utilisation</h1>
-    <p>Plan de traitement, devis, fiche d'intervention et documents qui en découlent, pour l'omnipratique et la chirurgie implantaire. Version du 13 décembre 2026.</p>
+    <p>Plan de traitement, devis, fiche d'intervention et documents qui en découlent, pour l'omnipratique et la chirurgie implantaire. Version du 15 décembre 2026.</p>
   </header>
 
   <nav class="sommaire">
@@ -88,12 +88,9 @@
 
   <h2 id="principe"><span class="n">1</span>Le principe</h2>
   <p>Les fiches sont des pages qui s'ouvrent dans le navigateur. <b>On saisit une fois, dans le plan de traitement</b> : le patient, ses alertes médicales et les actes dent par dent. Tous les autres documents se remplissent ensuite à partir du plan, sans rien recopier.</p>
-  <p>Les fiches s'ouvrent sur <b>Patients du jour</b> : la liste des patients du jour et, pour chacun, ses documents dans l'ordre du parcours (partie 4). Le menu <span class="btn">☰</span> en haut à droite mène au reste : <b>Praticiens du poste</b>, <b>Mon exercice</b>, <b>Mes réglages</b>, ce manuel et <b>Toutes les fiches</b> (l'ancien accueil, avec les deux exercices).</p>
-  <ul>
-    <li><b>Omnipratique</b> : soins, endodontie, prothèse, parodontie, chirurgie, implants. Neuf documents.</li>
-    <li><b>Implantologie</b> (chirurgie implantaire) : la version d'origine, centrée sur la chirurgie et la pose d'implants. Huit documents. Elle a aussi sa propre page d'accueil, installable seule, avec son manuel : <code>chirurgie.html</code>.</li>
-  </ul>
-  <p>Les deux ensembles sont séparés : un patient saisi dans l'un n'apparaît pas dans l'autre. Choisissez celui qui correspond à votre exercice.</p>
+  <p>Les fiches s'ouvrent sur <b>Patients du jour</b> : la liste des patients du jour et, pour chacun, ses documents dans l'ordre du parcours (partie 4). Le menu <span class="btn">☰</span> en haut à droite mène au reste : <b>Praticiens du poste</b>, <b>Mes réglages</b>, ce manuel et <b>Toutes les fiches</b> (l'ancien accueil).</p>
+  <p><b>Un seul parcours pour tous les patients</b> : soins, endodontie, prothèse, parodontie, chirurgie, implants. Vous cochez, pour chaque patient, les fiches qui lui sont utiles (partie 4).</p>
+  <p>Les patients <b>déjà commencés</b> dans les anciennes fiches d'implantologie les gardent : ils portent la mention « Implantologie » dans la liste. Vos codes d'actes, honoraires, consignes corrigées, matériel et implants favoris d'implantologie sont repris dans le parcours unique.</p>
   <p>Un <b>menu bleu</b> permet de passer d'un document à l'autre du même patient, sans revenir en arrière : il est <b>à gauche de l'écran</b> sur un grand écran, et en haut de la page sur un écran plus étroit ou un téléphone.</p>
 
   <h2 id="ouvrir"><span class="n">2</span>Ouvrir et installer les fiches</h2>
@@ -155,7 +152,7 @@
     <tr><td>Actes du plan (boutons)</td><td>Plan : sous les dents, case <span class="btn">+ nouvel acte</span> ; la croix ✕ retire un bouton.</td></tr>
     <tr><td>Alertes médicales</td><td>Plan et fiche d'intervention : case <span class="btn">+ nouvelle alerte</span>.</td></tr>
     <tr><td>Correspondants</td><td>Plan : liste déroulante <span class="btn">Correspondant(e)</span> et case d'ajout.</td></tr>
-    <tr><td>Actes par discipline</td><td>Fiche d'intervention omnipratique : <span class="btn">✏️ Modifier les actes</span>, puis <span class="btn">✓ Terminer</span>.</td></tr>
+    <tr><td>Actes par discipline</td><td>Fiche d'intervention : <span class="btn">✏️ Modifier les actes</span>, puis <span class="btn">✓ Terminer</span>.</td></tr>
     <tr><td>Systèmes d'implants et favoris</td><td>Fiche d'intervention : <span class="btn">✎ Modifier la liste</span> ; étoile ☆ au bout d'une ligne d'implant pour le mettre en favori.</td></tr>
     <tr><td>Matériel, produits, anesthésie</td><td>Fiche d'intervention : <span class="btn">✎ Modifier les listes</span>.</td></tr>
     <tr><td>Honoraires du devis</td><td>Devis : volet <span class="btn">⚙ Grille du cabinet</span>.</td></tr>
@@ -173,8 +170,6 @@
 
   <h2 id="jour"><span class="n">4</span>Patients du jour : l'accueil des fiches</h2>
   <p>C'est la page qui s'ouvre en premier. À gauche (en haut sur un téléphone), les patients du jour ; à droite, les documents du patient choisi, dans l'ordre du parcours. Le bouton bleu en bas de l'écran ouvre toujours la <b>prochaine étape</b> (« Ouvrir : Devis », par exemple).</p>
-  <h3>Mon exercice (une fois par poste)</h3>
-  <p>À la première ouverture, les fiches demandent votre exercice : <b>Omnipratique</b>, <b>Implantologie</b> ou <b>Les deux</b>. Avec un seul exercice, vous n'avez plus jamais à choisir : tous vos patients prennent le vôtre. Avec « Les deux », le choix se fait patient par patient. Se change par le menu <span class="btn">☰</span> › <b>Mon exercice</b>.</p>
   <h3>Mettre les patients dans la liste</h3>
   <ul>
     <li><b>Un patient</b> : <span class="btn">＋ Ajouter</span>, puis nom, prénom, heure, motif et, si possible, le numéro de dossier.</li>
@@ -189,6 +184,14 @@
     <li>Revenez par <span class="btn">‹ Patients</span> dans la barre bleue du document : l'étape faite se coche.</li>
   </ol>
   <p>Une étape grisée (« après l'intervention ») attend une étape précédente ; elle peut s'ouvrir quand même. Une étape inutile pour ce patient peut être sautée : le bouton bleu passe à la suivante. <span class="btn">Corriger</span> modifie le nom, l'heure, le motif ou le numéro de dossier, et permet de retirer le patient de la liste (on peut le remettre pendant 30 secondes).</p>
+  <h3>Choisir les fiches d'un patient</h3>
+  <p>Sous les étapes du patient, <span class="btn">Choisir les fiches</span> : cochez celles qui lui sont utiles, puis <span class="btn">Enregistrer</span>. Seules les fiches cochées comptent dans « 1 sur 5 » et apparaissent dans le menu bleu des documents.</p>
+  <ul>
+    <li>Une fiche dont une autre dépend se coche avec elle : pas de devis sans plan, par exemple.</li>
+    <li>La fiche de liaison et le passeport implantaire s'ajoutent seuls dès qu'un implant est saisi.</li>
+    <li>Un document déjà fait reste affiché.</li>
+    <li><b>Proposer ces fiches pour mes prochains patients</b> garde votre choix pour les patients ajoutés ensuite.</li>
+  </ul>
   <h3>Les autres jours</h3>
   <p><span class="btn">Tous les jours</span> montre tous les patients gardés sur le poste, les plus récents d'abord, avec une case pour <b>chercher un nom ou un numéro de dossier</b>.</p>
   <p>Les patients restent dans la liste <b>douze mois</b> après leur dernière activité. Au-delà, rien n'est retiré d'office : une ligne en bas de la liste propose de les revoir, et vous cochez ceux à retirer ; les autres restent un an de plus (utile pour les traitements longs). Retirer un patient de la liste ne touche pas à ce qui est classé dans son dossier.</p>
@@ -227,10 +230,9 @@
 
   <h2 id="documents"><span class="n">6</span>Chaque document en détail</h2>
   <h3>Devis</h3>
-  <p>La chirurgie implantaire utilise le même modèle de devis, avec sa propre grille d'honoraires : voir le manuel de la chirurgie.</p>
   <p>Le modèle conventionnel en entente directe, sur deux pages en paysage, avec une ligne par dent et par acte du plan.</p>
   <ul>
-    <li><b>Aucun montant n'est fourni.</b> Remplissez une fois la grille du cabinet : cotation, description précise et détaillée de l'acte, matériau, panier, honoraires, part « dont DM » (dispositif médical, c'est-à-dire la prothèse elle-même), base de remboursement. Décochez les actes qui n'ont pas à figurer au devis.</li>
+    <li><b>Aucun montant n'est fourni.</b> Remplissez une fois la <span class="btn">⚙ Grille du cabinet</span>, en haut de la page, même sans patient (elle est déjà ouverte tant qu'elle est vide ; ensuite, touchez son titre) : cotation, description précise et détaillée de l'acte, matériau, panier, honoraires, part « dont DM » (dispositif médical, c'est-à-dire la prothèse elle-même), base de remboursement. Décochez les actes qui n'ont pas à figurer au devis.</li>
     <li>Le taux de remboursement est réglé à 60 % par défaut : <b>vérifiez-le</b>.</li>
     <li>Les montants remboursés, non remboursés et les totaux se calculent seuls.</li>
     <li><span class="btn">+ Ajouter un acte au devis</span>, sous le tableau, ajoute une ligne ; les listes sous les deux tableaux du bas servent aux <b>alternatives thérapeutiques</b>.</li>
@@ -241,10 +243,11 @@
   <h3>Fiche d'intervention</h3>
   <p>Le patient du plan est repris à l'ouverture. Elle comporte :</p>
   <ul>
-    <li><b>Actes prévus</b> (omnipratique) : touchez une discipline, puis l'acte ; la ligne s'ajoute, il reste à noter la dent.</li>
+    <li><b>Actes prévus</b> : touchez une discipline, puis l'acte ; la ligne s'ajoute, il reste à noter la dent.</li>
     <li><b>Implants</b> : bouton du système (<span class="btn">＋ NobelActive</span>…) ou favori <span class="btn">★</span> ; dent, diamètre × longueur, référence, lot.</li>
     <li><b>Anesthésie, matériel, produits</b> : seuls les groupes utiles aux actes prévus s'affichent ; cochez.</li>
-    <li><b>Zone d'intervention</b> (omnipratique) : <span class="btn">✍ Rédiger depuis les actes</span> ou <span class="btn">⬇ Reprendre du plan</span> préparent le texte.</li>
+    <li><b>Implants</b> : <span class="btn">⬇ Reprendre du plan</span> ajoute une ligne par implant noté au plan, si la pose a lieu ce jour. Choisissez la taille dans le menu ; la plateforme se trouve seule.</li>
+    <li><b>Zone d'intervention</b> : <span class="btn">✍ Rédiger depuis les actes</span> ou <span class="btn">⬇ Reprendre du plan</span> préparent le texte.</li>
   </ul>
   <h3>Fiche de laboratoire</h3>
   <p>Remplie depuis une séance du plan (choisissez la séance) ou depuis la fiche d'intervention. Seuls les actes de prothèse partent au laboratoire ; une couronne sur implant est notée « à faire plus tard ». Option d'<b>anonymisation</b> : nom complet, initiales ou simple référence.</p>
