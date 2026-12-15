@@ -14,7 +14,7 @@
    Tout reste dans le navigateur de ce poste. Rien n'est envoyé. */
 (function(){
   "use strict";
-  var CLE="adia-patients-v1";
+  var CLE="adia-patients-v1", CLE_PARTAGE="adia-partage-v1";      // le second : liste commune à plusieurs postes (partage.js)
   var EXERCICES={
     implanto:{ nom:"Implantologie", plan:"bitton_fiche_current", fiche:"fiche-intervention-v1", passage:"adia-fiches-handoff-v1",
       places:["bitton_fiche_current","fiche-intervention-v1","fiche-intervention-implants-v1","fiche-intervention-customs-v1","adia-fiches-handoff-v1"],
@@ -234,7 +234,7 @@
 
   /* Retire un patient de la liste de ce poste. Rend de quoi annuler. Les documents déjà enregistrés
      dans son dossier (« docpatient ») ne sont pas touchés. */
-  function retirer(id){
+  function retirer(id, demandeAilleurs){
     var e=etat(), p=trouver(e, id); if(!p) return null;
     var ex=p.exercice, E=EXERCICES[ex], enService=e.actif[ex]===p.id;
     if(enService){ ranger(ex, e); p=trouver(e, id); if(!p) return null; enService=e.actif[ex]===p.id; }
@@ -246,12 +246,17 @@
     }
     e.liste=e.liste.filter(function(x){ return x.id!==id; });
     poser(e);
+    /* liste partagée : les autres postes doivent savoir que ce patient a été retiré, sinon il reviendrait */
+    var pa=json(CLE_PARTAGE);
+    if(!demandeAilleurs && pa && pa.actif && p.pid && !p.seul){ pa.retires=pa.retires||{}; pa.retires[p.pid]=Math.max(Date.now(), (p.maj||0)+1); localStorage.setItem(CLE_PARTAGE, JSON.stringify(pa)); }
     return garde;
   }
   function remettre(garde){
     if(!garde || !garde.patient) return;
     var e=etat(), p=garde.patient, ex=p.exercice, E=EXERCICES[ex];
     if(trouver(e, p.id)) return;
+    var pa=json(CLE_PARTAGE);
+    if(pa && pa.retires && p.pid && pa.retires[p.pid]){ p.maj=Math.max(Date.now(), pa.retires[p.pid]+1); delete pa.retires[p.pid]; localStorage.setItem(CLE_PARTAGE, JSON.stringify(pa)); }
     e.liste.push(p);
     var enPlace=identite(photo(ex), ex);
     if(garde.enService && !e.actif[ex] && !enPlace.nom && !enPlace.dossier){
@@ -270,8 +275,9 @@
     var pl=planDe(cles, ex), fi=ficheDe(cles, ex), passage=null;
     try{ passage=JSON.parse(cles[E.passage]||"null"); }catch(x){}
     var fige=(p.reserve && p.fige) ? p.fige : null;            // plan et fiche en réserve : on lit ce qui a été noté au moment de les y ranger
-    var planFait=fige ? !!fige.plan : rempli(pl);
-    var ficheFaite=fige ? !!fige.fiche : ficheRemplie(cles, ex);
+    var pa=json(CLE_PARTAGE), loin=(pa && pa.actif && pa.ailleurs && p.pid && pa.ailleurs[p.pid]) || [];      // étapes faites sur un autre poste du cabinet
+    var planIci=fige ? !!fige.plan : rempli(pl), ficheIci=fige ? !!fige.fiche : ficheRemplie(cles, ex);
+    var planFait=planIci || loin.indexOf("plan")>=0, ficheFaite=ficheIci || loin.indexOf("fiche")>=0;
     var clePlan=fige ? fige.clePlan : (pl&&pl.p ? [slug(pl.p.dossier), slug(pl.p.nom).toUpperCase()].join("|") : null);
     var debutFiche=p.dossier ? slug(p.dossier)+"|" : "|"+slug(p.nom).toUpperCase()+"|";
     var implants=fige ? !!fige.implants : !!(passage && passage.implants && passage.implants.length);
@@ -282,13 +288,46 @@
     }
     return docs.map(function(doc){
       var fait=false, attente="";
-      if(doc.id==="plan") fait=planFait;
-      else if(doc.id==="fiche") fait=ficheFaite;
+      if(doc.id==="plan") fait=planIci;
+      else if(doc.id==="fiche") fait=ficheIci;
       else if(doc.parPlan){ var o=json(doc.parPlan)||{}; fait=!!(clePlan && o[clePlan] && Object.keys(o[clePlan]).length); if(!planFait) attente="après le plan"; }
       else if(doc.parFiche){ var s=json(doc.parFiche)||{}; fait=Object.keys(s).some(function(k){ return k.indexOf(debutFiche)===0 && s[k] && Object.keys(s[k]).length; }); if(!ficheFaite && doc.id!=="consignes") attente="après l’intervention"; }
       else if(doc.apresFiche){ fait=!!(ficheFaite && p.ouverts && p.ouverts[doc.id]); if(!ficheFaite) attente="après l’intervention"; }      // ce document ne range rien : il est fait une fois ouvert depuis le tableau, intervention saisie
-      return { id:doc.id, page:doc.page, titre:doc.titre, fait:fait, attente:fait?"":attente };
+      var ailleurs=!fait && loin.indexOf(doc.id)>=0; if(ailleurs) fait=true;
+      return { id:doc.id, page:doc.page, titre:doc.titre, fait:fait, ailleurs:ailleurs, attente:fait?"":attente };
     });
+  }
+
+  /* Un travail a-t-il commencé pour ce patient sur ce poste ? Patient ouvert en ce moment : oui, par prudence. */
+  function commence(id){
+    var e=etat(), p=trouver(e, id); if(!p) return false;
+    return e.actif[p.exercice]===id || !!p.reserve || avancement(p).some(function(d){ return d.fait && !d.ailleurs; });
+  }
+
+  /* Reprend le plan et la fiche trouvés dans le dossier du patient, seulement à la place d'un plan ou d'une
+     fiche encore vides ici. Rend { plan, fiche } (repris ou non), ou { autre:"NOM" } si le dossier est au nom de quelqu'un d'autre. */
+  function accueillir(id, donneesPlan, donneesFiche){
+    var e=etat(), p=trouver(e, id), res={ plan:false, fiche:false }; if(!p || p.reserve) return res;
+    var ex=p.exercice, E=EXERCICES[ex], enService=e.actif[ex]===id;
+    if(enService){ ranger(ex, e); p=trouver(e, id); if(e.actif[ex]!==id) return res; }
+    var cles=(p.cles && p.cles[E.plan]) ? p.cles : clesNeuves(p, ex);
+    var qui=null, recu={};
+    [donneesPlan, donneesFiche].forEach(function(d){ if(d) Object.keys(d).forEach(function(c){ if(E.places.indexOf(c)>=0 && typeof d[c]==="string") recu[c]=d[c]; }); });
+    qui=identite(recu, ex);
+    var a=norme(p.nom), b=norme(qui.nom);
+    if(a && b && (b+"_").indexOf(a+"_")<0 && (a+"_").indexOf(b+"_")<0) return { autre:qui.nom };
+    if(recu[E.plan] && !rempli(planDe(cles, ex))){
+      var pl=planDe(recu, ex), ici=planDe(cles, ex)||{};
+      if(pl){ ["actsList","alertsList","correspondents"].forEach(function(k){ if(ici[k]) pl[k]=ici[k]; }); cles[E.plan]=JSON.stringify(pl); res.plan=true; }      // les listes du cabinet restent celles de ce poste
+    }
+    if(recu[E.fiche] && !ficheRemplie(cles, ex)){
+      Object.keys(recu).forEach(function(c){ if(c!==E.plan) cles[c]=recu[c]; }); res.fiche=true;
+    }
+    if(res.plan || res.fiche){
+      p.cles=cles; p.modifie=Date.now(); poser(e);
+      if(enService) E.places.forEach(function(c){ if(typeof cles[c]==="string") localStorage.setItem(c, cles[c]); });
+    }
+    return res;
   }
 
   /* Note qu'un document sans saisie propre (fiche de liaison) a été ouvert pour ce patient. */
@@ -395,5 +434,5 @@
   function poids(){ return (lire(CLE)||"").length; }
 
   window.ADIAPatients={ liste:liste, ajouter:ajouter, modifier:modifier, retirer:retirer, remettre:remettre, ouvrir:ouvrir, marquer:marquer, entretenir:entretenir, reprendre:reprendre, anciens:anciens, prolonger:prolonger,
-    ranger:rangerTout, avancement:avancement, poids:poids, aujourdhui:aujourdhui, EXERCICES:EXERCICES, CLE:CLE };
+    ranger:rangerTout, avancement:avancement, commence:commence, accueillir:accueillir, etat:etat, poser:poser, CLE_PARTAGE:CLE_PARTAGE, poids:poids, aujourdhui:aujourdhui, EXERCICES:EXERCICES, CLE:CLE };
 })();

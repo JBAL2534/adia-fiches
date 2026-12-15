@@ -6,9 +6,9 @@
    seuls les fichiers de l'application sont concernés.
    Le programme de lecture d'image (dossier « ocr/ », 4,6 Mo) n'est pas pris d'avance : il est
    gardé à sa première utilisation, pour ne pas charger chaque téléphone de ce qu'il n'utilise peut-être pas. */
-var CACHE="adia-fiches-v64";
+var CACHE="adia-fiches-v65";
 var FICHIERS=[
-  "./","index.html","tableau.html","patients.js","agenda-lecture.js",
+  "./","index.html","tableau.html","patients.js","partage.js","agenda-lecture.js",
   "adia-suite-tokens.css","fonts/InterVariable.woff2",
   "fiche-intervention.html","plan-de-traitement.html","liaison-prothese.html",
   "passeport-implantaire.html","tracabilite.html",

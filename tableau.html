@@ -317,6 +317,7 @@
     <a href="index.html#praticiens">Praticiens du poste</a>
     <a href="#" id="lienExercice">Mon exercice</a>
     <a href="#" id="lienListe" hidden>Liste des patients</a>
+    <a href="#" id="lienPartage">Liste partagée entre les postes</a>
     <a href="index.html#reglages">Mes réglages</a>
     <a href="manuel.html">Manuel</a>
     <a href="index.html#fiches">Toutes les fiches</a>
@@ -332,6 +333,7 @@
       <button type="button" id="filtreMiens" aria-pressed="false" hidden>Mes patients</button>
       <label class="cherche" id="cherche" hidden><span class="lu">Chercher un patient</span><input id="fCherche" type="search" placeholder="Chercher un nom ou un n° de dossier" autocomplete="off" enterkeyhint="search"></label>
     </div>
+    <button type="button" class="autres" id="partagePause" hidden></button>
     <div id="liste"></div>
   </section>
   <section class="volet" id="voletPatient" aria-label="Patient choisi"></section>
@@ -346,7 +348,7 @@
     <button type="button" class="bouton" id="retourListe"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>Liste</button>
     <button type="button" class="bouton plein" id="ouvrirSuivant"><span></span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
   </div>
-  <span class="info" id="basInfo"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Tout reste sur ce poste : rien n’est envoyé sur internet.</span>
+  <span class="info" id="basInfo"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span id="basTexte">Tout reste sur ce poste : rien n’est envoyé sur internet.</span></span>
 </footer>
 
 <!-- Ajouter ou corriger un patient -->
@@ -451,6 +453,25 @@
   </div>
 </dialog>
 
+<!-- Liste commune à plusieurs postes, par le dossier des patients du serveur -->
+<dialog id="dlgPartage" aria-labelledby="pTitre">
+  <div class="corps">
+    <h2 id="pTitre">Liste partagée entre les postes</h2>
+    <div class="dedans">
+      <p class="texte">L’agenda entré sur un poste apparaît sur les autres, avec les étapes déjà faites. La liste passe par le dossier des patients de votre serveur (« docpatient »), jamais par internet.</p>
+      <p class="texte">À activer une fois sur <b>chaque</b> poste, en choisissant le même dossier.</p>
+      <p class="texte"><b id="pEtat"></b></p>
+      <p class="msg" id="pMsg" role="alert"></p>
+      <button type="button" class="bouton petit" id="pChanger" hidden>Choisir un autre dossier</button>
+      <button type="button" class="bouton petit danger" id="pArreter" hidden>Ne plus partager sur ce poste</button>
+    </div>
+    <div class="pied">
+      <button type="button" class="bouton" id="pFermer">Fermer</button>
+      <button type="button" class="bouton plein" id="pActiver">Partager la liste</button>
+    </div>
+  </div>
+</dialog>
+
 <!-- Mon exercice : demandé une fois, modifiable par le menu -->
 <dialog id="dlgExercice" aria-labelledby="eTitre">
   <div class="corps">
@@ -489,6 +510,7 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
 </script>
 <script src="praticiens.js"></script>
 <script src="patients.js"></script>
+<script src="partage.js"></script>
 <script>
 (function(){
   "use strict";
@@ -658,7 +680,7 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
     av.forEach(function(d,i){
       /* un bouton, pas un lien : « ouvrir dans un nouvel onglet » chargerait la fiche sans mettre ce patient en service */
       h+='<li><button type="button" data-page="'+esc(d.page)+'" data-doc="'+d.id+'"'+(d===suivant?' aria-current="step"':"")+(d.attente?' data-attente="'+esc(d.attente)+'"':"")+' class="'+(d.fait?"fait":(d===suivant?"suivant":(d.attente?"plus-tard":"")))+(d.fait && avant && avant.faits.indexOf(d.id)<0 ? " vient" : "")+'"><span class="num">'+(d.fait?ICO.fait+'<span class="lu">Fait : </span>':(i+1))+'</span>'
-        +'<span class="t">'+esc(d.titre)+(d.attente && d.attente!=="à ouvrir" ? '<span class="a">'+esc(d.attente)+'</span>' : "")+'</span>'
+        +'<span class="t">'+esc(d.titre)+(d.ailleurs ? '<span class="a">fait sur un autre poste</span>' : d.attente && d.attente!=="à ouvrir" ? '<span class="a">'+esc(d.attente)+'</span>' : "")+'</span>'
         +'<span class="vers">'+ICO.vers+'</span></button></li>';
     });
     h+='</ol>';
@@ -671,10 +693,27 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
     var b=$("ouvrirSuivant"); b.hidden=!suivant;
     if(suivant){ b.setAttribute("data-page", suivant.page); b.setAttribute("data-doc", suivant.id); b.firstChild.textContent="Ouvrir : "+suivant.titre; }
   }
+  /* Le plan et la fiche commencés sur un autre poste sont dans le dossier du patient : on les reprend d'abord. */
+  var ouverture=false;
   function ouvrirDocument(page, doc){
+    if(ouverture) return; ouverture=true;
+    var id=choisi, pat=null, va=function(){ ouverture=false; if(choisi===id) ouvrirIci(page, doc); };
+    P.liste().forEach(function(x){ if(x.id===id) pat=x; });
+    if(pat && !pat.dossier && P.avancement(pat).some(function(d){ return d.ailleurs && (d.id==="plan" || d.id==="fiche"); })){
+      ouverture=false;
+      dire("Son plan a été commencé sur un autre poste. Sans numéro de dossier, il ne peut pas être repris ici : ajoutez le numéro avec « Corriger », sur les deux postes.", 15000, { libelle:"Ouvrir quand même", action:function(){ ouvrirIci(page, doc); } });
+      return;
+    }
+    ADIAPartage.reprendre(id).then(function(r){
+      if(!r.autre){ va(); return; }
+      ouverture=false;
+      dire("Le dossier n° "+pat.dossier+" contient déjà le plan de "+r.autre+". Vérifiez le numéro avec « Corriger ».", 15000, { libelle:"Ouvrir quand même", action:function(){ ouvrirIci(page, doc); } });
+    }, va);
+  }
+  function ouvrirIci(page, doc){
     var pat=null; P.liste().forEach(function(x){ if(x.id===choisi) pat=x; });
     if(pat && pat.reserve){                                    // patient ancien : son plan et sa fiche reviennent d'abord de la réserve du poste
-      P.reprendre(choisi).then(function(){ tout(); ouvrirDocument(page, doc); }, function(err){ tout(); dire(err.message, 12000); });
+      P.reprendre(choisi).then(function(){ tout(); ouvrirIci(page, doc); }, function(err){ tout(); dire(err.message, 12000); });
       return;
     }
     try{
@@ -688,7 +727,7 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
     location.href=page;
   }
   function rejouer(el, classe){ el.classList.remove(classe); void el.offsetWidth; el.classList.add(classe); }
-  function tout(){ dessinerListe(); dessinerPatient(); }
+  function tout(){ dessinerListe(); dessinerPatient(); bientot(); }
 
   $("liste").addEventListener("click", function(e){
     if(e.target.closest("[data-voir-tous]")){ voirTous=true; dessinerListe(); return; }
@@ -921,11 +960,51 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
   montrerVersion();
   if(navigator.serviceWorker) navigator.serviceWorker.addEventListener("controllerchange", function(){ setTimeout(montrerVersion, 500); });     // la mise à jour vient d'arriver
 
+  /* ---------- liste partagée entre les postes ---------- */
+  var partageMin=null;
+  function fenetreOuverte(){ return !!document.querySelector("dialog[open]"); }
+  function montrerPartage(){
+    var e=ADIAPartage.etat(), b=$("partagePause"), t={ autoriser:"Liste partagée en pause — toucher pour reprendre", choisir:"Liste partagée en pause — choisir le dossier « docpatient »", panne:"Liste partagée en pause : le serveur ne répond pas — réessayer" }[e]||"";
+    if(b.textContent!==t) b.textContent=t; b.hidden=!t;
+    $("lienPartage").hidden=!ADIAPartage.possible;
+    $("lienPartage").textContent="Liste partagée entre les postes : "+(ADIAPartage.actif()?"oui":"non");
+    $("basTexte").textContent=ADIAPartage.actif() ? "Liste partagée par votre serveur : rien n’est envoyé sur internet." : "Tout reste sur ce poste : rien n’est envoyé sur internet.";
+  }
+  function echanger(demander){
+    if(!ADIAPartage.actif()){ montrerPartage(); return Promise.resolve(); }
+    return ADIAPartage.synchroniser(demander).then(function(r){
+      montrerPartage();
+      if(r.change && !fenetreOuverte()){ dessinerListe(); dessinerPatient(); }
+    });
+  }
+  function bientot(){ if(!ADIAPartage.actif()) return; clearTimeout(partageMin); partageMin=setTimeout(function(){ if(!fenetreOuverte()) echanger(); }, 800); }
+  setInterval(function(){ if(!document.hidden && !fenetreOuverte() && !ouverture) echanger(); }, 15000);
+  $("partagePause").addEventListener("click", function(){ if(ADIAPartage.etat()==="choisir") ouvrirPartage(); else echanger(true); });
+  function dessinerPartage(){
+    var a=ADIAPartage.actif();
+    $("pActiver").hidden=a; $("pArreter").hidden=!a; $("pChanger").hidden=true; $("pMsg").textContent="";
+    $("pEtat").textContent=a ? "Ce poste partage sa liste." : "Ce poste ne partage pas sa liste.";
+    ADIAPartage.nomDossier().then(function(n){ if(n){ $("pEtat").textContent+=" Dossier : « "+n+" »."; $("pChanger").hidden=false; } });
+  }
+  function ouvrirPartage(){ fermerMenu(); dessinerPartage(); $("dlgPartage").showModal(); }
+  function activerPartage(changer){
+    ADIAPartage.activer(changer).then(function(r){
+      $("dlgPartage").close(); montrerPartage(); tout();
+      dire(r.etat==="oui" ? "Liste partagée. "+(r.postes ? r.postes+" autre"+(r.postes>1?"s":"")+" poste"+(r.postes>1?"s":"")+" du cabinet." : "Activez-la maintenant sur les autres postes.") : "La liste n’a pas pu être partagée : le dossier ne répond pas.", 8000);
+    }, function(err){ if(!(err && err.name==="AbortError")) $("pMsg").textContent=(err&&err.message)||"Le partage n’a pas pu être activé."; });
+  }
+  $("lienPartage").addEventListener("click", function(e){ e.preventDefault(); ouvrirPartage(); });
+  $("pActiver").addEventListener("click", function(){ activerPartage(false); });
+  $("pChanger").addEventListener("click", function(){ activerPartage(true); });
+  $("pArreter").addEventListener("click", function(){ ADIAPartage.arreter().then(function(){ $("dlgPartage").close(); montrerPartage(); tout(); dire("Ce poste ne partage plus sa liste. Les patients déjà affichés y restent.", 6000); }); });
+  $("pFermer").addEventListener("click", function(){ $("dlgPartage").close(); });
+
   /* ---------- démarrage, et retour depuis une fiche ---------- */
   function rafraichir(){ try{ P.ranger(); }catch(e){} appliquerListe(); tout(); }
   try{ choisi=sessionStorage.getItem("adia-tableau-choisi")||null; if(choisi) document.body.classList.add("un-patient"); }catch(e){}
   appliquerExercice();
   rafraichir();
+  montrerPartage(); echanger();
   if(!monExercice()) demanderExercice();
   window.addEventListener("pageshow", function(e){ if(e.persisted) rafraichir(); });
   document.addEventListener("visibilitychange", function(){ if(!document.hidden && !$("dlgPatient").open && !$("dlgAgenda").open) rafraichir(); });

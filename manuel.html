@@ -192,6 +192,19 @@
   <h3>Les autres jours</h3>
   <p><span class="btn">Tous les jours</span> montre tous les patients gardés sur le poste, les plus récents d'abord, avec une case pour <b>chercher un nom ou un numéro de dossier</b>.</p>
   <p>Les patients restent dans la liste <b>douze mois</b> après leur dernière activité. Au-delà, rien n'est retiré d'office : une ligne en bas de la liste propose de les revoir, et vous cochez ceux à retirer ; les autres restent un an de plus (utile pour les traitements longs). Retirer un patient de la liste ne touche pas à ce qui est classé dans son dossier.</p>
+  <h3>La même liste sur tous les postes du cabinet</h3>
+  <p>Par défaut, chaque poste a sa propre liste. Pour qu'un agenda entré sur un poste apparaisse sur les autres (Chrome ou Edge, sur ordinateur) :</p>
+  <ol>
+    <li>Sur <b>chaque</b> poste, menu <span class="btn">☰</span> › <b>Liste partagée entre les postes</b>, puis <span class="btn">Partager la liste</span>.</li>
+    <li>Si on vous le demande, désignez le dossier « docpatient » du serveur : <b>le même sur tous les postes</b>.</li>
+  </ol>
+  <p>Ajouts, corrections, retraits et étapes faites passent ensuite d'un poste à l'autre en quelques secondes, tant que la page Patients du jour est ouverte. Tout passe par votre serveur, rien par internet. Seuls les 30 derniers jours et les jours à venir sont partagés.</p>
+  <ul>
+    <li><b>Le plan et la fiche d'intervention</b> commencés sur un autre poste sont repris à l'ouverture, si le patient a son <b>numéro de dossier</b>.</li>
+    <li>Une étape notée « fait sur un autre poste » (devis, consignes…) est faite, mais ce qui y a été saisi reste sur l'autre poste.</li>
+    <li>Un patient retiré sur un poste est retiré des autres, sauf là où son plan ou sa fiche a été commencé.</li>
+    <li>« Liste partagée en pause » : touchez la ligne et acceptez l'autorisation du navigateur.</li>
+  </ul>
   <h3>Plusieurs praticiens sur le poste</h3>
   <p>Menu <span class="btn">☰</span> › <b>Liste des patients</b> (visible seulement s'il y a plusieurs praticiens) :</p>
   <ul>
@@ -256,7 +269,7 @@
   <h2 id="donnees"><span class="n">8</span>Où sont les données</h2>
   <ul>
     <li><b>Tout reste sur votre poste</b>, dans le navigateur. Aucune donnée de patient n'est envoyée sur internet : l'adresse sert à charger les pages, et seule la vérification de la licence (e-mail, code de licence, identifiant anonyme du poste) passe par internet.</li>
-    <li><b>Un poste ne voit pas ce qui est saisi sur un autre.</b> D'où l'intérêt du dossier « docpatient » (partie 3), qui garde le plan et la fiche de chaque patient sur votre serveur.</li>
+    <li><b>Un poste ne voit pas ce qui est saisi sur un autre</b>, sauf la liste des patients si vous la partagez (partie 4). D'où l'intérêt du dossier « docpatient » (partie 3), qui garde le plan et la fiche de chaque patient sur votre serveur.</li>
     <li><b>La liste des patients</b> (partie 4) est gardée sur le poste, douze mois après la dernière activité de chaque patient. Après trente jours sans activité, son plan et sa fiche passent dans une réserve du navigateur, toujours sur le poste, et reviennent dès qu'on le rouvre.</li>
     <li><b>Effacer les données de navigation</b> de Chrome ou d'Edge efface aussi le plan en cours et vos réglages. Ce qui a été rangé dans le dossier du patient est conservé.</li>
     <li>Le navigateur est un outil de préparation de documents : il ne remplace ni votre logiciel métier ni son dossier patient.</li>
