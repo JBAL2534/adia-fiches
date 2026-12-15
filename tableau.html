@@ -62,6 +62,8 @@
   .tete-liste p::first-letter{text-transform:uppercase}
   .partage{appearance:none;border:0;background:none;display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin-top:4px;padding:4px 0;text-align:left;font-size:0.875rem;line-height:1.25rem;color:var(--adia-text-2);cursor:pointer;border-radius:var(--adia-radius-sm)}
   .partage svg.ico{width:18px;height:18px}
+  .partage.a-faire{background:var(--adia-warning-bg);color:var(--adia-warning-text);padding:10px 12px;margin-top:10px}
+  .partage.a-faire u{color:inherit}
   .partage u{color:var(--adia-action);font-weight:600;text-underline-offset:3px}
   .ou-patient{display:none !important}
   /* Sans patient choisi : ce qu'est cette page, et par où commencer */
@@ -347,7 +349,7 @@
     <a class="praticien" id="praticienActif" href="index.html#praticiens" hidden></a>
     <a href="index.html#praticiens">Praticiens du poste</a>
     <a href="#" id="lienListe" hidden>Liste des patients</a>
-    <a href="#" id="lienPartage">Liste partagée</a>
+    <a href="#" id="lienPartage">Postes du cabinet</a>
     <a href="index.html#reglages">Mes réglages</a>
     <a href="manuel.html">Manuel</a>
     <a href="index.html#fiches">Toutes les fiches</a>
@@ -483,18 +485,20 @@
 <!-- Liste commune à plusieurs postes, par le dossier des patients du serveur -->
 <dialog id="dlgPartage" aria-labelledby="pTitre">
   <div class="corps">
-    <h2 id="pTitre">Liste partagée entre les postes</h2>
+    <h2 id="pTitre">Relier les postes du cabinet</h2>
     <div class="dedans">
-      <p class="texte">L’agenda entré sur un poste apparaît sur les autres, avec les étapes déjà faites. La liste passe par le dossier des patients de votre serveur (« docpatient »), jamais par internet.</p>
-      <p class="texte">À activer une fois sur <b>chaque</b> poste, en choisissant le même dossier.</p>
+      <p class="texte">Les patients enregistrés au secrétariat apparaissent en salle de soins, et inversement, avec les étapes déjà faites. Tout passe par votre serveur, jamais par internet.</p>
+      <p class="texte" id="pUneFois">Une seule fois par poste, montrez où se trouve le dossier des patients (« docpatient »), <b>le même partout</b>. Ensuite, le partage est permanent.</p>
+      <p class="texte" id="pChrome">Le navigateur vous demandera s’il peut <b>enregistrer les modifications</b> dans ce dossier : acceptez. S’il propose de l’autoriser <b>à chaque visite</b>, choisissez cette réponse : il ne demandera plus.</p>
       <p class="texte"><b id="pEtat"></b></p>
       <p class="msg" id="pMsg" role="alert"></p>
+      <button type="button" class="bouton petit" id="pSeul" hidden>Je n’ai qu’un poste</button>
       <button type="button" class="bouton petit" id="pChanger" hidden>Choisir un autre dossier</button>
       <button type="button" class="bouton petit danger" id="pArreter" hidden>Ne plus partager sur ce poste</button>
     </div>
     <div class="pied">
       <button type="button" class="bouton" id="pFermer">Fermer</button>
-      <button type="button" class="bouton plein" id="pActiver">Partager la liste</button>
+      <button type="button" class="bouton plein" id="pActiver">Relier ce poste</button>
     </div>
   </div>
 </dialog>
@@ -638,9 +642,9 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
     $("btnAgenda").className="bouton "+(tous.length?"doux":"plein");      // le marine va à l'image d'agenda seulement tant que la liste est vide
     if(!vus.length){
       h=q ? '<p class="vide"><b>Aucun patient à ce nom'+(ADIAPartage.actif()?"":" sur ce poste")+'.</b>'+(ADIAPartage.actif()
-          ? "Vérifiez que l’autre poste partage aussi sa liste, avec le même dossier."
-          : "S’il a été enregistré sur un autre poste, il n’apparaît ici que si la liste est partagée.")+'</p>'
-        +(ADIAPartage.actif() ? "" : '<button type="button" class="autres" data-partager>Partager la liste entre les postes</button>')
+          ? "Vérifiez que l’autre poste est relié lui aussi, au même dossier."
+          : "S’il a été enregistré sur un autre poste, il n’apparaît ici que si les deux postes sont reliés.")+'</p>'
+        +(ADIAPartage.actif() ? "" : '<button type="button" class="autres" data-partager>Relier les postes du cabinet</button>')
         : tous.length ? '<p class="vide"><b>Aucun patient pour aujourd’hui.</b>Ajoutez-en avec les boutons du bas.</p>'
         : accueil(0)+'<p class="vide ordi"><b>Aucun patient pour l’instant.</b>Ajoutez-en avec les boutons du bas.</p>';
     }
@@ -1014,10 +1018,11 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
     var e=ADIAPartage.etat(), b=$("partagePause"), t={ autoriser:"Liste partagée en pause — toucher pour reprendre", choisir:"Liste partagée en pause — choisir le dossier « docpatient »", panne:"Liste partagée en pause : le serveur ne répond pas — réessayer" }[e]||"";
     if(b.textContent!==t) b.textContent=t; b.hidden=!t;
     var oui=ADIAPartage.actif();
+    var aFaire=!oui && ADIAPartage.possible && !ADIAPartage.refuse(); $("etatPartage").classList.toggle("a-faire", aFaire);
     $("etatPartage").hidden=!!t;      // en pause : la ligne du dessous le dit et permet de reprendre
-    $("etatPartageTexte").innerHTML=!oui ? "Liste de "+(ADIAPartage.possible?"ce poste":"cet appareil")+" seulement. <u>"+(ADIAPartage.possible?"Partager":"En savoir plus")+"</u>"
-      : autresPostes==null ? "Liste partagée" : autresPostes ? "Partagée avec "+autresPostes+" autre"+(autresPostes>1?"s":"")+" poste"+(autresPostes>1?"s":"") : "Partagée, mais aucun autre poste trouvé. <u>Vérifier</u>";
-    $("lienPartage").textContent="Liste partagée : "+(ADIAPartage.actif()?"oui":"non");
+    $("etatPartageTexte").innerHTML=aFaire ? "Ce poste n’est pas encore relié aux autres postes du cabinet. <u>Le relier</u>" : !oui ? "Liste de "+(ADIAPartage.possible?"ce poste":"cet appareil")+" seulement. <u>"+(ADIAPartage.possible?"Partager":"En savoir plus")+"</u>"
+      : autresPostes==null ? "Poste relié au cabinet" : autresPostes ? "Relié à "+autresPostes+" autre"+(autresPostes>1?"s":"")+" poste"+(autresPostes>1?"s":"") : "Relié, mais aucun autre poste trouvé. <u>Vérifier</u>";
+    $("lienPartage").textContent="Postes du cabinet";
     $("basTexte").textContent=ADIAPartage.actif() ? "Liste partagée par votre serveur : rien n’est envoyé sur internet." : "Tout reste sur ce poste : rien n’est envoyé sur internet.";
   }
   function echanger(demander){
@@ -1033,12 +1038,14 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
   $("partagePause").addEventListener("click", function(){ if(ADIAPartage.etat()==="choisir") ouvrirPartage(); else echanger(true); });
   function dessinerPartage(){
     var a=ADIAPartage.actif();
+    $("pSeul").hidden=a || !ADIAPartage.possible || ADIAPartage.refuse(); $("pFermer").textContent=$("pSeul").hidden ? "Fermer" : "Plus tard"; $("pUneFois").hidden=a && ADIAPartage.etat()==="oui";
+    $("pChrome").hidden=!ADIAPartage.possible || (a && ADIAPartage.etat()==="oui");      // annoncé seulement quand la question va venir
     if(!ADIAPartage.possible){
       $("pActiver").hidden=$("pArreter").hidden=$("pChanger").hidden=true; $("pMsg").textContent="";
       $("pEtat").textContent="Cet appareil ou ce navigateur ne le permet pas : ouvrez les fiches avec Chrome ou Edge, sur un ordinateur."; return;
     }
     $("pActiver").hidden=a; $("pArreter").hidden=!a; $("pChanger").hidden=true; $("pMsg").textContent="";
-    $("pEtat").textContent=a ? "Ce poste partage sa liste"+(autresPostes===0 ? ", mais aucun autre poste n’est visible dans ce dossier : activez le partage sur l’autre poste, ou vérifiez que c’est bien le même dossier." : ".") : "Ce poste ne partage pas sa liste.";
+    $("pEtat").textContent=a ? "Ce poste est relié"+(autresPostes===0 ? ", mais aucun autre poste n’est visible dans ce dossier : reliez l’autre poste, ou vérifiez que c’est bien le même dossier." : ".") : "Ce poste n’est pas encore relié.";
     ADIAPartage.nomDossier().then(function(n){ if(n){ $("pEtat").textContent+=" Dossier : « "+n+" »."; $("pChanger").hidden=false; } });
   }
   function ouvrirPartage(){ fermerMenu(); dessinerPartage(); $("dlgPartage").showModal(); }
@@ -1046,7 +1053,7 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
     ADIAPartage.activer(changer).then(function(r){
       if(r.etat==="oui") autresPostes=r.postes;
       $("dlgPartage").close(); montrerPartage(); tout();
-      dire(r.etat==="oui" ? "Liste partagée. "+(r.postes ? r.postes+" autre"+(r.postes>1?"s":"")+" poste"+(r.postes>1?"s":"")+" du cabinet." : "Activez-la maintenant sur les autres postes.") : "La liste n’a pas pu être partagée : le dossier ne répond pas.", 8000);
+      dire(r.etat==="oui" ? "Poste relié. "+(r.postes ? r.postes+" autre"+(r.postes>1?"s":"")+" poste"+(r.postes>1?"s":"")+" du cabinet." : "Faites de même sur les autres postes.") : "La liste n’a pas pu être partagée : le dossier ne répond pas.", 8000);
     }, function(err){ if(!(err && err.name==="AbortError")) $("pMsg").textContent=(err&&err.message)||"Le partage n’a pas pu être activé."; });
   }
   $("lienPartage").addEventListener("click", function(e){ e.preventDefault(); ouvrirPartage(); });
@@ -1056,6 +1063,14 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
   $("pChanger").addEventListener("click", function(){ activerPartage(true); });
   $("pArreter").addEventListener("click", function(){ ADIAPartage.arreter().then(function(){ $("dlgPartage").close(); montrerPartage(); tout(); dire("Ce poste ne partage plus sa liste. Les patients déjà affichés y restent.", 6000); }); });
   $("pFermer").addEventListener("click", function(){ $("dlgPartage").close(); });
+  $("pSeul").addEventListener("click", function(){ ADIAPartage.arreter().then(function(){ $("dlgPartage").close(); montrerPartage(); }); });
+  /* Le navigateur ne rend l'accès au dossier que sur un geste : le premier clic de la visite suffit, où qu'il soit.
+     Jamais avant d'ouvrir une autre page ou une autre fenêtre, et une seule fois si la réponse est non. */
+  var redemande=false;
+  document.addEventListener("click", function(e){
+    if(redemande || !ADIAPartage.actif() || ADIAPartage.etat()!=="autoriser" || fenetreOuverte() || e.target.closest("a,dialog,.bas,.parcours,#menuBtn,#partagePause,#etatPartage,#voletPatient button")) return;
+    redemande=true; echanger(true);
+  });
 
   /* ---------- démarrage, et retour depuis une fiche ---------- */
   function rafraichir(){ try{ P.ranger(); }catch(e){} appliquerListe(); tout(); }
@@ -1065,7 +1080,7 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
   montrerPartage();
   /* le parcours unique, après le premier échange : un patient commencé sur un autre poste garde ses fiches */
   rafraichir();
-  echanger().then(function(){ if(P.unifier()) tout(); }, function(){});
+  ADIAPartage.demarrer().catch(function(){}).then(function(){ return echanger(); }).then(function(){ if(P.unifier()) tout(); }, function(){});
   window.addEventListener("pageshow", function(e){ if(e.persisted) rafraichir(); });
   document.addEventListener("visibilitychange", function(){ if(!document.hidden && !$("dlgPatient").open && !$("dlgAgenda").open) rafraichir(); });
   window.addEventListener("storage", function(e){ if(e.key===P.CLE) tout(); else if(e.key==="adia-praticiens-v1" || e.key===CLE_LISTE){ appliquerListe(); tout(); } });

@@ -24,6 +24,8 @@
   function reglage(){ var s=null; try{ s=JSON.parse(localStorage.getItem(CLE)||"null"); }catch(e){} s=s||{}; s.retires=s.retires||{}; s.fusions=s.fusions||{}; s.ailleurs=s.ailleurs||{}; return s; }
   function garder(s){ localStorage.setItem(CLE, JSON.stringify(s)); }
   function actif(){ return !!reglage().actif; }
+  function refuse(){ return reglage().actif===false; }      // arrêté sur ce poste, ou « je n'ai qu'un poste » : on n'insiste plus
+  function allumer(){ var s=reglage(); s.actif=true; if(!s.poste) s.poste=Math.random().toString(36).slice(2,10)+Date.now().toString(36); garder(s); }
 
   /* ---------- dossier « docpatient » : le même que celui des plans ---------- */
   function idb(){ return new Promise(function(res,rej){ var r=indexedDB.open("fiche-fs",1); r.onupgradeneeded=function(){ r.result.createObjectStore("h"); }; r.onsuccess=function(){ res(r.result); }; r.onerror=function(){ rej(r.error); }; }); }
@@ -217,11 +219,18 @@
     return enCours;
   }
 
+  /* Les postes d'un même cabinet partagent d'office : dès que « docpatient » est choisi sur le poste (pour un plan,
+     par exemple), la liste circule, sans réglage. Seul un arrêt demandé sur ce poste l'empêche. */
+  async function demarrer(){
+    if(!possible || actif() || refuse()) return false;
+    if(!(await racine())) return false;
+    allumer(); return true;
+  }
   async function activer(changer){
     if(!possible) throw new Error("Ce navigateur ne sait pas lire un dossier du serveur. Utilisez Chrome ou Edge sur un ordinateur.");
     var h=changer ? null : await racine(); if(!h) h=await choisirRacine();
     if(!(await permis(h, true))) throw new Error("L’accès au dossier « "+(h.name||"docpatient")+" » n’a pas été autorisé.");
-    var s=reglage(); s.actif=true; if(!s.poste) s.poste=Math.random().toString(36).slice(2,10)+Date.now().toString(36); garder(s);
+    allumer();
     dernierTexte=null; memoire={};
     return synchroniser();
   }
@@ -258,5 +267,5 @@
     return { repris:!!(r.plan||r.fiche) };
   }
 
-  window.ADIAPartage={ possible:possible, actif:actif, activer:activer, arreter:arreter, synchroniser:synchroniser, etat:dit, nomDossier:nomDossier, reprendre:reprendre, DOSSIER:DOSSIER };
+  window.ADIAPartage={ possible:possible, actif:actif, refuse:refuse, demarrer:demarrer, activer:activer, arreter:arreter, synchroniser:synchroniser, etat:dit, nomDossier:nomDossier, reprendre:reprendre, DOSSIER:DOSSIER };
 })();
