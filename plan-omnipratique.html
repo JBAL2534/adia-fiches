@@ -125,6 +125,13 @@
       +letterhead+banner+patient+med+alerts+odonto+comp+sessSec
       +"</body></html>";
   }
+  function planVide(data){
+    var t=data.teeth||{}, p=data.p||{};
+    if(Object.keys(t).some(function(k){ return String(t[k]||"").trim(); })) return false;
+    if((data.sessions||[]).some(function(s){ return String(s.actes||"").trim()||String(s.duree||"").trim(); })) return false;
+    if(String(p.complements||"").trim()||String(data.bprf||"").trim()) return false;
+    return true;
+  }
   async function classerHtml(html){
     var dossier=dossierNow(), nom=nomNow();
     var safe=(nom||dossier||'plan').replace(/[\\/:*?"<>|]/g,' ').replace(/\s+/g,' ').trim();
@@ -135,7 +142,10 @@
     var data=null;
     try{ var m=html.match(/window\.__FICHE_DATA__\s*=\s*(\{[\s\S]*?\});/); if(m) data=JSON.parse(m[1]); }catch(e){}
     var files=[{ name: base+'.html', body: html, ct: 'text/html' }];
-    if(data) files.push({ name: base+'.doc', body: "\ufeff"+buildPlanWord(data), ct: 'application/msword' });
+    // Plan encore vide (aucun acte sur une dent, aucune séance, aucun complément) : le Word ne servirait
+    // à rien — typiquement le secrétariat qui ouvre le dossier. On ne dépose alors que la version ré-ouvrable.
+    var vide=!!data && planVide(data);
+    if(data && !vide) files.push({ name: base+'.doc', body: "\ufeff"+buildPlanWord(data), ct: 'application/msword' });
     if(!dossier){ files.forEach(function(f){ download(new Blob([f.body],{type:f.ct}), f.name); }); toast('Importez d’abord le patient (ADIA) — plan téléchargé, non classé.',true); return; }
     var hosts=['http://127.0.0.1:8765/classer-fiche','http://localhost:8765/classer-fiche'];
     async function envoi(h, f){
@@ -149,7 +159,8 @@
         try{ await envoi(hosts[0], f); }
         catch(e){ if(/Failed to fetch|NetworkError|load failed/i.test(String(e&&e.message||e))) await envoi(hosts[1], f); else throw e; }
       }
-      toast('✓ Plan classé dans le dossier n° '+dossier+' : version ré-ouvrable (.html) + Word.');
+      toast(vide ? '✓ Plan classé dans le dossier n° '+dossier+' : version ré-ouvrable seule (plan sans acte, pas de Word).'
+                 : '✓ Plan classé dans le dossier n° '+dossier+' : version ré-ouvrable (.html) + Word.');
     }catch(e){
       files.forEach(function(f){ download(new Blob([f.body],{type:f.ct}), f.name); });
       if(/Failed to fetch|NetworkError|load failed/i.test(String(e&&e.message||e))) toast('Connecteur ADIA non trouvé — plan téléchargé. Lancez le Connecteur pour le classer.',true);
