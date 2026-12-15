@@ -4,7 +4,7 @@
 <script src="acces.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ADIA — Patients du jour</title>
+<title>ADIA Fiches — Patients du jour</title>
 <meta name="theme-color" content="#123b63">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
@@ -56,6 +56,29 @@
   #voletListe{background:var(--adia-surface);border-right:1px solid var(--adia-line);padding:0 12px 16px}
   #voletPatient{padding:24px 32px}
   #voletPatient > *{max-width:760px}
+  .tete-liste{padding:16px 4px 0}
+  .tete-liste h2,.accueil h2{margin:0;font-size:1.375rem;line-height:1.75rem;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+  .tete-liste p{margin:0;font-size:0.875rem;line-height:1.25rem;color:var(--adia-text-2)}
+  .tete-liste p::first-letter{text-transform:uppercase}
+  .partage{appearance:none;border:0;background:none;display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin-top:4px;padding:4px 0;text-align:left;font-size:0.875rem;line-height:1.25rem;color:var(--adia-text-2);cursor:pointer;border-radius:var(--adia-radius-sm)}
+  .partage svg.ico{width:18px;height:18px}
+  .partage u{color:var(--adia-action);font-weight:600;text-underline-offset:3px}
+  .ou-patient{display:none !important}
+  /* Sans patient choisi : ce qu'est cette page, et par où commencer */
+  .accueil h2{margin-bottom:4px}
+  .accueil > p{margin:0;color:var(--adia-text-2);max-width:60ch}
+  .accueil ol{list-style:none;margin:24px 0 0;padding:0;display:grid;gap:20px;max-width:60ch}
+  .accueil li{display:grid;grid-template-columns:32px minmax(0,1fr);gap:14px}
+  .accueil li > span{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--champ);background:#fff;color:var(--adia-text-2);font-size:0.875rem;font-weight:700}
+  .accueil li.la > span{background:var(--adia-action);border-color:var(--adia-action);color:#fff}
+  .accueil li.faite > span{background:var(--adia-success);border-color:var(--adia-success);color:#fff}
+  .accueil li > span svg.ico{width:16px;height:16px;stroke-width:3}
+  .accueil li b{display:block;font-size:1rem;line-height:2rem;font-weight:600}
+  .accueil li p{margin:0;font-size:0.875rem;line-height:1.375rem;color:var(--adia-text-2)}
+  #liste .accueil{display:none;padding:20px 4px 8px}
+  .tete-fiches{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px;padding-left:4px}
+  .tete-fiches h3{margin:0;font-size:1.125rem;line-height:1.5rem;font-weight:700}
+  .tete-fiches + .parcours{margin-top:8px}
   .jours{display:flex;gap:8px;padding:12px 4px;position:sticky;top:0;background:var(--adia-surface);z-index:1}
   .jours button{appearance:none;border:1px solid var(--champ);background:#fff;color:var(--adia-text-2);border-radius:var(--adia-radius-pill);min-height:36px;padding:0 16px;font-size:0.875rem;font-weight:600;cursor:pointer;transition:background-color .15s,border-color .15s}
   .ancien{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;min-height:56px;border-bottom:1px solid var(--adia-line);cursor:pointer}
@@ -275,6 +298,12 @@
     #voletPatient{padding:12px 12px 16px}
     body:not(.un-patient) #voletPatient{display:none}
     body.un-patient #voletListe{display:none}
+    body.un-patient .ou-liste{display:none !important}
+    body.un-patient .ou-patient{display:block !important}
+    #liste .accueil{display:block}
+    #liste .accueil ~ .vide,.vide.ordi{display:none}
+    .tete-fiches{margin-top:12px}
+    .tete-fiches + .parcours{margin-top:8px}
     .jours button{min-height:44px}
     .bouton.petit{min-height:44px}
     .identite{gap:12px;padding:12px 12px 12px 14px}
@@ -312,7 +341,7 @@
 
 <header class="haut">
   <img src="icon-192.png" alt="">
-  <div class="titre"><h1>Patients du jour</h1><span id="dateJour"></span></div>
+  <div class="titre"><h1>ADIA Fiches</h1><span class="ou-liste">Accueil</span><span class="ou-patient">Fiches du patient</span></div>
   <button type="button" class="plus" id="menuBtn" aria-label="Menu" aria-controls="menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <nav id="menu" aria-label="Autres pages">
     <a class="praticien" id="praticienActif" href="index.html#praticiens" hidden></a>
@@ -327,12 +356,17 @@
 </header>
 
 <main>
-  <section class="volet" id="voletListe" aria-label="Patients">
+  <section class="volet" id="voletListe" aria-labelledby="titreListe">
+    <div class="tete-liste">
+      <h2 id="titreListe">Patients du jour</h2>
+      <p id="dateJour"></p>
+      <button type="button" class="partage" id="etatPartage"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="12" height="9" rx="1.5"/><path d="M6 17h6M9 13v4M18 9h3v11h-7"/></svg><span id="etatPartageTexte"></span></button>
+    </div>
     <div class="jours" role="group" aria-label="Jours affichés">
       <button type="button" data-jours="jour" aria-pressed="true">Aujourd’hui</button>
       <button type="button" data-jours="tous" aria-pressed="false">Tous les jours</button>
       <button type="button" id="filtreMiens" aria-pressed="false" hidden>Mes patients</button>
-      <label class="cherche" id="cherche" hidden><span class="lu">Chercher un patient</span><input id="fCherche" type="search" placeholder="Chercher un nom ou un n° de dossier" autocomplete="off" enterkeyhint="search"></label>
+      <label class="cherche" id="cherche"><span class="lu">Chercher un patient, tous jours confondus</span><input id="fCherche" type="search" placeholder="Chercher un nom ou un n° de dossier" autocomplete="off" enterkeyhint="search"></label>
     </div>
     <button type="button" class="autres" id="partagePause" hidden></button>
     <div id="liste"></div>
@@ -590,11 +624,12 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
   var MAX_LIGNES=150;                                          // au-delà, on cherche par le nom plutôt que de tout dessiner
   function dessinerListe(){
     var tous=P.liste().filter(function(p){ return !seulementMoi() || aMoi(p); }), auj=P.aujourdhui();
-    var q=voirTous ? sansAccent($("fCherche").value).trim() : "";
-    var vus=voirTous ? tous.filter(function(p){ return !q || sansAccent(p.nom+" "+p.prenom+" "+p.dossier).indexOf(q)>=0; }) : tous.filter(function(p){ return p.jour===auj || p.enService; });
-    if(voirTous) vus.sort(function(a,b){ return (b.jour||"").localeCompare(a.jour||"") || (a.heure||"99").localeCompare(b.heure||"99") || a.nom.localeCompare(b.nom); });      // les jours les plus récents d'abord
+    var q=sansAccent($("fCherche").value).trim(), large=voirTous || !!q;      // une recherche porte toujours sur tous les jours
+    var vus=large ? tous.filter(function(p){ return !q || sansAccent(p.nom+" "+p.prenom+" "+p.dossier).indexOf(q)>=0; }) : tous.filter(function(p){ return p.jour===auj || p.enService; });
+    if(large) vus.sort(function(a,b){ return (b.jour||"").localeCompare(a.jour||"") || (a.heure||"99").localeCompare(b.heure||"99") || a.nom.localeCompare(b.nom); });      // les jours les plus récents d'abord
     var coupe=vus.length>MAX_LIGNES ? vus.length-MAX_LIGNES : 0; if(coupe) vus=vus.slice(0, MAX_LIGNES);
-    $("cherche").hidden=!voirTous;
+    $("cherche").hidden=!tous.length;
+    $("titreListe").textContent=large ? "Tous les patients" : "Patients du jour";
     var montrerPraticien=plusieurs() && !seulementMoi();
     var h="", jour=null, autres=tous.length-vus.length, jours={};
     vus.forEach(function(p){ jours[p.jour]=1; });
@@ -602,36 +637,48 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
     $("dateJour").textContent=jourLong(auj)+(plusieurs() && nomPraticien(moi) ? " · "+nomPraticien(moi) : "");
     $("btnAgenda").className="bouton "+(tous.length?"doux":"plein");      // le marine va à l'image d'agenda seulement tant que la liste est vide
     if(!vus.length){
-      h='<p class="vide">'+(q ? "<b>Aucun patient à ce nom.</b>" : tous.length
-        ? "<b>Aucun patient pour aujourd’hui.</b>"
-        : "<b>La liste est vide.</b>Ajoutez un patient, ou déposez une image d’écran de votre agenda.")+'</p>';
+      h=q ? '<p class="vide"><b>Aucun patient à ce nom'+(ADIAPartage.actif()?"":" sur ce poste")+'.</b>'+(ADIAPartage.actif()
+          ? "Vérifiez que l’autre poste partage aussi sa liste, avec le même dossier."
+          : "S’il a été enregistré sur un autre poste, il n’apparaît ici que si la liste est partagée.")+'</p>'
+        +(ADIAPartage.actif() ? "" : '<button type="button" class="autres" data-partager>Partager la liste entre les postes</button>')
+        : tous.length ? '<p class="vide"><b>Aucun patient pour aujourd’hui.</b>Ajoutez-en avec les boutons du bas.</p>'
+        : accueil(0)+'<p class="vide ordi"><b>Aucun patient pour l’instant.</b>Ajoutez-en avec les boutons du bas.</p>';
     }
     vus.forEach(function(p){
-      if(voirTous && plusieursJours && p.jour!==jour){ jour=p.jour; h+='<div class="jour-titre">'+esc(jour===auj?"Aujourd’hui":jourLong(jour))+'</div>'; }
+      if(large && plusieursJours && p.jour!==jour){ jour=p.jour; h+='<div class="jour-titre">'+esc(jour===auj?"Aujourd’hui":jourLong(jour))+'</div>'; }
       var av=P.avancement(p), faits=av.filter(function(d){ return d.fait; }).length;
       h+='<button type="button" class="patient" data-id="'+p.id+'" aria-current="'+(p.id===choisi)+'">'
         +'<span class="h'+(p.heure?"":" sans")+'">'+esc(p.heure||"—")+'</span>'
         +'<span><span class="n" title="'+esc(p.nom+" "+p.prenom)+'"><span class="nm">'+esc(p.nom)+'</span><span class="pr">'+esc(p.prenom)+'</span></span>'
-        +'<span class="m">'+esc((!voirTous && p.jour!==auj ? jourCourt(p.jour)+" · " : "")+(montrerPraticien && nomPraticien(p.praticien) ? nomPraticien(p.praticien)+" · " : "")+(p.motif||(p.dossier?"Dossier n° "+p.dossier:"\u00a0")))+'</span></span>'     // un patient resté ouvert d'un autre jour porte sa date
+        +'<span class="m">'+esc((!large && p.jour!==auj ? jourCourt(p.jour)+" · " : "")+(montrerPraticien && nomPraticien(p.praticien) ? nomPraticien(p.praticien)+" · " : "")+(p.motif||(p.dossier?"Dossier n° "+p.dossier:"\u00a0")))+'</span></span>'     // un patient resté ouvert d'un autre jour porte sa date
         +'<span class="d">'+(p.exercice==="implanto" ? '<span class="puce">Implantologie</span>' : "")
-        +'<span aria-label="'+faits+' document'+(faits>1?"s":"")+' fait'+(faits>1?"s":"")+' sur '+av.length+'">'+faits+' sur '+av.length+'</span></span>'
+        +'<span aria-label="'+faits+' document'+(faits>1?"s":"")+' fait'+(faits>1?"s":"")+' sur '+av.length+'">'+(faits===av.length ? "Terminé" : faits ? faits+' sur '+av.length : "À commencer")+'</span></span>'
         +'</button>';
     });
-    if(!voirTous && autres) h+='<button type="button" class="autres" data-voir-tous>'+autres+' patient'+(autres>1?"s":"")+' d’autres jours — les voir</button>';
+    if(!large && autres) h+='<button type="button" class="autres" data-voir-tous>'+autres+' patient'+(autres>1?"s":"")+' d’autres jours — les voir</button>';
     var vieux=P.anciens().filter(function(p){ return !seulementMoi() || aMoi(p); });
     if(vieux.length) h+='<button type="button" class="autres" data-anciens>'+vieux.length+' patient'+(vieux.length>1?"s":"")+' sans activité depuis 12 mois — continuer ou retirer</button>';
     if(coupe) h+='<p class="vide">'+coupe+' patient'+(coupe>1?"s":"")+' plus ancien'+(coupe>1?"s":"")+' : cherchez un nom pour les retrouver.</p>';
     $("liste").innerHTML=h;
-    [].forEach.call(document.querySelectorAll("[data-jours]"), function(b){ b.setAttribute("aria-pressed", (b.getAttribute("data-jours")==="tous")===voirTous); });
+    [].forEach.call(document.querySelectorAll("[data-jours]"), function(b){ b.setAttribute("aria-pressed", (b.getAttribute("data-jours")==="tous")===large); });
   }
 
+  /* ---------- sans patient choisi : où l'on est, et par où commencer ---------- */
+  function accueil(la){
+    return '<div class="accueil"><h2>'+(la ? "Choisissez un patient" : "Commencez par vos patients")+'</h2>'
+      +'<p>ADIA Fiches prépare les documents de chaque patient, du plan de traitement à la traçabilité.</p><ol>'
+      +[["Ajoutez vos patients","Avec « Image de l’agenda » pour toute la journée, ou « Ajouter » pour un seul. Les deux boutons sont en bas de l’écran."],
+        ["Touchez un patient dans la liste","Ses fiches s’affichent, dans l’ordre où les remplir."],
+        ["Remplissez son plan de traitement","Le devis, la fiche d’intervention et les suivantes le reprennent."]]
+       .map(function(e,i){ return '<li'+(i<la?' class="faite"':"")+(i===la?' class="la" aria-current="step"':"")+'><span aria-hidden="true">'+(i<la ? ICO.fait : i+1)+'</span><div><b>'+e[0]+'</b><p>'+e[1]+'</p></div></li>'; }).join("")+'</ol></div>';
+  }
   /* ---------- documents du patient choisi ---------- */
   function dessinerPatient(){
     var v=$("voletPatient"), p=null;
     P.liste().forEach(function(x){ if(x.id===choisi) p=x; });
     if(!p){
       choisi=null; document.body.classList.remove("un-patient");
-      v.innerHTML='<p class="vide"><b>Choisissez un patient</b>Ses documents s’affichent ici, dans l’ordre du parcours.</p>';
+      v.innerHTML=accueil(P.liste().length ? 1 : 0);
       barrePatient(null, null);
       return;
     }
@@ -644,7 +691,9 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
       +'<h2 tabindex="-1">'+esc(p.nom)+' '+esc(p.prenom)+'</h2>'
       +'<p>'+[p.heure?esc(p.heure):"", esc(p.motif), p.dossier?"Dossier n° "+esc(p.dossier):"", p.exercice==="implanto" ? "Fiches d’implantologie" : ""].filter(Boolean).join(" · ")+'</p>'
       +'</div>'+(faits===av.length ? '<span class="tag fait">'+ICO.fait+'Parcours terminé</span>' : "")
-      +'<button type="button" class="bouton petit" id="corriger">Corriger</button></div><ol class="parcours" aria-label="Parcours du patient">';
+      +'<button type="button" class="bouton petit" id="corriger">Corriger</button></div><div class="tete-fiches"><h3>Fiches à remplir</h3>'
+      +(p.exercice==="omni" ? '<button type="button" class="bouton petit" id="choisirFiches">Choisir les fiches</button>' : "")      // un patient commencé en implantologie garde les siennes
+      +'</div><ol class="parcours" aria-label="Parcours du patient">';
     var avant=null;      // ce qui était fait avant le départ vers une fiche : sert une seule fois, au retour
     try{ avant=JSON.parse(sessionStorage.getItem("adia-tableau-faits")||"null"); sessionStorage.removeItem("adia-tableau-faits"); }catch(e){}
     if(!avant || avant.id!==p.id || !avant.faits) avant=null;
@@ -655,7 +704,6 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
         +'<span class="vers">'+ICO.vers+'</span></button></li>';
     });
     h+='</ol>';
-    if(p.exercice==="omni") h+='<button type="button" class="bouton petit" id="choisirFiches">Choisir les fiches</button>';      // un patient commencé en implantologie garde les siennes
     v.innerHTML=h;
     barrePatient(p, suivant);
   }
@@ -709,7 +757,7 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
     $("voletPatient").scrollTop=0; rejouer($("voletPatient"), "arrive");
     var t=$("voletPatient").querySelector("h2"); if(t) t.focus({ preventScroll:true });      // le clavier et le lecteur d'écran passent au patient choisi
   });
-  [].forEach.call(document.querySelectorAll("[data-jours]"), function(b){ b.addEventListener("click", function(){ voirTous=b.getAttribute("data-jours")==="tous"; dessinerListe(); }); });
+  [].forEach.call(document.querySelectorAll("[data-jours]"), function(b){ b.addEventListener("click", function(){ voirTous=b.getAttribute("data-jours")==="tous"; $("fCherche").value=""; dessinerListe(); }); });
   $("voletPatient").addEventListener("click", function(e){
     if(e.target.closest("#corriger")){ ouvrirFormulaire(choisi); return; }
     if(e.target.closest("#choisirFiches")){ ouvrirFiches(); return; }
@@ -960,18 +1008,22 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
   if(navigator.serviceWorker) navigator.serviceWorker.addEventListener("controllerchange", function(){ setTimeout(montrerVersion, 500); });     // la mise à jour vient d'arriver
 
   /* ---------- liste partagée entre les postes ---------- */
-  var partageMin=null;
+  var partageMin=null, autresPostes=null;
   function fenetreOuverte(){ return !!document.querySelector("dialog[open]"); }
   function montrerPartage(){
     var e=ADIAPartage.etat(), b=$("partagePause"), t={ autoriser:"Liste partagée en pause — toucher pour reprendre", choisir:"Liste partagée en pause — choisir le dossier « docpatient »", panne:"Liste partagée en pause : le serveur ne répond pas — réessayer" }[e]||"";
     if(b.textContent!==t) b.textContent=t; b.hidden=!t;
-    $("lienPartage").hidden=!ADIAPartage.possible;
+    var oui=ADIAPartage.actif();
+    $("etatPartage").hidden=!!t;      // en pause : la ligne du dessous le dit et permet de reprendre
+    $("etatPartageTexte").innerHTML=!oui ? "Liste de "+(ADIAPartage.possible?"ce poste":"cet appareil")+" seulement. <u>"+(ADIAPartage.possible?"Partager":"En savoir plus")+"</u>"
+      : autresPostes==null ? "Liste partagée" : autresPostes ? "Partagée avec "+autresPostes+" autre"+(autresPostes>1?"s":"")+" poste"+(autresPostes>1?"s":"") : "Partagée, mais aucun autre poste trouvé. <u>Vérifier</u>";
     $("lienPartage").textContent="Liste partagée : "+(ADIAPartage.actif()?"oui":"non");
     $("basTexte").textContent=ADIAPartage.actif() ? "Liste partagée par votre serveur : rien n’est envoyé sur internet." : "Tout reste sur ce poste : rien n’est envoyé sur internet.";
   }
   function echanger(demander){
     if(!ADIAPartage.actif()){ montrerPartage(); return Promise.resolve(); }
     return ADIAPartage.synchroniser(demander).then(function(r){
+      if(r.etat==="oui") autresPostes=r.postes;
       montrerPartage();
       if(r.change && !fenetreOuverte()){ dessinerListe(); dessinerPatient(); }
     });
@@ -981,18 +1033,25 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
   $("partagePause").addEventListener("click", function(){ if(ADIAPartage.etat()==="choisir") ouvrirPartage(); else echanger(true); });
   function dessinerPartage(){
     var a=ADIAPartage.actif();
+    if(!ADIAPartage.possible){
+      $("pActiver").hidden=$("pArreter").hidden=$("pChanger").hidden=true; $("pMsg").textContent="";
+      $("pEtat").textContent="Cet appareil ou ce navigateur ne le permet pas : ouvrez les fiches avec Chrome ou Edge, sur un ordinateur."; return;
+    }
     $("pActiver").hidden=a; $("pArreter").hidden=!a; $("pChanger").hidden=true; $("pMsg").textContent="";
-    $("pEtat").textContent=a ? "Ce poste partage sa liste." : "Ce poste ne partage pas sa liste.";
+    $("pEtat").textContent=a ? "Ce poste partage sa liste"+(autresPostes===0 ? ", mais aucun autre poste n’est visible dans ce dossier : activez le partage sur l’autre poste, ou vérifiez que c’est bien le même dossier." : ".") : "Ce poste ne partage pas sa liste.";
     ADIAPartage.nomDossier().then(function(n){ if(n){ $("pEtat").textContent+=" Dossier : « "+n+" »."; $("pChanger").hidden=false; } });
   }
   function ouvrirPartage(){ fermerMenu(); dessinerPartage(); $("dlgPartage").showModal(); }
   function activerPartage(changer){
     ADIAPartage.activer(changer).then(function(r){
+      if(r.etat==="oui") autresPostes=r.postes;
       $("dlgPartage").close(); montrerPartage(); tout();
       dire(r.etat==="oui" ? "Liste partagée. "+(r.postes ? r.postes+" autre"+(r.postes>1?"s":"")+" poste"+(r.postes>1?"s":"")+" du cabinet." : "Activez-la maintenant sur les autres postes.") : "La liste n’a pas pu être partagée : le dossier ne répond pas.", 8000);
     }, function(err){ if(!(err && err.name==="AbortError")) $("pMsg").textContent=(err&&err.message)||"Le partage n’a pas pu être activé."; });
   }
   $("lienPartage").addEventListener("click", function(e){ e.preventDefault(); ouvrirPartage(); });
+  $("etatPartage").addEventListener("click", ouvrirPartage);
+  $("liste").addEventListener("click", function(e){ if(e.target.closest("[data-partager]")) ouvrirPartage(); });
   $("pActiver").addEventListener("click", function(){ activerPartage(false); });
   $("pChanger").addEventListener("click", function(){ activerPartage(true); });
   $("pArreter").addEventListener("click", function(){ ADIAPartage.arreter().then(function(){ $("dlgPartage").close(); montrerPartage(); tout(); dire("Ce poste ne partage plus sa liste. Les patients déjà affichés y restent.", 6000); }); });
