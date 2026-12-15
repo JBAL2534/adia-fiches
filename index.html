@@ -141,10 +141,10 @@ window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); 
       <img src="icon-192.png" alt="">
       <div><b>ADIA Fiches</b><span>Fiches patient</span></div>
     </div>
-    <h2>Exercice</h2>
+    <h2>Fiches</h2>
     <div class="groupe exo">
-      <button type="button" data-vue="implantologie">Implantologie<small>8 fiches</small></button>
-      <button type="button" data-vue="omnipratique">Omnipratique<small>9 fiches</small></button>
+      <button type="button" data-vue="omnipratique">Parcours du patient<small>9 fiches</small></button>
+      <button type="button" data-vue="implantologie">Implantologie<small>patients déjà commencés</small></button>
     </div>
     <h2>Ce poste</h2>
     <div class="groupe poste">
@@ -156,14 +156,14 @@ window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); 
   </nav>
   <main class="page">
     <div class="tete">
-      <div><p class="sur">Fiches patient</p><h1 id="titreVue">Implantologie</h1></div>
+      <div><p class="sur">Fiches patient</p><h1 id="titreVue">Parcours du patient</h1></div>
       <a class="praticien-actif" id="praticienActif" href="#praticiens" hidden></a>
     </div>
       <div class="installer" id="installer" hidden>
         <span>Ouvrez les fiches dans leur propre fenêtre, avec une icône sur le bureau.</span>
         <button type="button" id="btnInstaller">Installer l'application</button>
       </div>
-      <section class="vue" id="vue-implantologie" data-titre="Implantologie" hidden>
+      <section class="vue" id="vue-implantologie" data-titre="Implantologie : patients déjà commencés" hidden>
       <div class="bloc"><h2>Parcours d'un patient</h2><p class="ordre">Dans l'ordre : le plan de traitement, puis le devis (modèle conventionnel) et la fiche « devis prothétique à prévoir » qui indique au correspondant les éléments de son devis, puis la fiche d'intervention, qui remplit les documents suivants. <a href="chirurgie.html" style="color:#123b63;font-weight:700">Ouvrir la chirurgie seule →</a></p></div>
       <div class="bloc"><h2>Documents</h2><div class="grille">
       <a class="doc" href="plan-de-traitement.html">
@@ -200,7 +200,7 @@ window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); 
       </a>
       </div></div>
       </section>
-      <section class="vue" id="vue-omnipratique" data-titre="Omnipratique" hidden>
+      <section class="vue" id="vue-omnipratique" data-titre="Parcours du patient" hidden>
       <div class="bloc"><h2>Parcours d'un patient</h2><p class="ordre">Dans l'ordre : le plan de traitement, puis la fiche d'intervention, qui remplit les documents suivants. Dans chaque fiche, un menu permet de passer de l'une à l'autre : à gauche sur un grand écran, en haut sinon.</p></div>
       <div class="bloc"><h2>Documents</h2><div class="grille">
       <a class="doc" href="plan-omnipratique.html">
@@ -289,7 +289,7 @@ window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); 
   var CLE="adia-accueil-exercice", VUES=["implantologie","omnipratique","praticiens","reglages","aide"],
       boutons=[].slice.call(document.querySelectorAll(".menu [data-vue]")), titre=document.getElementById("titreVue");
   function montrer(id, sansHistorique){
-    if(VUES.indexOf(id)<0) id="implantologie";
+    if(VUES.indexOf(id)<0) id="omnipratique";
     VUES.forEach(function(v){ document.getElementById("vue-"+v).hidden=(v!==id); });
     boutons.forEach(function(b){ if(b.getAttribute("data-vue")===id) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
     titre.textContent=document.getElementById("vue-"+id).getAttribute("data-titre");
@@ -298,8 +298,7 @@ window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); 
   }
   boutons.forEach(function(b){ b.addEventListener("click", function(){ montrer(b.getAttribute("data-vue")); }); });
   window.addEventListener("hashchange", function(){ montrer((location.hash||"").slice(1), true); });
-  var depart=(location.hash||"").slice(1);
-  if(VUES.indexOf(depart)<0){ try{ depart=localStorage.getItem(CLE)||""; }catch(e){} }
+  var depart=(location.hash||"").slice(1);      // sans précision : le parcours du patient, quel que soit l'ancien exercice du poste
   montrer(depart, true);
   // Nom du praticien en service, rappelé en bas du menu.
 /* Numéro de version gardé par CE poste (nom de la mémoire hors connexion, « adia-fiches-v62 ») :
@@ -412,9 +411,9 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
 <script>
 // Vue « Mes réglages » : les liens suivent l'exercice retenu sur ce poste.
 (function(){
-  function maj(){ var omni=false; try{ omni=localStorage.getItem("adia-accueil-exercice")==="omnipratique"; }catch(e){}
+  function maj(){ var omni=true; try{ omni=localStorage.getItem("adia-accueil-exercice")!=="implantologie"; }catch(e){}
     [].forEach.call(document.querySelectorAll("#vue-reglages a[data-omni]"), function(a){ a.href=a.getAttribute(omni?"data-omni":"data-implanto"); });
-    var n=document.getElementById("exoReglages"); if(n) n.textContent=omni?"Omnipratique":"Implantologie"; }
+    var n=document.getElementById("exoReglages"); if(n) n.textContent=omni?"Parcours du patient":"Implantologie"; }
   maj(); [].forEach.call(document.querySelectorAll(".menu [data-vue]"), function(b){ b.addEventListener("click", function(){ setTimeout(maj,0); }); });
   window.addEventListener("hashchange", function(){ setTimeout(maj,0); });
 })();

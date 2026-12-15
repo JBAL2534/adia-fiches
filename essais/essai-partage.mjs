@@ -54,3 +54,27 @@ const x=A.P.ajouter({nom:"AUTRE",prenom:"Paul",dossier:"901",exercice:"omni"}); 
 const F=R.m.get("_ADIA Patients du jour"); F.m.set("poste-zzz.json",{kind:"file",t:"{abîmé",lm:heure}); F.m.set("poste-yyy.json",{kind:"file",lm:heure,t:JSON.stringify({format:"adia-patients-du-jour",patients:[{pid:"<b>",maj:1,nom:"X",jour:"2026-12-15"},{pid:"ptabcdef",maj:1e99,nom:"",jour:"hier"}],retires:null,faits:{a:"b"}})});
 const n=A.P.liste().length; await tour(A,B,C); assert.equal(A.P.liste().length,n); ok("un fichier abîmé est ignoré");
 await C.S.arreter(); assert(!C.S.actif()); assert(C.P.liste().length>0); await tour(A,B); assert.equal(A.P.liste().length,n); ok("un poste qui arrête garde sa liste, les autres aussi");
+
+/* parcours unique : fiches choisies, et patients d'implantologie */
+A.P.modifier(trouve(A,"DURANT").id,{fiches:["tracabilite"]}); await tour(A,B);
+assert.equal(trouve(B,"DURANT").fiches,"fiche,tracabilite"); ok("les fiches choisies passent d'un poste à l'autre, avec la fiche dont elles dépendent");
+{ const s1=B.P.ajouter({nom:"SEUL",fiches:["tracabilite"]}); assert.deepEqual([...B.P.avancement(s1).map(q=>q.id)],["fiche","tracabilite"]); B.P.retirer(s1.id); } assert.deepEqual([...A.P.avancement(trouve(A,"DURANT")).map(q=>q.id)],["plan","fiche","tracabilite"]); ok("seules les fiches choisies comptent ; un plan déjà fait reste montré");
+{ const f=R.m.get("_ADIA Patients du jour").m, n=[...f.keys()].find(z=>z.includes(JSON.parse(B.ls.getItem("adia-partage-v1")).poste)), o=JSON.parse(f.get(n).t), l=o.patients.find(q=>q.nom==="DURANT");
+  avance(60000); delete l.fiches; l.motif="Vu sur ancien poste"; l.maj=heure; f.set("poste-vieux.json",{kind:"file",lm:heure,t:JSON.stringify({...o,poste:"vieux",patients:[l]})});
+  await tour(A,B); assert.equal(trouve(A,"DURANT").motif,"Vu sur ancien poste"); assert.equal(trouve(A,"DURANT").fiches,"fiche,tracabilite"); f.delete("poste-vieux.json"); ok("un poste pas encore à jour n'efface pas les fiches choisies"); }
+const a2=d(); await tour(A,B); await tour(A,B); const a3=d(); await tour(A,B); assert.equal(d(),a3); ok("toujours pas de renvoi sans fin");
+B.P.ajouter({nom:"IMPL",prenom:"Jeanne",heure:"15:00",exercice:"implanto"}); B.P.ajouter({nom:"VIERGE",prenom:"Luc",heure:"16:00",exercice:"implanto"}); await tour(A,B);
+B.P.ouvrir(trouve(B,"IMPL").id); const p2=JSON.parse(B.ls.getItem(k)); p2.teeth={11:"imp"}; B.ls.setItem(k,JSON.stringify(p2)); B.P.ranger(); avance(1000);
+assert.equal(A.P.unifier(),2); await tour(A,B); /* A n'avait pas encore reçu le plan commencé sur B */
+B.P.unifier(); await tour(A,B);
+for(const z of [A,B]){ assert.equal(trouve(z,"IMPL").exercice,"implanto"); assert.equal(trouve(z,"VIERGE").exercice,"omni"); } assert.equal(JSON.parse(B.P.etat().liste.find(q=>q.nom==="IMPL").cles[k]).teeth[11],"imp");
+assert.equal(A.P.unifier(),0); ok("jamais commencé : parcours unique ; commencé : ses fiches d'implantologie, sur tous les postes");
+const a4=d(); await tour(A,B); assert.equal(d(),a4); ok("et les postes restent d'accord");
+A.P.garderParDefaut(["fiche","consignes"]); assert.equal(A.P.ajouter({nom:"NEUF"}).fiches,"fiche,consignes"); A.P.garderParDefaut(["plan","devis","aprevoir","fiche","labo","consignes","tracabilite"]); assert.equal(A.P.ajouter({nom:"NEUF2"}).fiches,""); ok("fiches proposées pour les prochains patients");
+
+/* reprise des réglages d'implantologie */
+{ const ls=stock(), w={localStorage:ls,JSON,Date,console}; w.window=w; vm.createContext(w); vm.runInContext(src("reprise.js"),w);
+  assert.equal(w.ADIAReprise.reprendre(),false); assert.equal(w.ADIAReprise.materiel([]),null); assert.equal(Object.keys(ls.o).length,0); ok("poste d'omnipratique : rien n'est touché");
+  ls.setItem("adia-exercice-v1","implanto"); ls.setItem("bitton_acts",JSON.stringify(["exp","imp","Mon code"])); ls.setItem("omni_plan_acts",JSON.stringify(["dét","IMP"])); ls.setItem("fiche-implants-favoris-v1",JSON.stringify([{sys:"X",spec:"4 × 10",plat:"auto"}]));
+  assert.equal(w.ADIAReprise.reprendre(),true); assert.deepEqual(JSON.parse(ls.getItem("omni_plan_acts")),["dét","IMP","exp","Mon code"]); assert.equal(JSON.parse(ls.getItem("omni-implants-favoris-v1")).length,1); assert.deepEqual(JSON.parse(ls.getItem("bitton_acts")),["exp","imp","Mon code"]);
+  assert.equal(w.ADIAReprise.reprendre(),false); assert.equal(w.ADIAReprise.materiel([{title:"a",items:[]}]).length,5); assert.equal(w.ADIAReprise.materiel([]),null); ok("poste d'implantologie : codes, favoris et matériel ajoutés une seule fois, sans doublon"); }

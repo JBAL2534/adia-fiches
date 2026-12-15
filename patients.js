@@ -14,7 +14,7 @@
    Tout reste dans le navigateur de ce poste. Rien n'est envoyé. */
 (function(){
   "use strict";
-  var CLE="adia-patients-v1", CLE_PARTAGE="adia-partage-v1";      // le second : liste commune à plusieurs postes (partage.js)
+  var CLE="adia-patients-v1", CLE_PARTAGE="adia-partage-v1", CLE_FICHES="adia-fiches-choisies-v1";      // le second : liste commune à plusieurs postes (partage.js)
   var EXERCICES={
     implanto:{ nom:"Implantologie", plan:"bitton_fiche_current", fiche:"fiche-intervention-v1", passage:"adia-fiches-handoff-v1",
       places:["bitton_fiche_current","fiche-intervention-v1","fiche-intervention-implants-v1","fiche-intervention-customs-v1","adia-fiches-handoff-v1"],
@@ -42,8 +42,26 @@
         { id:"labo", page:"labo-omnipratique.html", titre:"Fiche de laboratoire", parFiche:"omni-labo-v1" },
         { id:"consignes", page:"consignes-omnipratique.html", titre:"Consignes au patient", parFiche:"omni-consignes-v1" },
         { id:"tracabilite", page:"tracabilite-omnipratique.html", titre:"Traçabilité", parFiche:"omni-tracabilite-v1" }
+      ],
+      /* Implantologie : ces deux documents s'ajoutent d'eux-mêmes dès qu'un implant est saisi ; on peut aussi les cocher. */
+      enPlus:[
+        { id:"liaison", page:"liaison-prothese.html?profil=omni", titre:"Fiche de liaison prothèse", apresFiche:true },
+        { id:"passeport", page:"passeport-implantaire.html?profil=omni", titre:"Passeport implantaire", parFiche:"adia-passeport-v1" }
       ] }
   };
+
+  /* ---------- fiches choisies pour un patient (parcours unique) ----------
+     Rangées en texte, « plan,devis,fiche » ; vide = les sept fiches du parcours.
+     Un document bâti sur un autre l'entraîne : pas de devis sans plan, pas de traçabilité sans fiche d'intervention. */
+  var BESOIN={ devis:"plan", aprevoir:"plan", labo:"fiche", consignes:"fiche", tracabilite:"fiche", liaison:"fiche", passeport:"fiche" };
+  var TOUS=EXERCICES.omni.docs.concat(EXERCICES.omni.enPlus), BASE=EXERCICES.omni.docs.map(function(d){ return d.id; });
+  function propresFiches(v){
+    var o={}; (Array.isArray(v) ? v : String(v||"").split(",")).forEach(function(i){ i=String(i).trim(); if(TOUS.some(function(d){ return d.id===i; })){ o[i]=1; if(BESOIN[i]) o[BESOIN[i]]=1; } });
+    var t=TOUS.map(function(d){ return d.id; }).filter(function(i){ return o[i]; }).join(",");
+    return t===BASE.join(",") ? "" : t;
+  }
+  function fichesParDefaut(){ return propresFiches(lire(CLE_FICHES)); }
+  function garderParDefaut(v){ v=propresFiches(v); if(v) localStorage.setItem(CLE_FICHES, v); else localStorage.removeItem(CLE_FICHES); }
 
   function lire(c){ try{ return localStorage.getItem(c); }catch(e){ return null; } }
   function json(c){ try{ return JSON.parse(lire(c)||"null"); }catch(e){ return null; } }
@@ -117,7 +135,7 @@
         while(i<mots.length && mots[i] && mots[i]===mots[i].toUpperCase()){ nom.push(mots[i]); i++; }
         if(!nom.length && mots[0]){ nom.push(mots[0]); i=1; }
         var n={ id:nouvelId(), nom:nom.join(" "), prenom:mots.slice(i).join(" "), dossier:id.dossier, exercice:ex,
-                heure:"", motif:"", jour:aujourdhui(), origine:"fiches", praticien:praticienActif(), cree:Date.now(), modifie:Date.now(), cles:cles };
+                heure:"", motif:"", fiches:(ex==="omni" ? fichesParDefaut() : ""), jour:aujourdhui(), origine:"fiches", praticien:praticienActif(), cree:Date.now(), modifie:Date.now(), cles:cles };
         e.liste.push(n); e.actif[ex]=n.id;
       }
     } else { e.actif[ex]=null; }
@@ -164,7 +182,7 @@
     var e=etat();
     var p={ id:nouvelId(), nom:String(d.nom||"").trim(), prenom:String(d.prenom||"").trim(), dossier:String(d.dossier||"").trim(),
             exercice:d.exercice==="implanto"?"implanto":"omni", heure:String(d.heure||"").trim(), motif:String(d.motif||"").trim(),
-            jour:d.jour||aujourdhui(), origine:d.origine||"saisie", praticien:(d.praticien!==undefined ? String(d.praticien||"") : praticienActif()), cree:Date.now(), modifie:Date.now(), cles:null };
+            fiches:(d.fiches!==undefined ? propresFiches(d.fiches) : fichesParDefaut()), jour:d.jour||aujourdhui(), origine:d.origine||"saisie", praticien:(d.praticien!==undefined ? String(d.praticien||"") : praticienActif()), cree:Date.now(), modifie:Date.now(), cles:null };
     if(!p.nom) throw new Error("Indiquez le nom du patient.");
     e.liste.push(p); poser(e);
     return p;
@@ -178,6 +196,7 @@
     var ex=p.exercice, E=EXERCICES[ex], enService=e.actif[ex]===p.id;
     if(enService){ ranger(ex, e); p=trouver(e, id); if(!p) return null; enService=e.actif[ex]===p.id; }   // le rangement a pu changer le patient en service
     if(d.praticien!==undefined) p.praticien=String(d.praticien||"");
+    if(d.fiches!==undefined) p.fiches=propresFiches(d.fiches);
     var avant={ nom:p.nom, prenom:p.prenom, dossier:p.dossier, complet:nomComplet(p), exercice:p.exercice };
     ["nom","prenom","dossier","heure","motif","jour"].forEach(function(k){ if(d[k]!==undefined) p[k]=String(d[k]).trim(); });
     if(d.exercice && d.exercice!==p.exercice){
@@ -268,7 +287,7 @@
   }
 
   /* ---------- où en est chaque document ---------- */
-  function avancement(p){
+  function avancement(p, toutes){                              // toutes : aussi les fiches non cochées (fenêtre « Choisir les fiches »)
     var e=etat(); p=trouver(e, p.id)||p;                       // la liste montrée à l'écran ne porte pas les copies : on reprend le patient complet
     var ex=p.exercice, E=EXERCICES[ex];
     var cles=(e.actif[ex]===p.id) ? photo(ex) : (p.cles||{});
@@ -281,11 +300,7 @@
     var clePlan=fige ? fige.clePlan : (pl&&pl.p ? [slug(pl.p.dossier), slug(pl.p.nom).toUpperCase()].join("|") : null);
     var debutFiche=p.dossier ? slug(p.dossier)+"|" : "|"+slug(p.nom).toUpperCase()+"|";
     var implants=fige ? !!fige.implants : !!(passage && passage.implants && passage.implants.length);
-    var docs=E.docs.slice();
-    if(ex==="omni" && implants){
-      docs.push({ id:"liaison", page:"liaison-prothese.html?profil=omni", titre:"Fiche de liaison prothèse", apresFiche:true });
-      docs.push({ id:"passeport", page:"passeport-implantaire.html?profil=omni", titre:"Passeport implantaire", parFiche:"adia-passeport-v1" });
-    }
+    var docs=E.docs.concat(E.enPlus||[]), choix=(ex==="omni" && p.fiches) ? p.fiches.split(",") : null;
     return docs.map(function(doc){
       var fait=false, attente="";
       if(doc.id==="plan") fait=planIci;
@@ -294,8 +309,22 @@
       else if(doc.parFiche){ var s=json(doc.parFiche)||{}; fait=Object.keys(s).some(function(k){ return k.indexOf(debutFiche)===0 && s[k] && Object.keys(s[k]).length; }); if(!ficheFaite && doc.id!=="consignes") attente="après l’intervention"; }
       else if(doc.apresFiche){ fait=!!(ficheFaite && p.ouverts && p.ouverts[doc.id]); if(!ficheFaite) attente="après l’intervention"; }      // ce document ne range rien : il est fait une fois ouvert depuis le tableau, intervention saisie
       var ailleurs=!fait && loin.indexOf(doc.id)>=0; if(ailleurs) fait=true;
-      return { id:doc.id, page:doc.page, titre:doc.titre, fait:fait, ailleurs:ailleurs, attente:fait?"":attente };
+      var enPlus=(E.enPlus||[]).indexOf(doc)>=0, impose=enPlus && implants;
+      return { id:doc.id, page:doc.page, titre:doc.titre, fait:fait, ailleurs:ailleurs, attente:fait?"":attente, impose:impose,
+               choisi:choix ? choix.indexOf(doc.id)>=0 : !enPlus };
+    }).filter(function(d){ return toutes || d.choisi || d.impose || d.fait; });      // un document déjà fait reste montré, même décoché ensuite
+  }
+
+  /* Avant le parcours unique, un patient noté « implantologie » mais jamais commencé n'a rien à perdre : il passe au parcours unique.
+     Dès qu'il a un document, ici ou sur un autre poste, il garde ses fiches d'implantologie. */
+  function unifier(){
+    var pa=json(CLE_PARTAGE), n=0;
+    etat().liste.forEach(function(p){
+      if(p.exercice!=="implanto" || p.seul || commence(p.id)) return;
+      if(pa && pa.actif && pa.ailleurs && p.pid && (pa.ailleurs[p.pid]||[]).length) return;
+      try{ modifier(p.id, { exercice:"omni", fiches:fichesParDefaut() }); n++; }catch(x){}
     });
+    return n;
   }
 
   /* Un travail a-t-il commencé pour ce patient sur ce poste ? Patient ouvert en ce moment : oui, par prudence. */
@@ -339,7 +368,7 @@
   function liste(){
     var e=etat();
     return e.liste.map(function(p){
-      return { id:p.id, nom:p.nom, prenom:p.prenom, dossier:p.dossier, exercice:p.exercice, heure:p.heure, motif:p.motif, jour:p.jour,
+      return { id:p.id, nom:p.nom, prenom:p.prenom, dossier:p.dossier, exercice:p.exercice, heure:p.heure, motif:p.motif, jour:p.jour, fiches:p.fiches||"",
                origine:p.origine, modifie:p.modifie, praticien:p.praticien||"", reserve:!!p.reserve, enService:e.actif[p.exercice]===p.id };
     }).sort(function(a,b){ return (a.jour||"").localeCompare(b.jour||"") || (a.heure||"99").localeCompare(b.heure||"99") || a.nom.localeCompare(b.nom); });
   }
@@ -434,5 +463,6 @@
   function poids(){ return (lire(CLE)||"").length; }
 
   window.ADIAPatients={ liste:liste, ajouter:ajouter, modifier:modifier, retirer:retirer, remettre:remettre, ouvrir:ouvrir, marquer:marquer, entretenir:entretenir, reprendre:reprendre, anciens:anciens, prolonger:prolonger,
-    ranger:rangerTout, avancement:avancement, commence:commence, accueillir:accueillir, etat:etat, poser:poser, CLE_PARTAGE:CLE_PARTAGE, poids:poids, aujourdhui:aujourdhui, EXERCICES:EXERCICES, CLE:CLE };
+    ranger:rangerTout, avancement:avancement, commence:commence, accueillir:accueillir, unifier:unifier, propresFiches:propresFiches, fichesParDefaut:fichesParDefaut, garderParDefaut:garderParDefaut, BESOIN:BESOIN,
+    etat:etat, poser:poser, CLE_PARTAGE:CLE_PARTAGE, poids:poids, aujourdhui:aujourdhui, EXERCICES:EXERCICES, CLE:CLE };
 })();

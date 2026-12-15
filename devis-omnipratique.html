@@ -128,6 +128,9 @@
   "use strict";
   var F=window.ADIA_FICHES, esc=F.esc;
   var GRILLE="omni-devis-grille-v1", TAUX="omni-devis-taux-v1", PRAT="omni-devis-praticien-v1", STORE="omni-devis-v1";
+  /* Parcours unique : tant qu'un acte, le taux ou l'identité n'a pas été réglé ici, le devis prend le réglage du devis d'implantologie. */
+  var GRILLE_I="chir-devis-grille-v1", TAUX_I="chir-devis-taux-v1", PRAT_I="chir-devis-praticien-v1";
+  function ensemble(a,b){ var o={}; [a,b].forEach(function(x){ Object.keys(x||{}).forEach(function(k){ o[k]=x[k]; }); }); return o; }
   var doc=document.getElementById("doc"), regl=document.getElementById("reglages");
   function texte(el){ return el.innerText!=null ? el.innerText : el.textContent; }
   function lire(k){ try{ return JSON.parse(localStorage.getItem(k)||"{}")||{}; }catch(e){ return {}; } }
@@ -137,15 +140,24 @@
   var NOMS={ "ccm":"Couronne céramo-métallique", "ccc":"Couronne céramo-céramique", "ic":"Inlay-core", "inlay":"Inlay-onlay",
     "bridge":"Bridge", "pap":"Prothèse amovible partielle", "pac":"Prothèse amovible complète", "gouttière":"Gouttière", "facette":"Facette",
     "dét":"Détartrage", "surf":"Surfaçage radiculaire", "compo":"Restauration composite", "endo":"Traitement endodontique", "rte":"Reprise de traitement endodontique",
-    "ext":"Avulsion", "imp":"Pose d’implant", "pilier":"Pilier implantaire" };
+    "ext":"Avulsion", "imp":"Pose d’implant", "pilier":"Pilier implantaire",
+    "exp":"Avulsion", "découpe":"Avulsion avec séparation des racines", "séparer racines":"Avulsion avec séparation des racines",
+    "bprf":"Concentrés plaquettaires (PRF)", "porcin":"Greffe osseuse / comblement (substitut d’origine porcine)",
+    "bovin":"Greffe osseuse / comblement (substitut d’origine bovine)", "biobank":"Greffe osseuse / comblement (Biobank)", "sinus":"Comblement sinusien (sinus lift)" };
+  /* Prothèse sur implant : en implantologie, elle est chiffrée par le correspondant (« Devis prothétique à prévoir »). Hors du devis au départ ; à cocher dans la grille si vous la réalisez. */
+  var HORS_DEVIS={ "cpri":1, "ccmi":1, "bridge cpri":1, "bridge ccmi":1, "locator":1 };
   function lirePlan(){ var o=null; try{ o=JSON.parse(localStorage.getItem("omni_plan_current")||"null"); }catch(e){} return (o && o.p) ? o : null; }
   var plan=lirePlan();
   function cleCode(c){ return String(c||"").trim().toLowerCase(); }
-  function grille(){ return lire(GRILLE); }
+  function grille(){
+    var i=lire(GRILLE_I), o=lire(GRILLE), g=ensemble(i, o);
+    Object.keys(o).forEach(function(k){ if(i[k]) g[k]=ensemble(i[k], o[k]); });      // acte réglé dans les deux : ce qui est écrit ici l'emporte, case par case
+    return g;
+  }
   /* Une ligne de la grille. Sans réglage : tous les actes du plan vont au devis ; on décoche ceux qu'on ne veut pas. */
   function ligneGrille(code){
     var k=cleCode(code), g=grille()[k]||{};
-    return { on:("on" in g) ? !!g.on : true, cotation:g.cotation||"", nature:g.nature||NOMS[k]||String(code||"").trim(), mat:g.mat||"", panier:g.panier||"",
+    return { on:("on" in g) ? !!g.on : !HORS_DEVIS[k], cotation:g.cotation||"", nature:g.nature||NOMS[k]||String(code||"").trim(), mat:g.mat||"", panier:g.panier||"",
       hlf:g.hlf||"", hono:g.hono||"", dm:g.dm||"", base:g.base||"" };
   }
   function codesBase(){
@@ -177,7 +189,10 @@
   function lignesPlan(){
     var out=[]; if(!plan) return out;
     Object.keys(plan.teeth||{}).sort().forEach(function(dent){
-      extraire(plan.teeth[dent]).forEach(function(code){ if(ligneGrille(code).on) out.push({dent:dent, code:code}); });
+      var codes=extraire(plan.teeth[dent]), cles=codes.map(cleCode);
+      /* « exp découpe » : une seule avulsion, celle avec séparation des racines. */
+      var decoupe=cles.indexOf("découpe")>=0 || cles.indexOf("séparer racines")>=0;
+      codes.forEach(function(code){ var k=cleCode(code); if(decoupe && (k==="exp"||k==="ext")) return; if(ligneGrille(code).on) out.push({dent:dent, code:code}); });
     });
     return out;
   }
@@ -185,14 +200,14 @@
   /* ---------- montants ---------- */
   function nombre(t){ var n=parseFloat(String(t||"").replace(/\s|€/g,"").replace(",",".")); return isNaN(n)?null:n; }
   function euros(n){ return n==null ? "" : n.toFixed(2).replace(".",","); }
-  function taux(){ var t=60; try{ var v=localStorage.getItem(TAUX); if(v!==null && v!=="") t=nombre(v); }catch(e){} return (t==null||t<0||t>100)?60:t; }
+  function taux(){ var t=60; try{ var v=localStorage.getItem(TAUX); if(v===null || v==="") v=localStorage.getItem(TAUX_I); if(v!==null && v!=="") t=nombre(v); }catch(e){} return (t==null||t<0||t>100)?60:t; }
 
   /* ---------- saisies : par patient (sans la date, un devis vit plusieurs jours) ---------- */
   function clePatient(){ return plan ? [F.slug(plan.p.dossier), F.slug(plan.p.nom).toUpperCase()].join("|") : ""; }
   function saisies(){ return lire(STORE)[clePatient()]||{}; }
   function ed(id, defaut, ph, cls){ var s=saisies(), v=(id in s)?s[id]:(defaut==null?"":defaut);
     return '<span class="ed'+(cls?" "+cls:"")+'" contenteditable="true" data-id="'+esc(id)+'" data-ph="'+esc(ph||"")+'">'+esc(v)+'</span>'; }
-  function edG(id, defaut, ph, cls){ var p=lire(PRAT), v=(id in p)?p[id]:(defaut==null?"":defaut);   /* identité du praticien : commune à tous les devis */
+  function edG(id, defaut, ph, cls){ var p=ensemble(lire(PRAT_I), lire(PRAT)), v=(id in p)?p[id]:(defaut==null?"":defaut);   /* identité du praticien : commune à tous les devis */
     return '<span class="ed'+(cls?" "+cls:"")+'" contenteditable="true" data-g="'+esc(id)+'" data-ph="'+esc(ph||"")+'">'+esc(v)+'</span>'; }
   function cb(id, libelle){ var s=saisies();
     return '<label><input type="checkbox" data-id="'+esc(id)+'"'+(s[id]?" checked":"")+'> '+esc(libelle)+'</label>'; }
@@ -362,7 +377,7 @@
     var t=e.target;
     if(t.id==="tauxAmo"){ try{ localStorage.setItem(TAUX, t.value.trim()); }catch(_){} calculer(); t.value=String(taux()).replace(".",","); return; }
     if(!t.hasAttribute("data-regl")) return;
-    var k=t.getAttribute("data-regl"), ch=t.getAttribute("data-champ"), g=grille(), cur=ligneGrille(k);
+    var k=t.getAttribute("data-regl"), ch=t.getAttribute("data-champ"), g=lire(GRILLE), cur=ligneGrille(k);
     g[k]=g[k]||{on:cur.on};
     g[k][ch] = ch==="on" ? t.checked : t.value.trim();
     ecrire(GRILLE,g); render();

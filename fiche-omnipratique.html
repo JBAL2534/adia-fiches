@@ -7,6 +7,8 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Fiche omnipratique – v1.11</title>
 <link rel="manifest" href="omni.webmanifest">
+<script src="references.js"></script>
+<script src="reprise.js"></script>
 <script src="fiches-nav.js" defer></script>
 <script src="dossier-patient.js"></script>
 <meta name="theme-color" content="#123b63">
@@ -312,6 +314,7 @@
       <label class="chk"><input type="checkbox" id="avul_non"> non</label>
     </div>
     <div id="implantList"></div>
+    <button type="button" id="impDuPlan" class="addbtn" style="margin:4px 0 8px" hidden></button>
     <div id="favList" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 2px"></div>
     <div class="row addrow">
       <span id="sysBtns" style="display:contents"></span>
@@ -827,6 +830,8 @@
   /* « Tronculaire » n'est plus le terme en usage : une liste déjà enregistrée sur le poste est corrigée aussi. */
   try{ (matModel||[]).forEach(function(g){ (g.items||[]).forEach(function(it){ if(it && it.id==="an_tronc" && /^tronculaire$/i.test(String(it.label||"").trim())) it.label="Loco-régionale"; }); }); }catch(e){}
   function saveMat(){ try{ localStorage.setItem(MSTORE, JSON.stringify(matModel)); }catch(e){} }
+  /* Poste qui travaillait en implantologie : son matériel s'ajoute ici, une seule fois (reprise.js). */
+  try{ var _rep=window.ADIAReprise && ADIAReprise.materiel(matModel); if(_rep){ matModel=_rep; saveMat(); } }catch(e){}
   var matEdit=false, _matCtr=0;
   function newMatId(){ _matCtr++; return "matx_"+Date.now().toString(36)+"_"+_matCtr; }
   function normKey(s){ return (s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim(); }
@@ -954,8 +959,76 @@
   var SYSTEMES=(function(){
     // Liste librement modifiable : on ne réinjecte JAMAIS un système retiré.
     try{ var a=JSON.parse(localStorage.getItem(SYSKEY)); if(Array.isArray(a)) return a; }catch(e){}
-    return ["NobelActive","NobelParallel","NA","TBR","Autre"];
+    return ["NobelActive","NobelParallel","NobelActive S","NobelParallel S","TBR","Autre"];
   })();
+  /* Mise à jour de décembre 2026 (une seule fois) : « NA » était un doublon de NobelActive ; ajout de la gamme S. */
+  (function(){
+    try{
+      if(localStorage.getItem("omni-systemes-maj-s")) return;
+      var i=SYSTEMES.indexOf("NA"); if(i>=0) SYSTEMES.splice(i,1);
+      ["NobelActive","NobelParallel","NobelActive S","NobelParallel S"].forEach(function(x,k){ if(SYSTEMES.indexOf(x)<0) SYSTEMES.splice(Math.min(k,SYSTEMES.length),0,x); });
+      implants.forEach(function(it){ if(it.sys==="NA") it.sys="NobelActive"; });
+      saveSystemes(); saveImplants(); localStorage.setItem("omni-systemes-maj-s","1");
+    }catch(e){}
+  })();
+  /* ---- Tailles (Ø × L) par système : apprises au fil des saisies, proposées dans un menu ---- */
+  var TKEY="fiche-tailles-v1";
+  function lireTailles(){ try{ var o=JSON.parse(localStorage.getItem(TKEY)); if(o && typeof o==="object") return o; }catch(e){} return null; }
+  function normTaille(t){
+    var m=String(t||"").replace(/,/g,".").match(/(\d+(?:\.\d+)?)\s*[x×X*]\s*(\d+(?:\.\d+)?)/);
+    if(!m) return "";
+    function f(n){ n=+n; return String(n).replace(".",","); }
+    var d=+m[1], dt=(Math.round(d)===d) ? d.toFixed(1) : String(d);   /* diamètre : toujours une décimale (3,0 · 5,0) */
+    return dt.replace(".",",")+" × "+f(m[2]);
+  }
+  /* « 4,3 × 10 / réf 123 / lot 45 » -> {taille:"4,3 × 10", reste:"réf 123 / lot 45"} */
+  function couperSpec(spec){
+    var s=String(spec||""), m=s.match(/(\d+(?:[.,]\d+)?)\s*[x×X*]\s*(\d+(?:[.,]\d+)?)/);
+    if(!m) return {taille:"", reste:s.trim()};
+    var reste=(s.slice(0,m.index)+" "+s.slice(m.index+m[0].length)).replace(/^[\s\/,;-]+|[\s\/,;-]+$/g,"").replace(/\s{2,}/g," ");
+    return {taille:normTaille(m[0]), reste:reste};
+  }
+  function joindreSpec(taille, reste){ return [taille, String(reste||"").trim()].filter(Boolean).join(" / "); }
+  var tailles=lireTailles();
+  if(tailles){ Object.keys(tailles).forEach(function(k){ var vu={}; tailles[k]=(tailles[k]||[]).map(normTaille).filter(function(t){ if(!t||vu[t]) return false; vu[t]=1; return true; }); }); }
+  if(!tailles){   /* premier passage : on part des tailles déjà utilisées sur ce poste (favoris, implants en cours) */
+    tailles={};
+    (function(){ try{ var f=JSON.parse(localStorage.getItem("omni-implants-favoris-v1")); return Array.isArray(f)?f:[]; }catch(e){ return []; } })().concat(implants).forEach(function(it){ var t=couperSpec(it.spec).taille; if(it.sys && t){ (tailles[it.sys]=tailles[it.sys]||[]); if(tailles[it.sys].indexOf(t)<0) tailles[it.sys].push(t); } });
+    try{ localStorage.setItem(TKEY, JSON.stringify(tailles)); }catch(e){}
+  }
+  function retenirTaille(sys, t){
+    if(!sys || !t) return; var l=tailles[sys]=tailles[sys]||[];
+    if(l.indexOf(t)<0){ l.push(t); try{ localStorage.setItem(TKEY, JSON.stringify(tailles)); }catch(e){} }
+  }
+  function taillesDe(sys){
+    return (tailles[sys]||[]).slice().sort(function(a,b){ var x=a.replace(",",".").split(" × "), y=b.replace(",",".").split(" × "); return (+x[0]-+y[0]) || (+x[1]-+y[1]); });
+  }
+  /* Plateforme NP : Ø3,5 chez NobelActive (et Active S), Ø3,75 chez NobelParallel (et Parallel S). En changeant de système,
+     le diamètre NP suit (la longueur est gardée). */
+  var NP_DIAM={"NobelActive":"3,5","NobelParallel":"3,75","NobelActive S":"3,5","NobelParallel S":"3,75"};   /* gamme S : mêmes diamètres NP */
+  function equivalentNP(avant, apres, spec){
+    var de=NP_DIAM[avant], vers=NP_DIAM[apres]; if(!de || !vers || de===vers) return spec;
+    var c=couperSpec(spec); if(!c.taille) return spec;
+    var p=c.taille.split(" × "); if(p[0]!==de) return spec;
+    var t=vers+" × "+p[1]; retenirTaille(apres, t);
+    return joindreSpec(t, c.reste);
+  }
+  /* Plateforme que la fiche de liaison déduira en « auto » (même règle que liaison-prothese.html) */
+  function plateformeDeduite(it){
+    var R=window.ADIA_REFS||{}, s=String(it.spec||"").replace(/,/g,".");
+    var p=s.match(/\b(NP|RP|WP)\b/i); if(p) return p[1].toUpperCase();
+    var info=(R.systemes||{})[it.sys]||{famille:"autre"};
+    if(info.plateforme) return info.plateforme;
+    if(info.famille!=="conique") return "";
+    var xy=s.match(/(\d+(?:\.\d+)?)\s*[x×X]\s*(\d+(?:\.\d+)?)/); if(!xy) return "";
+    var d=+xy[1];
+    if(d<=3.1) return info.actif?"3.0":"NP";
+    if(d<=(info.np_max||3.6)+0.01) return "NP";
+    if(d<=5.2) return "RP";
+    return "WP";
+  }
+  var DERNIER_SYS="fiche-dernier-systeme-v1";
+  function noterSysteme(sys){ try{ if(sys) localStorage.setItem(DERNIER_SYS, sys); }catch(e){} }
   /* ---- Implants favoris : les plus utilisés, ajoutés d'un clic (système + Ø × L / réf + plateforme) ---- */
   var FAVKEY="omni-implants-favoris-v1";
   var favoris=(function(){ try{ var a=JSON.parse(localStorage.getItem(FAVKEY)); if(Array.isArray(a)) return a; }catch(e){} return []; })();
@@ -997,17 +1070,41 @@
         var op=document.createElement("option"); op.value=o; op.textContent=o;
         if(o===it.sys) op.selected=true; sel.appendChild(op);
       });
-      sel.addEventListener("change", function(){ implants[idx].sys=sel.value; saveImplants(); });
+      sel.addEventListener("change", function(){
+        var avant=implants[idx].sys;
+        implants[idx].sys=sel.value; noterSysteme(sel.value);
+        implants[idx].spec=equivalentNP(avant, sel.value, implants[idx].spec);
+        saveImplants(); renderImplants();
+      });
       var dent=document.createElement("input"); dent.type="text"; dent.className="sm";
       dent.placeholder="N° dent"; dent.value=it.dent||"";
       dent.addEventListener("input", function(){ implants[idx].dent=dent.value; saveImplants(); });
+      /* Taille : menu des tailles de ce système (apprises au fil des saisies) ; « Autre taille… » pour en ajouter une. */
+      var cs=couperSpec(it.spec);
+      var taille=document.createElement("select"); taille.className="impsys"; taille.title="Diamètre × longueur (mm)";
+      var listeT=taillesDe(it.sys); if(cs.taille && listeT.indexOf(cs.taille)<0) listeT.unshift(cs.taille);
+      [["","Ø × L"]].concat(listeT.map(function(t){ return [t,t]; })).concat([["__autre","Autre taille…"]]).forEach(function(o){
+        var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; if(o[0]===cs.taille) op.selected=true; taille.appendChild(op); });
       var spec=document.createElement("input"); spec.type="text";
-      spec.placeholder="Ø × L / réf / lot";   /* le lot change à chaque boîte : le mettre en favori avant de l'écrire */ spec.value=it.spec||"";
-      spec.addEventListener("input", function(){ implants[idx].spec=spec.value; saveImplants(); });
+      spec.placeholder="réf / lot"; spec.value=cs.reste;
+      function majSpec(){ implants[idx].spec=joindreSpec(taille.value==="__autre"?"":taille.value, spec.value); saveImplants(); }
+      taille.addEventListener("change", function(){
+        if(taille.value==="__autre"){
+          var v=prompt("Diamètre × longueur de l'implant "+(implants[idx].sys||"")+" (exemple : 4,3 x 10)", "");
+          var t=normTaille(v);
+          if(!t){ if(v) alert("Taille non reconnue. Écrivez le diamètre puis la longueur, séparés par x (exemple : 4,3 x 10)."); taille.value=cs.taille; return; }
+          retenirTaille(implants[idx].sys, t); implants[idx].spec=joindreSpec(t, spec.value); saveImplants(); renderImplants(); return;
+        }
+        retenirTaille(implants[idx].sys, taille.value); majSpec(); cs.taille=taille.value;
+      });
+      spec.addEventListener("input", majSpec);
       // Plateforme prothétique (pilote la fiche de liaison). « auto » = déduite du Ø.
       var plat=document.createElement("select"); plat.className="impsys"; plat.title="Plateforme prothétique";
       [["auto","Plateforme : auto"],["NP","NP"],["RP","RP"],["WP","WP"],["3.0","Active 3.0"]].forEach(function(o){
         var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; if((it.plat||"auto")===o[0]) op.selected=true; plat.appendChild(op); });
+      /* « auto » montre la plateforme trouvée d'après le système et le diamètre */
+      function majAuto(){ var d=plateformeDeduite(implants[idx]); plat.options[0].textContent="Plateforme : auto"+(d?" ("+(d==="3.0"?"Active 3.0":d)+")":" (choisir la taille)"); }
+      majAuto();
       plat.addEventListener("change", function(){ implants[idx].plat=plat.value; saveImplants(); });
       // Multi-unit déjà en place : la liaison bascule sur les composants MUA.
       var mua=document.createElement("select"); mua.className="impsys"; mua.title="Pilier Multi-unit posé";
@@ -1022,18 +1119,20 @@
       var fav=document.createElement("button"); fav.type="button"; fav.className="del"; fav.style.color="#e0a800"; fav.style.fontSize="20px";
       function majFav(){ var on=favIndex(implants[idx])>=0; fav.textContent=on?"★":"☆"; fav.title=on?"Retirer des favoris":"Mettre cet implant en favori"; }
       majFav();
-      sel.addEventListener("change", majFav); spec.addEventListener("input", majFav); plat.addEventListener("change", majFav);
+      taille.addEventListener("change", majAuto); spec.addEventListener("input", majAuto);
+      taille.addEventListener("change", majFav); spec.addEventListener("input", majFav); plat.addEventListener("change", majFav);
       fav.addEventListener("click", function(ev){ ev.preventDefault();
         var cur=implants[idx], k=favIndex(cur);
         if(k>=0){ favoris.splice(k,1); }
-        else { if(!String(cur.spec||"").trim()){ alert("Écrivez d'abord le diamètre et la longueur (et la référence si vous voulez) dans la case « Ø × L / réf », sans numéro de lot : le favori les retiendra."); spec.focus(); return; }
+        else { if(!String(cur.spec||"").trim()){ alert("Choisissez d'abord la taille (Ø × L) dans le menu ; ajoutez la référence si vous voulez, sans numéro de lot : le favori les retiendra."); taille.focus(); return; }
           favoris.push({sys:cur.sys, spec:String(cur.spec).trim(), plat:cur.plat||"auto"}); }
         saveFavoris(); renderFavoris(); majFav(); });
-      row.appendChild(spec); row.appendChild(plat); row.appendChild(mua); row.appendChild(fav); row.appendChild(del);
+      row.appendChild(taille); row.appendChild(spec); row.appendChild(plat); row.appendChild(mua); row.appendChild(fav); row.appendChild(del);
       box.appendChild(row);
     });
   }
   function addImplant(sys, dent){
+    if(sys) noterSysteme(sys);
     implants.push({sys:sys||"NobelActive", dent:dent||"", spec:"", plat:"auto", mua:""});
     renderImplants();                                   // la ligne s'affiche d'abord, quoi qu'il arrive ensuite
     try{ saveImplants(); }catch(e){ try{ console.error("implants", e); }catch(_){} }
@@ -1041,10 +1140,40 @@
     if(box.lastChild){ var i=box.lastChild.querySelector("input"); if(i){ flash(i); try{ i.focus(); }catch(e){} } }
   }
   renderImplants();
+  /* ---- Implants du plan de traitement : proposés par un bouton, jamais ajoutés d'office.
+     Un plan mêle plusieurs séances : un implant prévu dans trois mois n'a rien à faire sur la fiche d'un détartrage.
+     Rien n'est proposé si la fiche n'est pas celle du patient du plan ; une dent déjà présente n'est pas doublée. */
+  function dentsImplantsDuPlan(){
+    try{
+      var plan=JSON.parse(localStorage.getItem("omni_plan_current")||"null"); if(!plan || !plan.teeth) return [];
+      var pd=String((plan.p&&plan.p.dossier)||"").trim(), pn=String((plan.p&&plan.p.nom)||"").trim();
+      var fd=((document.getElementById("dossier")||{}).value||"").trim(), fn=((document.getElementById("nom")||{}).value||"").trim();
+      var autre;
+      if(fd && pd) autre = fd!==pd;
+      else if(fn && pn) autre = pn.toLowerCase().indexOf(fn.toLowerCase())<0;
+      else autre = !!(fd || fn);
+      if(autre) return [];
+      var presentes={}; implants.forEach(function(it){ String(it.dent||"").split(/[\s,;+\/]+/).forEach(function(d){ if(d) presentes[d]=1; }); });
+      return Object.keys(plan.teeth).filter(function(d){ return !presentes[d] && /(^|[\s,;+\/])(imp|impna|implant|implants)(?=$|[\s,;+\/])/i.test(String(plan.teeth[d]||"")); })
+        .sort(function(a,b){ return (+a)-(+b); });
+    }catch(e){ return []; }
+  }
+  function majImplantsDuPlan(){
+    var b=document.getElementById("impDuPlan"); if(!b) return;
+    var d=dentsImplantsDuPlan(); b.hidden=!d.length; b.textContent="⬇ Reprendre du plan : "+d.join(", ");
+  }
+  document.getElementById("impDuPlan").addEventListener("click", function(){
+    var sys=localStorage.getItem(DERNIER_SYS)||""; if(SYSTEMES.indexOf(sys)<0) sys=SYSTEMES[0]||"NobelActive";
+    dentsImplantsDuPlan().forEach(function(d){ implants.push({sys:sys, dent:d, spec:"", plat:"auto", mua:""}); });
+    renderImplants(); saveImplants(); majImplantsDuPlan();
+  });
+  ["dossier","nom"].forEach(function(id){ var e=document.getElementById(id); if(e) e.addEventListener("input", majImplantsDuPlan); });
+  window.addEventListener("focus", majImplantsDuPlan);
+  setTimeout(majImplantsDuPlan, 0); setTimeout(majImplantsDuPlan, 1700);      // le nom et le dossier arrivent un peu après l'ouverture
   // la barre du haut montre le passeport dès qu'un implant est saisi ; le matériel d'implantologie aussi
   var _saveImplants0=saveImplants;
   saveImplants=function(){ _saveImplants0(); majSelonImplants(); };
-  function majSelonImplants(){ try{ if(window.adiaNavPasseport) window.adiaNavPasseport(implants.length>0); }catch(e){} try{ renderMat(); }catch(e){ try{ console.error("matériel", e); }catch(_){} } }
+  function majSelonImplants(){ majImplantsDuPlan(); try{ if(window.adiaNavPasseport) window.adiaNavPasseport(implants.length>0); }catch(e){} try{ renderMat(); }catch(e){ try{ console.error("matériel", e); }catch(_){} } }
 
   function renderActes(){
     var box=document.getElementById("acteList"); if(!box) return; box.innerHTML="";
@@ -1182,8 +1311,6 @@
   setTimeout(window.adiaPreRemplirDepuisPlan, 1600);
 
   renderActes();
-  renderMat();
-  // ---- Systèmes d'implant  renderActes();
   renderMat();
   // ---- Systèmes d'implant : boutons pilotés par la liste, liste modifiable ----
   var sysEdit=false;

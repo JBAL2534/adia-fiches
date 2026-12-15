@@ -54,8 +54,9 @@
   /* « Dr Élie N. » ici, « Dr ELIE N. » là-bas : même praticien, on garde l'écriture reçue pour ne pas se renvoyer la correction sans fin. */
   function quiSoigne(p){ var n=nomPrat(p.praticien), r=p.praticienNom||""; return (n && norme(n)!==norme(r)) ? n : (r||n); }
   /* Ce qui circule d'un patient. Le praticien voyage par son nom : son numéro interne change d'un poste à l'autre. */
-  function vue(p){ return { nom:p.nom||"", prenom:p.prenom||"", dossier:p.dossier||"", exercice:p.exercice, heure:p.heure||"", motif:p.motif||"", jour:p.jour||"", praticien:quiSoigne(p) }; }
-  function signe(v){ return JSON.stringify(CHAMPS.map(function(c){ return v[c]||""; })); }
+  function vue(p){ return { nom:p.nom||"", prenom:p.prenom||"", dossier:p.dossier||"", exercice:p.exercice, heure:p.heure||"", motif:p.motif||"", jour:p.jour||"", praticien:quiSoigne(p), fiches:p.fiches||"" }; }
+  /* Les fiches choisies s'ajoutent à la signature seulement s'il y en a : les patients d'avant ne sont pas redatés pour rien. */
+  function signe(v){ return JSON.stringify(CHAMPS.map(function(c){ return v[c]||""; }))+(v.fiches ? "|"+v.fiches : ""); }
   /* Un fichier du dossier n'est jamais pris tel quel : chaque valeur est contrôlée. */
   function propre(r){
     if(!r || typeof r.pid!=="string" || !/^pt[a-z0-9]{4,40}$/.test(r.pid) || !(r.maj>0)) return null;
@@ -64,6 +65,7 @@
     if(!v.nom || !/^\d{4}-\d\d-\d\d$/.test(v.jour)) return null;
     if(v.heure && !/^\d\d:\d\d$/.test(v.heure)) v.heure="";
     v.exercice=v.exercice==="implanto"?"implanto":"omni";
+    if(typeof r.fiches==="string") v.fiches=P.propresFiches(r.fiches);      // absent : poste pas encore à jour, qui ne connaît pas ce choix
     return v;
   }
   function suivre(fusions, pid){ var n=0; while(fusions[pid] && n++<20) pid=fusions[pid][0]; return pid; }
@@ -104,11 +106,17 @@
     });
 
     function noter(id, champs){ var x=P.etat(); x.liste.forEach(function(p){ if(p.id===id) Object.keys(champs).forEach(function(k){ p[k]=champs[k]; }); }); P.poser(x); }
+    function entame(p){ return !!p.reserve || P.avancement(p).some(function(d){ return d.fait && !d.ailleurs && (d.id==="plan"||d.id==="fiche"); }); }
+    var entameAilleurs={};
+    fichiers.forEach(function(f){ Object.keys(f.faits||{}).forEach(function(k){ if(Array.isArray(f.faits[k]) && (f.faits[k].indexOf("plan")>=0 || f.faits[k].indexOf("fiche")>=0)) entameAilleurs[suivre(s.fusions,k)]=1; }); });
     function appliquer(p, r, maj){
       var d={ nom:r.nom, prenom:r.prenom, dossier:r.dossier, heure:r.heure, motif:r.motif, jour:r.jour, exercice:r.exercice };
+      if(r.fiches!==undefined) d.fiches=r.fiches;
+      /* Patient déjà commencé ici, passé au parcours unique (ou l'inverse) sur un poste qui n'avait rien fait : l'exercice d'ici l'emporte, et on le redit aux autres. */
+      if(r.exercice!==p.exercice && entame(p) && !entameAilleurs[p.pid]){ d.exercice=p.exercice; maj=maintenant; }
       try{
         P.modifier(p.id, d);
-        noter(p.id, { praticien:idPrat(r.praticien), praticienNom:r.praticien, maj:maj, sig:signe(r) });
+        noter(p.id, { praticien:idPrat(r.praticien), praticienNom:r.praticien, maj:maj, sig:d.exercice===r.exercice ? signe(r) : "" });
       }catch(x){ noter(p.id, { seul:"garde" }); }            // ex. exercice changé ailleurs alors qu'un plan existe ici : ce poste garde le sien, sans le partager
       change=true;
     }
@@ -127,13 +135,13 @@
         var a=jumeau.pid<pid ? jumeau.pid : pid, b=a===pid ? jumeau.pid : pid;
         s.fusions[b]=[a, maintenant];
         var v=vue(jumeau), recent=r.maj>jumeau.maj ? r : v, autre=recent===r ? v : r, m={};
-        CHAMPS.forEach(function(c){ m[c]=recent[c]||autre[c]||""; });
+        CHAMPS.concat(["fiches"]).forEach(function(c){ m[c]=recent[c]||autre[c]||""; });
         delete parPid[jumeau.pid]; parPid[a]=jumeau; noter(jumeau.id, { pid:a }); jumeau.pid=a;
         if(signe(m)!==jumeau.sig) appliquer(jumeau, m, signe(m)===signe(r) ? r.maj : maintenant);
         change=true; return;
       }
       try{
-        var n=P.ajouter({ nom:r.nom, prenom:r.prenom, dossier:r.dossier, exercice:r.exercice, heure:r.heure, motif:r.motif, jour:r.jour, origine:"partage", praticien:idPrat(r.praticien) });
+        var n=P.ajouter({ nom:r.nom, prenom:r.prenom, dossier:r.dossier, exercice:r.exercice, heure:r.heure, motif:r.motif, jour:r.jour, fiches:r.fiches||"", origine:"partage", praticien:idPrat(r.praticien) });
         noter(n.id, { pid:pid, praticienNom:r.praticien, maj:r.maj, sig:signe(r) }); change=true;
       }catch(x){}
     });

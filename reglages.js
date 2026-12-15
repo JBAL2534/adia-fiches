@@ -4,7 +4,8 @@
 (function(){
   "use strict";
   var REGLAGES = [
-    "adia-entete-v1","adia-mode-cabinet","adia-exercice-v1","adia-liste-patients-v1",
+    "adia-entete-v1","adia-mode-cabinet","adia-exercice-v1","adia-liste-patients-v1","adia-fiches-choisies-v1",
+    "adia-reprise-implanto-v1","adia-reprise-implanto-v1-materiel","omni-systemes-maj-s",
     "fiche-alertes-v1","fiche-correspondants-v1","fiche-dernier-systeme-v1","fiche-implants-favoris-v1",
     "fiche-materiel-v1","fiche-prf-v1","fiche-systemes-v1","fiche-systemes-maj-s","fiche-tailles-v1","fiche-vocab-v1",
     "fiche-intervention-customs-v1",

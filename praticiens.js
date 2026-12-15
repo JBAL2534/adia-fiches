@@ -7,7 +7,7 @@
   "use strict";
   var CLE = "adia-praticiens-v1";
   var PROPRES = [
-    "adia-entete-v1","adia-exercice-v1",
+    "adia-entete-v1","adia-exercice-v1","adia-fiches-choisies-v1",
     "chir-devis-praticien-v1","omni-devis-praticien-v1",
     "chir-devis-grille-v1","chir-devis-taux-v1",
     "omni-devis-grille-v1","omni-devis-taux-v1"

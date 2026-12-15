@@ -34,6 +34,23 @@
     DOCS.push(["liaison-prothese.html?profil=omni","Liaison","Fiche de liaison"]);
     DOCS.push(["passeport-implantaire.html?profil=omni","Passeport","Passeport implantaire"]);
   }
+  /* Parcours unique : la barre montre les fiches cochées pour ce patient dans « Patients du jour ».
+     Sans choix, ou si le plan affiché n'est pas celui du patient ouvert, elle les montre toutes. */
+  var choisies=null;
+  if(OMNI){
+    try{
+      var pts=JSON.parse(localStorage.getItem("adia-patients-v1")||"null"), pat=null, pl=JSON.parse(localStorage.getItem("omni_plan_current")||"null");
+      pts.liste.forEach(function(p){ if(p.id===pts.actif.omni) pat=p; });
+      var ident=(pl&&pl.p)||{}, plat=function(t){ return String(t||"").replace(/\s+/g," ").trim().toLowerCase(); };
+      if(pat && pat.fiches && (pat.dossier && ident.dossier ? pat.dossier===ident.dossier : plat(pat.nom+" "+(pat.prenom||""))===plat(ident.nom))) choisies=pat.fiches.split(",");
+    }catch(e){}
+  }
+  var IDS={ "Plan":"plan","Devis":"devis","À prévoir":"aprevoir","Intervention":"fiche","Labo":"labo","Consignes":"consignes","Traçabilité":"tracabilite","Liaison":"liaison","Passeport":"passeport" };
+  if(choisies){
+    var ouverte=(location.pathname.split("/").pop()||"").toLowerCase();
+    DOCS=DOCS.filter(function(d){ return d[1]==="Liaison" || d[1]==="Passeport" || choisies.indexOf(IDS[d[1]])>=0 || d[0].split("?")[0]===ouverte; });
+  }
+  function cochee(d){ return !!choisies && choisies.indexOf(IDS[d[1]])>=0; }
   // La fiche prévient la barre dès qu'un implant est ajouté ou retiré.
   window.adiaNavPasseport=function(oui){
     avecImplants=!!oui;
@@ -146,12 +163,12 @@
       marque.addEventListener("click",function(){ try{ if(window.adiaAvantNavigation) window.adiaAvantNavigation(); }catch(e){} });
     } }catch(e){}
     nav.appendChild(marque);
-    var titre=document.createElement("div"); titre.className="rail adiaNavTitre"; titre.textContent=OMNI?"Omnipratique":"Implantologie"; nav.appendChild(titre);
+    var titre=document.createElement("div"); titre.className="rail adiaNavTitre"; titre.textContent=OMNI?"Parcours du patient":"Implantologie"; nav.appendChild(titre);
     DOCS.forEach(function(d,i){
       var a=document.createElement("a"); a.href=d[0];
       a.innerHTML='<span class="n"></span><span class="court"></span><span class="long"></span>';
       a.children[0].textContent=i+1; a.children[1].textContent=d[1]; a.children[2].textContent=d[2]||d[1];
-      if(OMNI && (d[1]==="Passeport" || d[1]==="Liaison")){ a.setAttribute("data-implants","1"); if(!avecImplants) a.style.display="none"; }
+      if(OMNI && (d[1]==="Passeport" || d[1]==="Liaison") && !cochee(d)){ a.setAttribute("data-implants","1"); if(!avecImplants) a.style.display="none"; }
       if(page(d[0])===ici){ a.setAttribute("aria-current","page"); a.addEventListener("click",function(e){ e.preventDefault(); }); }
       else a.addEventListener("click",function(){
         // la fiche d'intervention dépose ses données à jour avant de céder la place
@@ -159,8 +176,6 @@
       });
       nav.appendChild(a);
     });
-    var t2=document.createElement("div"); t2.className="rail adiaNavTitre"; t2.textContent="Autre exercice"; nav.appendChild(t2);
-    var autre=document.createElement("a"); autre.className="rail"; autre.href="index.html#"+(OMNI?"implantologie":"omnipratique"); autre.textContent=OMNI?"Implantologie":"Omnipratique"; nav.appendChild(autre);
     // Poste partagé : le praticien en service reste visible sur chaque fiche.
     try{
       var pr=JSON.parse(localStorage.getItem("adia-praticiens-v1")||"null");
