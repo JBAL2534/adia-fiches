@@ -132,6 +132,27 @@
     if(String(p.complements||"").trim()||String(data.bprf||"").trim()) return false;
     return true;
   }
+  /* La copie .html rangée dans le dossier s'ouvre sans les autres fiches à côté d'elle : le menu et les
+     boutons d'étape y menaient à « fichier introuvable ». On les retire, et un bandeau ramène au vrai plan. */
+  function copieAutonome(html, dossier){
+    try{
+      var doc=new DOMParser().parseFromString(html,'text/html');
+      [].forEach.call(doc.querySelectorAll("#adiaNav,#adiaBarre,#dossierSrvPlan,#adia-toast,#adia-plan-ver,#adia-copie,body > [id^='adia-'][id$='-btn'],script[src='fiches-nav.js'],script[src='acces.js'],link[rel='manifest'],link[rel='apple-touch-icon']"), function(x){ x.remove(); });
+      doc.documentElement.classList.remove('adiaRail');
+      var base=location.origin+location.pathname.replace(/[^\/]*$/,'');
+      var b=doc.createElement('div'); b.id='adia-copie';
+      b.innerHTML='<style>#adia-copie{position:fixed;top:0;left:0;right:0;z-index:100001;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:center;padding:10px 16px;background:#123b63;color:#fff;font:500 15px/1.35 -apple-system,"Segoe UI",Arial,sans-serif}'
+        +'#adia-copie a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:9px;background:#fff;color:#123b63;font-weight:700;text-decoration:none}'
+        +'@media(max-width:700px){body{padding-top:124px !important}}@media print{#adia-copie{display:none !important}body{padding-top:0 !important}}</style><span></span><a></a>';
+      b.querySelector('span').textContent='Copie du plan, enregistrée le '+new Date().toLocaleDateString('fr-FR')+'. Pour le modifier ou passer au devis :';
+      var a=b.querySelector('a');
+      a.href=dossier ? base+location.pathname.split('/').pop()+'?dossier='+encodeURIComponent(dossier) : base+'tableau.html';
+      a.textContent=dossier ? 'Ouvrir ce patient dans ADIA Fiches' : 'Ouvrir ADIA Fiches';
+      doc.body.insertBefore(b, doc.body.firstChild);
+      doc.body.style.paddingTop='68px'; doc.body.style.paddingBottom='';
+      return '<!DOCTYPE html>\n'+doc.documentElement.outerHTML;
+    }catch(e){ return html; }
+  }
   async function classerHtml(html){
     var dossier=dossierNow(), nom=nomNow();
     var safe=(nom||dossier||'plan').replace(/[\\/:*?"<>|]/g,' ').replace(/\s+/g,' ').trim();
@@ -141,7 +162,7 @@
     // données sérialisées du plan.
     var data=null;
     try{ var m=html.match(/window\.__FICHE_DATA__\s*=\s*(\{[\s\S]*?\});/); if(m) data=JSON.parse(m[1]); }catch(e){}
-    var files=[{ name: base+'.html', body: html, ct: 'text/html' }];
+    var files=[{ name: base+'.html', body: copieAutonome(html, dossier), ct: 'text/html' }];
     // Plan encore vide (aucun acte sur une dent, aucune séance, aucun complément) : le Word ne servirait
     // à rien — typiquement le secrétariat qui ouvre le dossier. On ne dépose alors que la version ré-ouvrable.
     var vide=!!data && planVide(data);
@@ -762,6 +783,35 @@ document.addEventListener('DOMContentLoaded', async function() {
     location.reload();
   };
 
+  /* Ouverture par un lien (copie ou raccourci du dossier) : on n'affiche jamais un plan vierge à la place
+     du plan du patient, sous prétexte que ce poste n'a pas encore l'accès à « docpatient ». */
+  function pretPourLien(n){
+    return new Promise(function(fin){
+      var f=document.createElement("div"); f.id="adiaLien"; f.setAttribute("role","dialog"); f.setAttribute("aria-modal","true");
+      f.style.cssText="position:fixed;inset:0;z-index:100002;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(11,30,52,.55);font:16px/1.45 -apple-system,Segoe UI,Arial,sans-serif";
+      function finir(v){ f.remove(); fin(v); }
+      function montrer(texte, oui, action){
+        f.innerHTML="<div style='max-width:460px;padding:22px;border-radius:14px;background:#fff;color:#1c2b3a'><div style='font-size:20px;font-weight:700;color:#123b63;margin-bottom:8px'>Plan du dossier n° "+esc(n)+"</div><p style='margin:0 0 16px'>"+texte+"</p>"
+          +(oui?"<button type='button' id='lienOui' style='display:block;width:100%;min-height:48px;margin-bottom:8px;border:0;border-radius:9px;background:#123b63;color:#fff;font-weight:700;font-size:16px;cursor:pointer'>"+oui+"</button>":"")
+          +"<button type='button' id='lienNon' style='display:block;width:100%;min-height:44px;border:1px solid #123b63;border-radius:9px;background:#fff;color:#123b63;font-size:15px;cursor:pointer'>Rester sur le plan affiché</button></div>";
+        if(!f.parentNode) document.body.appendChild(f);
+        document.getElementById("lienNon").onclick=function(){ finir(false); };
+        var b=document.getElementById("lienOui"); if(b){ b.onclick=action; b.focus(); }
+      }
+      async function voir(){
+        if(!FS){ montrer("Ce navigateur ne peut pas lire les dossiers du cabinet. Ouvrez ce patient avec Chrome ou Edge, sur un ordinateur du cabinet."); return; }
+        var h=await getRoot();
+        if(h && await perm(h,false)){
+          if((await lire(n)).o){ finir(true); return; }
+          montrer("Aucun plan modifiable n’est enregistré dans ce dossier.", "Commencer un plan vierge", function(){ finir(true); }); return;
+        }
+        if(h) montrer("Chrome doit d’abord vous laisser lire le dossier « "+esc(h.name)+" ». S’il pose la question, acceptez.", "Ouvrir ce plan", async function(){ try{ await perm(h,true); }catch(e){} if(await perm(h,false)){ await etat(); voir(); } });
+        else montrer("Ce poste ne sait pas encore où sont les dossiers des patients. Choisissez le dossier « docpatient » du serveur, une seule fois.", "Choisir docpatient", async function(){ try{ await putRoot(await window.showDirectoryPicker({mode:"readwrite", id:"adia-docpatient"})); await etat(); voir(); }catch(e){} });
+      }
+      voir();
+    });
+  }
+
   /* ---- démarrage ---- */
   (async function(){
     await etat();
@@ -769,6 +819,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     if(DEPUIS_FICHIER){ if(num()) setProprio(num()); return; }
     var q=new URLSearchParams(location.search).get("dossier");
     if(q && q.trim() && q.trim()!==num()){
+      if(!(await pretPourLien(q.trim()))){ history.replaceState(null,"",location.pathname); if(!proprio() && num()) setProprio(num()); await ouvrir(num(), false); return; }
       if(!proprio() && num()) setProprio(num());
       elDos.value=q.trim(); elDos.dispatchEvent(new Event("input",{bubbles:true})); await ouvrir(q.trim(), true); return;
     }
