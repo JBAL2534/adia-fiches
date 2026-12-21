@@ -15,7 +15,7 @@
     "chir-devis-grille-v1","chir-devis-taux-v1","chir-devis-praticien-v1",
     "omni-devis-grille-v1","omni-devis-taux-v1","omni-devis-praticien-v1",
     "aprevoir-libelles-v1","omni-aprevoir-libelles-v1",
-    "omni-labo-anonymat-v1","omni-labo-codes-v1","omni-labo-nom-v1",
+    "omni-labo-anonymat-v1","omni-labo-codes-v1","omni-labo-nom-v1","omni-labo-carnet-v1","omni-labo-choix-v1",
     "adia-gants-v1","omni-gants-v1",
     "bitton_acts","bitton_alerts","bitton_correspondents","omni_plan_acts","omni_plan_alerts",
     "adia-praticiens-v1"

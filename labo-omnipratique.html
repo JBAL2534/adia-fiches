@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Fiche de laboratoire – v1.4</title>
+<title>Fiche de laboratoire – v1.5</title>
 <meta name="theme-color" content="#123b63">
 <link rel="icon" href="icon-192.png">
 <script src="dossier-patient.js"></script>
@@ -60,12 +60,41 @@
   .empty{padding:30px 10px;text-align:center;color:#666;font-size:15px}
   .empty a{color:var(--bleu)}
 
-  @media (max-width:600px){ .deux{grid-template-columns:1fr} }
+  /* ---- présentations reprises des bons de laboratoire ---- */
+  .mdl{font-size:14px}
+  .mdl table.cadre{border-collapse:collapse;width:100%;margin:0 0 10px}
+  .mdl table.cadre>tbody>tr>td,.mdl table.cadre>tr>td{border:1.5px solid #222;padding:8px 10px;vertical-align:top}
+  .mdl td .ed{display:inline-block;border-bottom:1px dotted #999;min-height:18px}
+  .mdl .l .ed{flex:1}
+  .mdl .k{font-weight:700}
+  .mdl .labo-nom{font-weight:800;font-size:17px;margin-bottom:2px}
+  .mdl .co{font-size:12.5px;color:#222;line-height:1.35}
+  .mdl .centre{text-align:center}
+  .mdl .titre{font-size:22px;font-weight:800;margin:0 0 12px;color:#222;letter-spacing:0}
+  .mdl .cases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 12px;margin:4px 0}
+  .mdl .cases label{white-space:normal}
+  .mdl .lignee{border:none;min-height:180px;line-height:30px;padding:0 4px;background-image:repeating-linear-gradient(transparent 0 29px,#bbb 29px 30px);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .mdl .cadrez{border:1.5px solid #222;padding:10px 12px;margin:12px 0}
+  .mdl .tete-labo{text-align:center;padding:6px 0 10px;border-bottom:3px solid #9cc56a;margin-bottom:14px}
+  .mdl .tete-labo .labo-nom{font-size:26px;letter-spacing:.02em}
+  .mdl .pied-labo{text-align:center;border-top:3px solid #9cc56a;margin-top:24px;padding-top:8px}
+  table.odo{width:auto;margin:8px auto;border-collapse:collapse}
+  table.odo td{border:1px solid #444;padding:3px 0;width:30px;min-width:30px;text-align:center;font-size:13px;cursor:pointer;user-select:none}
+  table.odo td.sep{border:none;width:14px;min-width:14px;cursor:default}
+  table.odo td.sel{background:#123b63;color:#fff;font-weight:800;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .carnet td{background:#fff;vertical-align:top}
+  .carnet input[type=text],.carnet textarea,.carnet select{width:100%;padding:6px 8px;font-size:14px;border:1px solid #b9c4d4;border-radius:6px;font-family:inherit}
+  .carnet textarea{min-height:54px;resize:vertical}
+  .petitbtn{padding:8px 12px;font-size:14px;border:1px solid #9fb0c6;background:#fff;border-radius:8px;cursor:pointer;margin:6px 6px 0 0;min-height:36px}
+  .petitbtn.main{background:var(--bleu);color:#fff;border-color:var(--bleu);font-weight:700}
+
+  @media (max-width:600px){ .deux{grid-template-columns:1fr} .mdl table.cadre>tbody>tr>td{display:block;width:auto !important} table.odo td{width:19px;min-width:19px;font-size:11px;padding:3px 0} table.odo td.sep{width:6px;min-width:6px} .mdl .cases{grid-template-columns:1fr 1fr} .carnet td{display:block} }
   @media print{
     body{background:#fff}
     .page{max-width:none;padding:0}
     .bar,.noprint{display:none !important}
-    .ed{border-bottom:none}
+    .ed,.mdl td .ed{border-bottom:none}
+    table.odo td{cursor:default}
     .ed:empty::before,.zone:empty::before{content:""}
     th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
     tr,.zone{break-inside:avoid}
@@ -85,7 +114,7 @@
       <button id="reload" title="Recharger depuis le plan de traitement ou la fiche d'intervention">↻ Recharger</button>
     </div>
     <div id="live" class="live"></div>
-    <div class="hint">Remplie depuis les actes de prothèse du plan de traitement ou de la fiche d'intervention. Tout reste modifiable avant impression : cliquez sur un texte pour le corriger. Le nom du laboratoire est retenu d'un patient à l'autre.</div>
+    <div class="hint">Remplie depuis les actes de prothèse du plan de traitement ou de la fiche d'intervention. Tout reste modifiable avant impression : cliquez sur un texte pour le corriger. Choisissez le laboratoire : la fiche prend la présentation de son bon.</div>
   </div>
 
   <div id="doc" class="doc"></div>
@@ -192,7 +221,7 @@
     return '<span class="ed" contenteditable="true" data-id="'+esc(id)+'" data-ph="'+esc(ph||"")+'">'+esc(v)+'</span>'; }
   function cb(id, libelle, defaut){ var s=saisies(), on=(id in s)?!!s[id]:!!defaut;
     return '<label><input type="checkbox" data-id="'+esc(id)+'"'+(on?" checked":"")+'> '+esc(libelle)+'</label>'; }
-  function zone(id, ph){ var s=saisies(), v=(id in s)?s[id]:"";
+  function zone(id, ph, defaut){ var s=saisies(), v=(id in s)?s[id]:(defaut||"");
     return '<div class="zone" contenteditable="true" data-id="'+esc(id)+'" data-ph="'+esc(ph||"")+'">'+esc(v)+'</div>'; }
   function coche(re){ return (data.materiel||[]).some(function(g){ return (g.items||[]).some(function(it){ return re.test(it.id||"")||re.test(it.label||""); }); }); }
 
@@ -215,6 +244,175 @@
   function nomComplet(){ return data.source==="plan" ? (data.nom||"") : ((data.nom||"").toUpperCase()+" "+(data.prenom||"")).trim(); }
   function initiales(){ return ((data.nom||"")+" "+(data.prenom||"")).trim().split(/[\s\-]+/).filter(Boolean).map(function(m){ return m.charAt(0).toUpperCase()+"."; }).join(" "); }
 
+  /* ---- carnet des laboratoires du cabinet (retenu sur le poste ; copiable vers un autre poste par un lien) ---- */
+  var CARNET="omni-labo-carnet-v1", CHOIX="omni-labo-choix-v1";
+  var MODELES=[["adia","Fiche ADIA habituelle"],["bon","Bon de prescription (praticien, laboratoire et patient en tête)"],
+    ["dmsm","Fiche de fabrication d’un DMSM (prescripteur, fabricant, nature de la prothèse)"],["simple","Page simple au nom du laboratoire"]];
+  function modeleValide(m){ return MODELES.some(function(x){ return x[0]===m; }) ? m : "adia"; }
+  function propre(l){ l=l||{}; function t(v,n){ return String(v==null?"":v).slice(0,n); }
+    return { id:t(l.id,40)||("l"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)), nom:t(l.nom,120), adresse:t(l.adresse,300), tel:t(l.tel,80), mail:t(l.mail,120), modele:modeleValide(l.modele) }; }
+  function carnet(){ try{ var c=JSON.parse(localStorage.getItem(CARNET)||"[]"); return Array.isArray(c)?c.map(propre):[]; }catch(e){ return []; } }
+  function garderCarnet(c){ try{ localStorage.setItem(CARNET, JSON.stringify(c.map(propre))); }catch(e){} }
+  function laboChoisi(){
+    var s=saisies(), id=("labo_id" in s)?s.labo_id:null;
+    if(id==null){ try{ id=localStorage.getItem(CHOIX); }catch(e){} }
+    var c=carnet(); for(var i=0;i<c.length;i++){ if(c[i].id===id) return c[i]; } return null;
+  }
+  function b64(t){ return btoa(unescape(encodeURIComponent(t))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
+  function deB64(t){ t=t.replace(/-/g,"+").replace(/_/g,"/"); while(t.length%4) t+="="; return decodeURIComponent(escape(atob(t))); }
+  function lienCarnet(){ var c=carnet().map(function(l){ return {nom:l.nom, adresse:l.adresse, tel:l.tel, mail:l.mail, modele:l.modele}; });
+    return location.origin+location.pathname+"#carnet="+b64(JSON.stringify(c)); }
+  /* Ouverture par le lien d'un autre poste : les laboratoires reçus s'ajoutent (même nom = remplacé). */
+  var importe=0;
+  (function(){
+    var m=/^#carnet=([A-Za-z0-9_-]+)$/.exec(location.hash||""); if(!m) return;
+    try{
+      var recus=JSON.parse(deB64(m[1])); if(!Array.isArray(recus)) return;
+      var c=carnet();
+      recus.slice(0,30).forEach(function(r){ r=propre(r); if(!r.nom.trim()) return;
+        var i=-1; c.forEach(function(x,j){ if(x.nom.trim().toLowerCase()===r.nom.trim().toLowerCase()) i=j; });
+        if(i>=0){ r.id=c[i].id; c[i]=r; } else c.push(r); importe++; });
+      garderCarnet(c);
+    }catch(e){}
+    try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){}
+  })();
+
+  /* ---- ce que reprennent les présentations « bon de laboratoire » ---- */
+  function proth(a){ return /proth/i.test(a.disc||""); }
+  function lignesActives(){
+    var st=saisies(), planMode=data.source==="plan", pre=planMode?("s"+data.seance+"_"):"";
+    var out=(data.actes||[]).filter(proth).map(function(a,i){
+      var id=pre+"t"+i, on=!planMode || ((id+"_on" in st) ? !!st[id+"_on"] : !(a.implant && data.seance==="tout"));
+      function v(k,d){ return (id+"_"+k in st) ? st[id+"_"+k] : d; }
+      return { id:id, on:on, implant:!!a.implant, travailBrut:(a.acte||""),
+        dent:v("dent",a.dent||""), travail:v("travail",(a.acte||"").replace(/\s*:\s*(pr[ée]paration et empreinte|pose)\s*$/i,"")),
+        mat:v("mat", materiauDe(a.note)||(planMode?a.note:"")), teinte:v("teinte",teinteDe(a.note)),
+        note:v("note", planMode?"":(a.note||"")) };
+    });
+    if(String(st.tx_travail||"").trim()) out.push({id:"tx", on:true, dent:st.tx_dent||"", travail:st.tx_travail, mat:st.tx_mat||"", teinte:st.tx_teinte||"", note:st.tx_note||""});
+    return out;
+  }
+  function actives(){ return lignesActives().filter(function(l){ return l.on && String(l.travail||l.dent).trim(); }); }
+  function prescription(){
+    return actives().map(function(l){
+      var t=[l.travail]; if(l.mat && t[0].toLowerCase().indexOf(String(l.mat).toLowerCase())<0) t.push(String(l.mat).toLowerCase());
+      if(l.teinte) t.push("teinte "+l.teinte); if(l.note) t.push(l.note);
+      return (l.dent?l.dent+" : ":"")+t.filter(Boolean).join(", ");
+    }).join("\n");
+  }
+  function teinteG(){ var t=""; actives().forEach(function(l){ if(!t && l.teinte) t=l.teinte; }); return t; }
+  function dentsDe(){ var s=saisies(); if("odo" in s) return String(s.odo||"").split(/\s+/).filter(Boolean);
+    var d=[]; actives().forEach(function(l){ (String(l.dent||"").match(/\b[1-4][1-8]\b/g)||[]).forEach(function(x){ if(d.indexOf(x)<0) d.push(x); }); }); return d; }
+  function odoHtml(){
+    var sel=dentsDe();
+    function cel(n){ n=String(n); return '<td data-dent="'+n+'" class="'+(sel.indexOf(n)>=0?"sel":"")+'" title="Cliquez pour marquer ou retirer cette dent">'+n+'</td>'; }
+    var h=[18,17,16,15,14,13,12,11], g=[21,22,23,24,25,26,27,28], b=[48,47,46,45,44,43,42,41], d=[31,32,33,34,35,36,37,38];
+    return '<table class="odo"><tr>'+h.map(cel).join("")+'<td class="sep"></td>'+g.map(cel).join("")+'</tr><tr>'+b.map(cel).join("")+'<td class="sep"></td>'+d.map(cel).join("")+'</tr></table>';
+  }
+  function patientAff(){ var a=anonymat(); return a==="reference" ? null : (a==="initiales" ? ed("patient_ini", initiales()) : ed("patient", nomComplet())); }
+  function coLabo(l){
+    var t=[]; String(l.adresse||"").split(/\n+/).forEach(function(x){ if(x.trim()) t.push(esc(x.trim())); });
+    var c=[]; if(l.tel) c.push("Tél. "+esc(l.tel)); if(l.mail) c.push(esc(l.mail)); if(c.length) t.push(c.join(" · "));
+    return '<div class="labo-nom">'+esc(l.nom||"")+'</div><div class="co">'+t.join("<br>")+'</div>';
+  }
+  function coPrat(){
+    var e=F.entete(), t=[]; if(e.cabinet) t.push(esc(e.cabinet)); String(e.adresse||"").split(/\n+/).forEach(function(x){ if(x.trim()) t.push(esc(x.trim())); });
+    if(e.telephone) t.push("Tél. "+esc(e.telephone)); if(e.email) t.push(esc(e.email));
+    return '<div class="labo-nom">'+esc(e.dentiste||"")+'</div><div class="co">'+t.join("<br>")+'</div>';
+  }
+  function presc(ph){ return zone("presc", ph||"Travail à réaliser", prescription()).replace('class="zone"','class="zone lignee"'); }
+  function natures(){
+    var a=actives(), txt=a.map(function(l){ return (l.travail+" "+l.mat+" "+(l.travailBrut||"")).toLowerCase(); }).join(" | ");
+    function y(re){ return re.test(txt); }
+    return '<div class="cases">'
+      +cb("n_rc","RC direct / indirect", y(/inlay-core|reconstitution/))+cb("n_crco","CrCo")+cb("n_cire","Cire / PE")+cb("n_complet","Complet", y(/compl[eè]te/))
+      +cb("n_coulee","Couronne coulée", y(/m[ée]tallique(?!.*c[ée]ram)|coul[ée]e/) && !y(/c[ée]ramo-m/))+cb("n_titane","Titane")+cb("n_stellite","Stellite", y(/ch[âa]ssis|stellite/))+cb("n_partiel","Partiel", y(/partielle/))
+      +cb("n_civ","CIV")+cb("n_precieux","Précieux")+cb("n_cerabase","Cérabase")+cb("n_ccm","CCM", y(/c[ée]ramo-m[ée]tal/))
+      +cb("n_cc","Céramo-céramique", y(/c[ée]ramo-c[ée]ram/))+cb("n_zircone","Zircone monobloc", y(/zircone/))
+      +'</div><div class="l"><span class="k">Autres :</span>'+ed("n_autre","")+'</div>';
+  }
+  function modeleHtml(l){
+    var pa=patientAff(), num=(anonymat()==="nom"?"N° de dossier":"Référence patient");
+    var e=F.entete();
+    if(l.modele==="bon"){
+      return '<div class="mdl"><table class="cadre"><tr>'
+        +'<td style="width:32%">'+coLabo(l)+'</td>'
+        +'<td style="width:38%" class="centre"><div class="k" style="margin-bottom:6px">PRATICIEN</div>'+coPrat()+'</td>'
+        +'<td><div class="l"><span class="k">N° :</span>'+ed("dossier", data.dossier||"")+'</div>'
+        +(pa?'<div class="l"><span class="k">Patient :</span>'+pa+'</div>':'<div class="l"><span class="k">'+num+' :</span></div>')
+        +'<div class="l"><span class="k">Date :</span>'+ed("envoi", F.fmtCourt(new Date()))+'</div>'
+        +'<div class="l"><span class="k">Teinte :</span>'+ed("teinte_g", teinteG())+'</div>'
+        +'<div class="l"><span class="k">Date de naissance :</span>'+ed("naissance","","jj/mm/aaaa")+'</div></td>'
+        +'</tr></table>'
+        +'<table class="cadre"><tr><td>'
+        +'<div class="l"><span class="k">Forme :</span>'+ed("forme","")+'</div>'
+        +'<div class="deux" style="margin-top:6px"><div class="k">PRESCRIPTION DU D.M.S.M.</div><div class="l"><span class="k">Alliage :</span>'+ed("alliage","")+'</div></div>'
+        +odoHtml()+presc()
+        +'<div class="l" style="margin-top:8px"><span class="k">Pour le :</span>'+ed("livraison","","date de livraison souhaitée")+'</div>'
+        +'<div class="l" style="font-size:17px"><span class="k">Rendez-vous patient le :</span>'+ed("rdv","","date")+'</div>'
+        +'</td></tr></table></div>';
+    }
+    if(l.modele==="dmsm"){
+      return '<div class="mdl"><div class="titre">Fiche de fabrication d’un DMSM</div>'
+        +'<table class="cadre"><tr><td style="width:50%"><div class="k">Prescripteur :</div>'+coPrat()+'</td><td><div class="k">Fabricant :</div>'+coLabo(l)+'</td></tr></table>'
+        +'<table class="cadre"><tr><td>'
+        +'<div class="deux">'+(pa?'<div class="l"><span class="k">Patient :</span>'+pa+'</div>':'<div></div>')
+        +'<div class="l"><span class="k">'+num+' :</span>'+ed("dossier", data.dossier||"")+'</div>'
+        +'<div class="l"><span class="k">Sexe :</span><span class="cases" style="display:inline-flex;gap:14px;margin:0">'+cb("sexe_h","H")+cb("sexe_f","F")+'</span></div>'
+        +'<div class="l"><span class="k">Date de naissance :</span>'+ed("naissance","","jj/mm/aaaa")+'</div></div>'
+        +'<div class="k" style="margin-top:10px">Nature de la prothèse</div>'+natures()
+        +odoHtml()
+        +'<div class="l"><span class="k">Teinte :</span>'+ed("teinte_g", teinteG())+'</div>'
+        +'</td></tr></table>'
+        +'<table class="cadre"><tr><td style="width:22%"><div class="k">Date :</div>'+ed("envoi", F.fmtCourt(new Date()))+'</td>'
+        +'<td><div class="k">Étapes prothétiques à réaliser</div>'+presc()
+        +'<div class="l" style="margin-top:8px"><span class="k">Pour le :</span>'+ed("livraison","","date de livraison souhaitée")+'</div>'
+        +'<div class="l"><span class="k">Implant :</span>'+ed("implant_ref","", actives().some(function(x){ return x.implant; })?"système, plateforme, référence":"")+'</div>'
+        +'<div class="l"><span class="k">Prochain rendez-vous patient le :</span>'+ed("rdv","","date")+'</div>'
+        +'</td></tr></table>'
+        +'<div style="margin-top:14px"><span class="k">Signature du prescripteur :</span> '+esc(e.dentiste||"")+'</div></div>';
+    }
+    /* page simple */
+    var pied=[]; String(l.adresse||"").split(/\n+/).forEach(function(x){ if(x.trim()) pied.push(esc(x.trim())); });
+    if(l.tel) pied.push("Tél. "+esc(l.tel)); if(l.mail) pied.push(esc(l.mail));
+    return '<div class="mdl"><div class="tete-labo"><div class="labo-nom">'+esc(l.nom||"")+'</div></div>'
+      +'<div class="l"><span class="k">Le :</span>'+ed("envoi", F.fmtCourt(new Date()))+'</div>'
+      +'<div class="deux">'+(pa?'<div class="l"><span class="k">Nom prénom :</span>'+pa+'</div>':'<div></div>')
+      +'<div class="l"><span class="k">'+(anonymat()==="nom"?"Dossier":"Référence")+' :</span>'+ed("dossier", data.dossier||"")+'</div></div>'
+      +'<div class="l"><span class="k">Date de naissance :</span>'+ed("naissance","","jj/mm/aaaa")+'</div>'
+      +'<div class="l"><span class="k">Teinte :</span>'+ed("teinte_g", teinteG())+'</div>'
+      +'<div class="l"><span class="k">Praticien :</span>'+ed("praticien", e.dentiste||"")+'</div>'
+      +'<div class="cadrez">'+presc()
+      +'<div class="l" style="margin-top:8px"><span class="k">Pour le :</span>'+ed("livraison","","date de livraison souhaitée")+'</div>'
+      +'<div class="l" style="font-size:16px"><span class="k">Rendez-vous patient le :</span>'+ed("rdv","","date")+'</div></div>'
+      +(pied.length?'<div class="pied-labo co">'+pied.join("<br>")+'</div>':'')+'</div>';
+  }
+  function choixLaboHtml(){
+    var c=carnet(), l=laboChoisi();
+    var h='<div class="hint noprint" style="margin:8px 0 0"><label>🏷 Laboratoire : <select id="choixLabo" style="font-size:14px;padding:5px 8px;border-radius:7px;border:1px solid #9fb0c6;max-width:100%">'
+      +'<option value="">— aucun (fiche ADIA, nom écrit à la main) —</option>'
+      +c.map(function(x){ return '<option value="'+esc(x.id)+'"'+(l&&l.id===x.id?" selected":"")+'>'+esc(x.nom||"(sans nom)")+'</option>'; }).join("")
+      +'</select></label>'
+      +(l ? ' — présentation : <b>'+esc((MODELES.filter(function(m){ return m[0]===l.modele; })[0]||MODELES[0])[1])+'</b>'
+          : (c.length?'':' — ajoutez vos laboratoires dans « ⚙ Mes laboratoires » ci-dessous : la fiche prendra la présentation de leur bon.'))
+      +'</div>';
+    var ouvert=false; try{ ouvert=sessionStorage.getItem("omni-labo-carnet-ouvert")==="1" || !c.length && sessionStorage.getItem("omni-labo-carnet-ouvert")!=="0"; }catch(e){}
+    h+='<details class="noprint regl" id="carnetLabo"'+(ouvert?" open":"")+'><summary>⚙ Mes laboratoires</summary>'
+      +'<div class="hint" style="margin:6px 0">Écrivez une fois les coordonnées de chaque laboratoire et choisissez la présentation de son bon. Ce carnet est retenu sur ce poste ; pour le mettre sur un autre poste, copiez le lien et ouvrez-le sur l’autre poste.</div>'
+      +(c.length?'<table class="carnet"><tr><th style="width:24%">Laboratoire</th><th style="width:30%">Adresse</th><th style="width:22%">Téléphone · e-mail</th><th>Présentation du bon</th></tr>'
+        +c.map(function(x,i){
+          return '<tr><td><input type="text" data-carnet="'+i+'" data-champ="nom" value="'+esc(x.nom)+'" placeholder="Nom du laboratoire"></td>'
+            +'<td><textarea data-carnet="'+i+'" data-champ="adresse" placeholder="Rue, code postal, ville">'+esc(x.adresse)+'</textarea></td>'
+            +'<td><input type="text" data-carnet="'+i+'" data-champ="tel" value="'+esc(x.tel)+'" placeholder="Téléphone"><input type="text" data-carnet="'+i+'" data-champ="mail" value="'+esc(x.mail)+'" placeholder="E-mail" style="margin-top:4px"></td>'
+            +'<td><select data-carnet="'+i+'" data-champ="modele">'+MODELES.map(function(m){ return '<option value="'+m[0]+'"'+(x.modele===m[0]?" selected":"")+'>'+esc(m[1])+'</option>'; }).join("")+'</select>'
+            +'<button type="button" class="petitbtn" data-act="retirer" data-i="'+i+'">Retirer</button></td></tr>';
+        }).join("")+'</table>':'')
+      +'<button type="button" class="petitbtn main" data-act="ajouter">+ Ajouter un laboratoire</button>'
+      +(c.length?'<button type="button" class="petitbtn" data-act="lien">🔗 Copier le lien pour un autre poste</button>':'')
+      +'</details>';
+    return h;
+  }
+
   function render(){
     if(!data || (!data.nom && !(data.actes||[]).length)){
       doc.innerHTML='<div class="empty">Aucune intervention à reprendre.<br>Saisissez les actes dans le <a href="plan-omnipratique.html">plan de traitement</a> ou la <a href="fiche-omnipratique.html">fiche d’intervention</a>, puis revenez ici.</div>';
@@ -223,9 +421,11 @@
     var d=F.parseDateFr(data.date), auj=new Date();
     var travaux=(data.actes||[]).filter(function(a){ return /proth/i.test(a.disc||""); });
     var laboNom=""; try{ laboNom=localStorage.getItem(LABO)||""; }catch(e){}
-    var h=F.enteteHtml();
-    h+='<h1>FICHE DE LABORATOIRE</h1>';
-    h+='<div class="deux">'
+    var lab=laboChoisi(); if(lab) laboNom=lab.nom;
+    var alt=lab && lab.modele!=="adia";
+    var h=alt ? "" : F.enteteHtml();
+    if(!alt) h+='<h1>FICHE DE LABORATOIRE</h1>';
+    if(!alt) h+='<div class="deux">'
       +'<div class="l"><span class="k">Laboratoire :</span>'+ed("labo", laboNom, "nom du laboratoire")+'</div>'
       +'<div class="l"><span class="k">Envoyé le :</span>'+ed("envoi", F.fmtCourt(auj))+'</div>'
       +(anonymat()==="reference" ? '' : '<div class="l"><span class="k">Patient :</span>'+(anonymat()==="initiales" ? ed("patient_ini", initiales()) : ed("patient", nomComplet()))+'</div>')
@@ -239,6 +439,7 @@
     h+='<div class="hint noprint anon" style="margin:8px 0 0"><label>🔒 Identité transmise au laboratoire : <select id="choixAnon" style="font-size:14px;padding:5px 8px;border-radius:7px;border:1px solid #9fb0c6">'
       +[["nom","Nom et prénom"],["initiales","Anonymisée : initiales + référence"],["reference","Anonymisée : référence seule"]].map(function(o){ return '<option value="'+o[0]+'"'+(anonymat()===o[0]?" selected":"")+'>'+o[1]+'</option>'; }).join("")
       +'</select></label>'+(anonymat()!=="nom" ? ' — le nom ne figure ni sur la fiche imprimée, ni dans le Word, ni dans le nom du fichier.'+(data.dossier?'':' <b style="color:#b0243a">Aucun n° de dossier : écrivez une référence à la main.</b>') : '')+'</div>';
+    h+=choixLaboHtml();
     h+='<div class="hint noprint" style="margin:8px 0 0">Préparée depuis <b>'+(planMode?"le plan de traitement":"la fiche d’intervention")+'</b>.'
       +(autre?' <a href="#" id="autreSource" style="color:#123b63">Utiliser plutôt '+(planMode?"la fiche d’intervention":"le plan de traitement")+'</a>':'')+'</div>';
     if(planMode){
@@ -257,6 +458,19 @@
             +'<td><input type="text" data-regl="'+k+'" data-champ="travail" value="'+esc(r.travail===c&&!r.on?"":r.travail)+'" placeholder="ex. Couronne"></td>'
             +'<td><input type="text" data-regl="'+k+'" data-champ="mat" value="'+esc(r.mat)+'" placeholder="ex. Zircone"></td></tr>'; }).join("")
         +'</table></details>';
+    }
+    if(alt){
+      var la=lignesActives();
+      if(planMode && la.length){
+        h+='<div class="hint noprint" style="margin:8px 0 0"><b>Travaux repris :</b> '
+          +la.map(function(x){ return '<label style="margin-right:14px;white-space:nowrap"><input type="checkbox" data-id="'+x.id+'_on" data-ligne="1"'+(x.on?" checked":"")+'> '+esc((x.dent?x.dent+" : ":"")+x.travail)+'</label>'; }).join("")+'</div>';
+      }
+      var s0=saisies();
+      if("presc" in s0 || "odo" in s0) h+='<div class="hint noprint" style="margin:6px 0 0"><a href="#" id="reprendre" style="color:#123b63">↺ Reprendre le travail et les dents depuis le plan</a> (vos corrections du texte seront remplacées)</div>';
+      if(!actives().length) h+='<div class="hint noprint" style="margin:6px 0 0">Aucun travail de prothèse trouvé : écrivez le travail à la main, ou saisissez l’acte dans le plan de traitement ou la fiche d’intervention.</div>';
+      h+='<div class="hint noprint" style="margin:6px 0 12px">Cliquez sur une dent du schéma pour la marquer ou la retirer.</div>';
+      doc.innerHTML=h+modeleHtml(lab);
+      return;
     }
     h+='<h3>Travail demandé</h3><table><tr>'+(planMode?'<th class="noprint" style="width:5%"></th>':'')+'<th style="width:13%">Dent(s)</th><th style="width:31%">Travail</th><th style="width:22%">Matériau</th><th style="width:12%">Teinte</th><th>Précision</th></tr>';
     var lignes=travaux.length?travaux:[{acte:"",dent:"",note:""}], st=saisies();
@@ -299,7 +513,11 @@
     o[k][id] = el.type==="checkbox" ? el.checked : texte(el).replace(/ /g," ").replace(/\n+$/,"");
     try{ localStorage.setItem(STORE, JSON.stringify(o)); if(id==="labo") localStorage.setItem(LABO, o[k][id]); }catch(e){}
   }
+  doc.addEventListener("input", function(e){
+    if(e.target.hasAttribute && e.target.hasAttribute("data-carnet")){ var c=carnet(), i=+e.target.getAttribute("data-carnet"); if(c[i]){ c[i][e.target.getAttribute("data-champ")]=e.target.value; garderCarnet(c); } return; }
+  });
   doc.addEventListener("input", function(e){ var el=e.target.closest("[data-id]"); if(el && el.type!=="checkbox") memoriser(el); });
+  doc.addEventListener("toggle", function(e){ if(e.target.id==="carnetLabo"){ try{ sessionStorage.setItem("omni-labo-carnet-ouvert", e.target.open?"1":"0"); }catch(_){} } }, true);
   doc.addEventListener("toggle", function(e){ if(e.target.id==="reglCodes"){ try{ sessionStorage.setItem("omni-labo-regl-ouvert", e.target.open?"1":"0"); }catch(_){} } }, true);
   doc.addEventListener("change", function(e){
     if(e.target.hasAttribute && e.target.hasAttribute("data-regl")){
@@ -309,11 +527,44 @@
       try{ localStorage.setItem(REGL, JSON.stringify(o)); }catch(_){}
       data=charger(); render(); return;
     }
+    if(e.target.hasAttribute && e.target.hasAttribute("data-carnet")){
+      var c=carnet(), i=+e.target.getAttribute("data-carnet"); if(!c[i]) return;
+      var champ=e.target.getAttribute("data-champ"); c[i][champ]=e.target.value; garderCarnet(c);
+      var l0=laboChoisi(); if(l0 && l0.id===c[i].id){ var o0=lire(STORE), k0=F.cle(data); o0[k0]=o0[k0]||{}; o0[k0].labo=c[i].nom; try{ localStorage.setItem(STORE, JSON.stringify(o0)); localStorage.setItem(LABO, c[i].nom); }catch(_){} }
+      if(champ!=="modele" && champ!=="nom") return;
+      setTimeout(function(){ var f=document.activeElement, sel=null;
+        if(f && f.hasAttribute && f.hasAttribute("data-carnet")) sel='[data-carnet="'+f.getAttribute("data-carnet")+'"][data-champ="'+f.getAttribute("data-champ")+'"]';
+        render(); if(sel){ var g=doc.querySelector(sel); if(g) g.focus(); } }, 0);
+      return;
+    }
+    if(e.target.id==="choixLabo"){
+      var v=e.target.value, o1=lire(STORE), k1=F.cle(data), lb=null; o1[k1]=o1[k1]||{}; o1[k1].labo_id=v;
+      carnet().forEach(function(x){ if(x.id===v) lb=x; });
+      if(lb) o1[k1].labo=lb.nom;
+      try{ localStorage.setItem(STORE, JSON.stringify(o1)); localStorage.setItem(CHOIX, v); if(lb) localStorage.setItem(LABO, lb.nom); }catch(_){}
+      render(); return;
+    }
     if(e.target.id==="choixAnon"){ try{ localStorage.setItem(ANON, e.target.value); }catch(_){} render(); return; }
     if(e.target.id==="choixSeance"){ try{ sessionStorage.setItem("omni-labo-seance", e.target.value); }catch(_){} data=charger(); render(); return; }
     if(e.target.matches("input[type=checkbox][data-id]")){ memoriser(e.target); if(e.target.hasAttribute("data-ligne")) render(); }
   });
   doc.addEventListener("click", function(e){
+    var t=e.target, act=t.getAttribute && t.getAttribute("data-act");
+    if(act==="ajouter"){ var c=carnet(), n=propre({}); c.push(n); garderCarnet(c); try{ sessionStorage.setItem("omni-labo-carnet-ouvert","1"); }catch(_){} render();
+      var champ=doc.querySelector('[data-carnet="'+(c.length-1)+'"][data-champ="nom"]'); if(champ) champ.focus(); return; }
+    if(act==="retirer"){ var c2=carnet(), i=+t.getAttribute("data-i"); if(!c2[i]) return;
+      if(!confirm("Retirer « "+(c2[i].nom||"ce laboratoire")+" » du carnet de ce poste ?")) return;
+      c2.splice(i,1); garderCarnet(c2); render(); return; }
+    if(act==="lien"){ var url=lienCarnet();
+      function ok(){ bar.dire("✓ Lien copié. Envoyez-le-vous (e-mail, message), puis ouvrez-le sur l’autre poste : les laboratoires s’y ajoutent."); }
+      if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, function(){ prompt("Copiez ce lien :", url); });
+      else prompt("Copiez ce lien :", url);
+      return; }
+    var dt=t.closest && t.closest("td[data-dent]");
+    if(dt){ var o=lire(STORE), k=F.cle(data), cur=dentsDe(), n2=dt.getAttribute("data-dent"), j=cur.indexOf(n2);
+      if(j>=0) cur.splice(j,1); else cur.push(n2);
+      o[k]=o[k]||{}; o[k].odo=cur.sort().join(" "); try{ localStorage.setItem(STORE, JSON.stringify(o)); }catch(_){} render(); return; }
+    if(t.id==="reprendre"){ e.preventDefault(); var o3=lire(STORE), k3=F.cle(data); if(o3[k3]){ delete o3[k3].presc; delete o3[k3].odo; try{ localStorage.setItem(STORE, JSON.stringify(o3)); }catch(_){} } render(); return; }
     if(e.target.id!=="autreSource") return; e.preventDefault();
     try{ sessionStorage.setItem("omni-labo-source", data.source==="plan"?"fiche":"plan"); }catch(_){}
     if(/[?&]source=plan\b/.test(location.search)){ location.href="labo-omnipratique.html"; return; }
@@ -326,6 +577,7 @@
     recharger:function(){ data=charger(); render(); bar.dire(data?"✓ Données rechargées.":"Aucune donnée dans le plan ni dans la fiche d’intervention."); }
   });
   render();
+  if(importe) bar.dire("✓ "+importe+" laboratoire"+(importe>1?"s":"")+" ajouté"+(importe>1?"s":"")+" au carnet de ce poste. Choisissez le laboratoire dans « Laboratoire ».");
 })();
 </script>
 </body>
