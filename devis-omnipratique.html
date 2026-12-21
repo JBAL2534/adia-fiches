@@ -200,7 +200,13 @@
   /* ---------- montants ---------- */
   function nombre(t){ var n=parseFloat(String(t||"").replace(/\s|€/g,"").replace(",",".")); return isNaN(n)?null:n; }
   function euros(n){ return n==null ? "" : n.toFixed(2).replace(".",","); }
-  function taux(){ var t=60; try{ var v=localStorage.getItem(TAUX); if(v===null || v==="") v=localStorage.getItem(TAUX_I); if(v!==null && v!=="") t=nombre(v); }catch(e){} return (t==null||t<0||t>100)?60:t; }
+  /* Taux de remboursement de l'Assurance Maladie obligatoire : 60 % jusqu'au 31/12/2026, 50 % à partir du 1er janvier 2027.
+     Au premier devis ouvert en 2027, un taux resté à 60 % sur ce poste passe à 50 %, une seule fois : un autre choix fait ensuite est gardé. */
+  var EN_2027=Date.now()>=new Date(2027,0,1).getTime(), DEFAUT=EN_2027?50:60;
+  if(EN_2027){ try{ if(!localStorage.getItem("adia-taux-amo-2027")){
+    ["chir-devis-taux-v1","omni-devis-taux-v1"].forEach(function(k){ var v=localStorage.getItem(k); if(v!==null && nombre(v)===60) localStorage.setItem(k,"50"); });
+    localStorage.setItem("adia-taux-amo-2027","1"); } }catch(e){} }
+  function taux(){ var t=DEFAUT; try{ var v=localStorage.getItem(TAUX); if(v===null || v==="") v=localStorage.getItem(TAUX_I); if(v!==null && v!=="") t=nombre(v); }catch(e){} return (t==null||t<0||t>100)?DEFAUT:t; }
 
   /* ---------- saisies : par patient (sans la date, un devis vit plusieurs jours) ---------- */
   function clePatient(){ return plan ? [F.slug(plan.p.dossier), F.slug(plan.p.nom).toUpperCase()].join("|") : ""; }
@@ -269,7 +275,7 @@
     regl.innerHTML='<details class="regl" id="reglGrille"'+(ouvert?" open":"")+'><summary>⚙ Grille du cabinet : cotations, honoraires, bases de remboursement <span style="font-weight:400">— toucher pour ouvrir ou fermer</span></summary>'
       +'<div class="hint" style="margin:6px 0">Tous les actes du plan figurent au devis : décochez ceux qui n’ont pas à y être (soins à tarif opposable, par exemple) et écrivez pour chacun sa <b>description précise et détaillée</b> (elle est reprise telle quelle dans tous vos devis) et saisissez les montants, tels qu’ils sont en vigueur. <b>Aucun montant n’est fourni par l’application : c’est vous qui les saisissez et les tenez à jour.</b> '
       +'Matériau : 1 à 6 · Panier : 1 = 100 % Santé, 2 = modéré, 3 = libre, 4 = Complémentaire santé solidaire. '
-      +'Taux de remboursement de l’Assurance Maladie obligatoire : <input type="text" id="tauxAmo" value="'+esc(String(taux()).replace(".",","))+'" style="width:54px;text-align:right;padding:5px 6px;border:1px solid #b9c4d4;border-radius:6px"> % (à vérifier)</div>'
+      +'Taux de remboursement de l’Assurance Maladie obligatoire : <input type="text" id="tauxAmo" value="'+esc(String(taux()).replace(".",","))+'" style="width:54px;text-align:right;padding:5px 6px;border:1px solid #b9c4d4;border-radius:6px"> % <span style="color:#556">('+(EN_2027?"50 % depuis le 1er janvier 2027 ; ":"passe à 50 % le 1er janvier 2027 ; ")+'à vérifier)</span></div>'
       +'<div class="defile"><table><tr><th style="width:5%">Devis</th><th style="width:9%">Code du plan</th><th style="width:11%">Cotation</th><th style="width:30%">Description précise et détaillée de l’acte</th><th style="width:5%">Mat.</th><th style="width:6%">Panier</th><th style="width:9%">Hon. limite</th><th style="width:9%">Honoraires</th><th style="width:9%">dont DM</th><th style="width:9%">Base remb.</th></tr>'
       +codesConnus().map(function(c){ var g=ligneGrille(c), k=cleCode(c);
         return '<tr><td style="text-align:center"><input type="checkbox" data-regl="'+esc(k)+'" data-champ="on"'+(g.on?" checked":"")+'></td><td><b>'+esc(c)+'</b></td>'
