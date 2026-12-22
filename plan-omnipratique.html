@@ -375,14 +375,14 @@
     if(!document.body) return; ensureAppLinks(); ensureBadge();
     startEntetePatching();
     if(!document.getElementById('adia-entete-btn')){
-      var eb=document.createElement('button'); eb.id='adia-entete-btn'; eb.type='button'; eb.textContent='⚙ En-tête';
+      var eb=document.createElement('button'); eb.id='adia-entete-btn'; eb.type='button'; eb.textContent='En-tête';
       eb.style.cssText='position:fixed;right:16px;bottom:124px;z-index:99999;padding:9px 14px;font:600 13px/1 -apple-system,Segoe UI,Arial,sans-serif;color:#173a63;background:#eef3fa;border:1px solid #cdd8e8;border-radius:10px;box-shadow:0 3px 10px rgba(0,0,0,.2);cursor:pointer';
       eb.addEventListener('click', editEntete);
       document.body.appendChild(eb);
     }
     if(document.getElementById('adia-classer-btn')) return;
     var b=document.createElement('button'); b.id='adia-classer-btn'; b.type='button';
-    b.textContent='📁 Classer dans le dossier (ADIA)';
+    b.textContent='Classer dans le dossier';
     b.style.cssText='position:fixed;right:16px;bottom:70px;z-index:99999;padding:12px 16px;font:600 14px/1 -apple-system,Segoe UI,Arial,sans-serif;color:#fff;background:#1a7a3a;border:none;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,.28);cursor:pointer';
     b.addEventListener('click', function(){ var s=nativeSaveButton(); if(s){ s.click(); } else { toast('Bouton Enregistrer introuvable — réessayez dans un instant.',true); } });
     document.body.appendChild(b);
@@ -642,11 +642,11 @@ document.addEventListener('DOMContentLoaded', async function() {
   }
 
   async function etat(){
-    if(!FS){ box.innerHTML="🗄️ Le plan s\u2019enregistre dans le dossier du patient par le Connecteur ADIA. <span id='srvMsg'></span><div id='srvOffre'></div>"; return; }
+    if(!FS){ box.innerHTML="Le plan s\u2019enregistre dans le dossier du patient par le Connecteur ADIA. <span id='srvMsg'></span><div id='srvOffre'></div>"; return; }
     var h=await getRoot(), ok=h && await perm(h,false);
     box.innerHTML=(h
-      ? "🗄️ Dossiers patients : « "+esc(h.name)+" »"+(ok?" — enregistrement automatique":" — <a href='#' id='srvAuth'>autoriser l\u2019accès</a>")+" · <a href='#' id='srvChg'>changer</a>"
-      : "🗄️ Pour que chaque patient garde son plan : <a href='#' id='srvChg'>choisir le dossier « docpatient » du serveur</a> (une seule fois sur ce poste).")
+      ? "Dossiers patients : « "+esc(h.name)+" »"+(ok?" — enregistrement automatique":" — <a href='#' id='srvAuth'>autoriser l\u2019accès</a>")+" · <a href='#' id='srvChg'>changer</a>"
+      : "Pour que chaque patient garde son plan : <a href='#' id='srvChg'>choisir le dossier « docpatient » du serveur</a> (une seule fois sur ce poste).")
       +" <span id='srvMsg'></span><div id='srvOffre'></div>";
     var a=document.getElementById("srvChg");
     if(a) a.addEventListener("click", async function(e){
@@ -696,7 +696,7 @@ document.addEventListener('DOMContentLoaded', async function() {
   function conflit(n, po){
     bloque=true;
     var off=document.getElementById("srvOffre"); if(!off) return;
-    off.innerHTML="<div style='margin-top:6px;padding:8px 10px;border:1px solid #e3a0a8;background:#fdf0f1;border-radius:8px'>⚠️ Le plan du dossier n° "+esc(n)+" a été modifié sur un autre poste le "+esc(fmt(po.enregistre))+". L\u2019enregistrement automatique est suspendu."
+    off.innerHTML="<div style='margin-top:6px;padding:8px 10px;border:1px solid #e3a0a8;background:#fdf0f1;border-radius:8px'>Le plan du dossier n° "+esc(n)+" a été modifié sur un autre poste le "+esc(fmt(po.enregistre))+". L\u2019enregistrement automatique est suspendu."
       +" <button type='button' id='cfOuvrir' style='margin:4px 4px 0 6px;padding:6px 10px;border-radius:7px;border:1px solid #1a3e6f;background:#1a3e6f;color:#fff;font-weight:700;cursor:pointer'>Afficher l\u2019autre version</button>"
       +"<button type='button' id='cfGarder' style='margin-top:4px;padding:6px 10px;border-radius:7px;border:1px solid #b0243a;background:#fff;color:#b0243a;cursor:pointer'>Garder la mienne</button></div>";
     document.getElementById("cfOuvrir").addEventListener("click", function(){ poser(po.donnees); setVu(n, po.enregistre); setProprio(n); location.reload(); });
@@ -714,7 +714,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     var ok=await ecrire(n, JSON.parse(cur), false);
     enCours=false;
     if(ok){ dernier=cur; dire("✓ Enregistré dans le dossier n° "+n+" à "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+"."); }
-    else if(!bloque){ dire("⚠️ Plan non enregistré : pas d\u2019accès au dossier du patient : choisissez « docpatient » ou lancez le Connecteur ADIA.", true); }
+    else if(!bloque){ dire("Plan non enregistré : pas d\u2019accès au dossier du patient : choisissez « docpatient » ou lancez le Connecteur ADIA.", true); }
   }, 2500);
 
   /* ---- ouvrir la fiche d'un patient (ou une fiche vierge) ---- */

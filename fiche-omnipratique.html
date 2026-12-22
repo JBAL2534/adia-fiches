@@ -149,7 +149,7 @@
   .page{ max-width:900px; margin:22px auto 46px; background:#fff; border-radius:18px;
     box-shadow:0 12px 34px rgba(20,40,80,.12); padding:0; overflow:hidden; }
   .page > *:not(.hdr){ padding-left:26px; padding-right:26px; }
-  .hdr{ background:linear-gradient(160deg,#22528f,#123b63); color:#fff; display:flex;
+  .hdr{ background:#123b63; color:#fff; display:flex;
     align-items:center; justify-content:space-between; gap:18px; flex-wrap:wrap; padding:20px 26px; }
   .hdr #entete{ text-align:left; margin:0; flex:1 1 260px; }
   .hdr-title{ font:800 14px/1.2 -apple-system,"Segoe UI",Arial,sans-serif; letter-spacing:.16em;
@@ -164,7 +164,6 @@
     outline:none; border-color:#2a5aa0; box-shadow:0 0 0 3px rgba(42,90,160,.15); }
   .btns{ gap:10px; margin-top:14px; }
   .btns button{ border-radius:10px; }
-  #classerAdia{ box-shadow:0 4px 12px rgba(26,122,58,.22); }
   #iaDicteeBtn{ box-shadow:0 4px 14px rgba(26,62,111,.22); }
   @media print{
     body{ background:#fff; }
@@ -209,6 +208,7 @@
     .addrow{ display:none !important; }
   }
 </style>
+<link rel="stylesheet" href="fiches.css">
 </head>
 <body>
 <button id="micFab" class="micfab" title="Dictée" aria-label="Démarrer/arrêter la dictée">🎤</button>
@@ -224,23 +224,23 @@
     <div id="live" class="live">Appuyez sur le micro et dictez <b>une commande, puis marquez une pause</b>. Ex : « avulsion oui » … « implant active 16 21 » … « comblement purgo zéro cinq » … « membrane txt 200 » … « prf quatre tubes rouges » … « nom Dupont ».</div>
     <div id="cmdlog" class="cmdlog"></div>
     <div class="btns">
-      <button id="classerAdia" style="flex-basis:100%;padding:14px;font:700 16px/1 sans-serif;color:#fff;background:#1a7a3a;border:none;border-radius:10px;cursor:pointer">📁 Classer dans le dossier du patient (ADIA)</button>
+      <button id="classerAdia"><i class=ic-dossier aria-hidden=true></i>Classer dans le dossier du patient (ADIA)</button>
       <div id="classerMsg" style="flex-basis:100%;font-size:13px;color:#1a7a3a;min-height:16px"></div>
       <div id="dossierSrv" style="flex-basis:100%;font-size:13px;color:#445;line-height:1.4"></div>
-      <button id="savefolder" style="display:none">💾 Enregistrer (Word) dans le dossier</button>
-      <button id="pdffolder" style="display:none">📄 PDF dans le dossier</button>
-      <button id="share">📤 Envoyer le PDF</button>
-      <button id="word">📝 Word</button>
-      <button id="print">🖨️ Imprimer</button>
-      <button id="labo" title="Fiche de laboratoire : travail demandé, teinte, matériau, délais">🧪 Fiche de laboratoire</button>
-      <button id="consignes" title="Consignes remises au patient après l'acte">📋 Consignes au patient</button>
-      <button id="tracabilite" title="Feuille de traçabilité : stérilisation, lots des produits utilisés">🏷️ Traçabilité</button>
-      <button id="liaison" title="Fiche de liaison implantaire pour le correspondant, ou préparation pour l'assistante : transferts, scan bodies, analogues, délais">🦷 Liaison implantaire</button>
-      <button id="passeport" title="Passeport chirurgie implantaire (modèle de l'Ordre), si des implants sont posés">🛂 Passeport implantaire</button>
-      <button id="reset">🗑️ Effacer toute la fiche</button>
+      <button id="savefolder" style="display:none"><i class=ic-dossier aria-hidden=true></i>Enregistrer (Word) dans le dossier</button>
+      <button id="pdffolder" style="display:none"><i class=ic-texte aria-hidden=true></i>PDF dans le dossier</button>
+      <button id="share"><i class=ic-envoyer aria-hidden=true></i>Envoyer le PDF</button>
+      <button id="word"><i class=ic-texte aria-hidden=true></i>Word</button>
+      <button id="print"><i class=ic-imprimer aria-hidden=true></i>Imprimer</button>
+      <button id="labo" title="Fiche de laboratoire : travail demandé, teinte, matériau, délais"><i class=ic-labo aria-hidden=true></i>Fiche de laboratoire</button>
+      <button id="consignes" title="Consignes remises au patient après l'acte"><i class=ic-liste aria-hidden=true></i>Consignes au patient</button>
+      <button id="tracabilite" title="Feuille de traçabilité : stérilisation, lots des produits utilisés"><i class=ic-etiquette aria-hidden=true></i>Traçabilité</button>
+      <button id="liaison" title="Fiche de liaison implantaire pour le correspondant, ou préparation pour l'assistante : transferts, scan bodies, analogues, délais"><i class=ic-implant aria-hidden=true></i>Liaison implantaire</button>
+      <button id="passeport" title="Passeport chirurgie implantaire (modèle de l'Ordre), si des implants sont posés"><i class=ic-passeport aria-hidden=true></i>Passeport implantaire</button>
+      <button id="reset"><i class=ic-effacer aria-hidden=true></i>Effacer toute la fiche</button>
     </div>
     <div id="changeFolderWrap" style="display:none; font-size:13px; margin-top:4px; color:#555">
-      📁 Enregistrer les documents dans : <a href="#" id="changeFolder">choisir le dossier du patient</a>
+      Enregistrer les documents dans : <a href="#" id="changeFolder">choisir le dossier du patient</a>
     </div>
     <details class="aide">
       <summary>Commandes vocales</summary>
@@ -256,7 +256,7 @@
       </ul>
     </details>
     <details class="aide">
-      <summary>📖 Vocabulaire personnalisé<span id="vocabCount"></span></summary>
+      <summary><i class=ic-livre aria-hidden=true></i>Vocabulaire personnalisé<span id="vocabCount"></span></summary>
       <p style="margin:8px 0 6px; color:#333">Un nom par ligne (correspondants, noms de patients, marques…). La dictée corrigera automatiquement ce qu'elle entend vers ces orthographes, dans les champs Correspondant / NOM / Prénom, la description et les ajouts.</p>
       <textarea id="vocabTa" rows="5" placeholder="Dr Bonnaud&#10;WEILL&#10;Straumann…"></textarea>
       <div class="row addrow" style="margin-top:6px"><button id="vocabSave" type="button" class="addbtn">Enregistrer le vocabulaire</button><span id="vocabMsg" style="font-size:13px;color:var(--ok)"></span></div>
@@ -266,17 +266,17 @@
 
   <!-- Identité -->
   <div class="ident">
-    <div class="row"><label>Patient ADIA</label><button type="button" id="importAdia" class="addbtn" style="flex:0 0 auto">⬇ Importer le patient (ADIA)</button><button type="button" id="reprendrePlan" class="addbtn alt" style="flex:0 0 auto" title="Reprend le nom et le n° de dossier saisis dans le plan de traitement omnipratique">⬇ Reprendre le patient du plan</button><span id="importAdiaMsg" style="font-size:12px;color:#666;margin-left:8px"></span></div>
-    <div class="row"><label>Correspondant</label><select id="corrSelect" style="flex:0 0 auto;max-width:190px"><option value="">— Choisir —</option></select><input type="text" id="correspondant" placeholder="ou saisir un nouveau" autocomplete="off"><button type="button" id="corrDel" title="Supprimer le correspondant sélectionné" class="addbtn" style="flex:0 0 auto">✕</button></div>
-    <div class="row"><label>NOM</label><input type="text" id="nom" autocomplete="off"></div>
-    <div class="row"><label>PRÉNOM</label><input type="text" id="prenom" autocomplete="off"></div>
-    <div class="row"><label>N° DOSSIER</label><input type="text" id="dossier" class="sm" autocomplete="off"></div>
-    <div class="row"><label>DATE interv.</label><input type="text" id="date" placeholder="ex : mardi 07/07/2026" autocomplete="off"><input type="date" id="datePick" title="Choisir dans le calendrier" style="flex:0 0 auto;max-width:170px"></div>
+    <div class="row"><label>Patient</label><button type="button" id="importAdia" class="addbtn" style="flex:0 0 auto"><i class=ic-importer aria-hidden=true></i>Importer le patient (ADIA)</button><button type="button" id="reprendrePlan" class="addbtn alt" style="flex:0 0 auto" title="Reprend le nom et le n° de dossier saisis dans le plan de traitement omnipratique"><i class=ic-importer aria-hidden=true></i>Reprendre le patient du plan</button><span id="importAdiaMsg" style="font-size:12px;color:#666;margin-left:8px"></span></div>
+    <div class="row"><label for="correspondant">Correspondant</label><select id="corrSelect" style="flex:0 0 auto;max-width:190px"><option value="">— Choisir —</option></select><input type="text" id="correspondant" placeholder="ou saisir un nouveau" autocomplete="off"><button type="button" id="corrDel" title="Supprimer le correspondant sélectionné" class="addbtn" style="flex:0 0 auto">✕</button></div>
+    <div class="row"><label for="nom">Nom</label><input type="text" id="nom" autocomplete="off"></div>
+    <div class="row"><label for="prenom">Prénom</label><input type="text" id="prenom" autocomplete="off"></div>
+    <div class="row"><label for="dossier">N° de dossier</label><input type="text" id="dossier" class="sm" autocomplete="off"></div>
+    <div class="row"><label for="date">Date de l’intervention</label><input type="text" id="date" placeholder="ex : mardi 07/07/2026" autocomplete="off"><input type="date" id="datePick" title="Choisir dans le calendrier" style="flex:0 0 auto;max-width:170px"></div>
   </div>
 
   <!-- Alertes médicales -->
   <section>
-    <h2>⚠️ Alertes médicales <span style="font-weight:normal;text-transform:none;letter-spacing:0;color:#5b6779;font-size:12px">— cliquez pour activer</span></h2>
+    <h2><i class=ic-alerte aria-hidden=true></i>Alertes médicales <span style="font-weight:normal;text-transform:none;letter-spacing:0;color:#5b6779;font-size:12px">— cliquez pour activer</span></h2>
     <div id="alertList"></div>
     <div class="row addrow" style="margin-top:10px">
       <input type="text" id="alertNew" placeholder="+ nouvelle alerte" style="flex:1 1 180px">
@@ -291,8 +291,8 @@
     <h2>Intervention</h2>
     <div class="row addrow" style="margin:0 0 8px"><button id="descMic" type="button" class="addbtn">🎤 Dicter ici</button><span style="font-size:13px;color:#5b6779">le texte dicté s'ajoute au cadre, mot pour mot</span></div>
     <div class="row addrow" style="margin:0 0 8px">
-      <button id="preActes" type="button" class="addbtn" title="Rédige le texte à partir des actes et des implants saisis plus bas">✍ Rédiger depuis les actes</button>
-      <button id="prePlan" type="button" class="addbtn alt" style="display:none" title="Recopie la séance choisie du plan de traitement">⬇ Reprendre du plan</button>
+      <button id="preActes" type="button" class="addbtn" title="Rédige le texte à partir des actes et des implants saisis plus bas">Rédiger depuis les actes</button>
+      <button id="prePlan" type="button" class="addbtn alt" style="display:none" title="Recopie la séance choisie du plan de traitement"><i class=ic-importer aria-hidden=true></i>Reprendre du plan</button>
       <select id="preSeance" style="display:none;flex:0 1 260px;max-width:100%"></select>
     </div>
     <textarea id="description" rows="4" placeholder="Décrire le geste opératoire… ou utiliser les boutons ci-dessus"></textarea>
@@ -300,7 +300,7 @@
 
   <!-- 1 -->
   <section>
-    <h2>1/ Actes prévus <span style="font-weight:normal;text-transform:none;letter-spacing:0;color:#5b6779;font-size:12px">— une ligne par acte</span> <button id="discEditBtn" type="button" class="addbtn" style="float:right;font-size:13px;padding:4px 10px">✏️ Modifier les actes</button></h2>
+    <h2>1/ Actes prévus <span style="font-weight:normal;text-transform:none;letter-spacing:0;color:#5b6779;font-size:12px">— une ligne par acte</span> <button id="discEditBtn" type="button" class="addbtn" style="float:right;font-size:13px;padding:4px 10px">Modifier les actes</button></h2>
     <div id="acteList"></div>
     <div class="row addrow"><span id="discBtns" style="display:contents"></span></div>
     <div id="discActes"></div>
@@ -334,7 +334,7 @@
   </section>
 
   <section>
-    <h2>4/ Matériel <span style="font-weight:normal;text-transform:none;letter-spacing:0;color:#5b6779;font-size:12px">— instruments et appareils, selon les actes prévus</span> <button id="matEditBtn" type="button" class="addbtn" style="float:right;font-size:13px;padding:4px 10px">✏️ Modifier les listes</button></h2>
+    <h2>4/ Matériel <span style="font-weight:normal;text-transform:none;letter-spacing:0;color:#5b6779;font-size:12px">— instruments et appareils, selon les actes prévus</span> <button id="matEditBtn" type="button" class="addbtn" style="float:right;font-size:13px;padding:4px 10px">Modifier les listes</button></h2>
     <div id="matGroups"></div>
   </section>
 
@@ -349,7 +349,7 @@
     <div id="prfList"></div>
     <div class="row addrow">
       <button id="prfAdd" type="button" class="addbtn">＋ Élément PRF…</button>
-      <button id="prfEditBtn" type="button" class="addbtn alt">✎ Modifier / retirer</button>
+      <button id="prfEditBtn" type="button" class="addbtn alt">Modifier / retirer</button>
     </div>
   </section>
 
@@ -404,7 +404,7 @@
     var te=[]; if(e.telephone) te.push("Tél. "+e.telephone); if(e.email) te.push(e.email);
     if(te.length) coord.push(te.join("  ·  "));
     coord.forEach(function(line){ var d=document.createElement("div"); d.style.cssText="font-size:12px;color:#bcd4ef"; d.textContent=line; el.appendChild(d); });
-    var a=document.createElement("a"); a.href="#"; a.style.cssText="font-size:12px;color:#cfe2f6;text-decoration:underline;display:inline-block;margin-top:4px"; a.textContent="⚙ Modifier l'en-tête";
+    var a=document.createElement("a"); a.href="#"; a.style.cssText="font-size:12px;color:#cfe2f6;text-decoration:underline;display:inline-block;margin-top:4px"; a.textContent="Modifier l'en-tête";
     a.onclick=function(ev){ ev.preventDefault(); editEntete(); };
     el.appendChild(a);
   }
@@ -898,7 +898,7 @@
       ag.addEventListener("click", function(){ var v=prompt("Nom du nouveau groupe de matériel :"); if(v!=null){ matModel.push({title:v.trim(),type:"materiel",items:[]}); saveMat(); renderMat(); }});
       var ap=document.createElement("button"); ap.type="button"; ap.className="addbtn"; ap.textContent="＋ groupe de produits";
       ap.addEventListener("click", function(){ var v=prompt("Nom du nouveau groupe de produits :"); if(v!=null){ matModel.push({title:v.trim(),type:"produit",items:[]}); saveMat(); renderMat(); }});
-      var rs=document.createElement("button"); rs.type="button"; rs.className="addbtn alt"; rs.textContent="↺ Liste d'origine";
+      var rs=document.createElement("button"); rs.type="button"; rs.className="addbtn alt"; rs.textContent="Liste d'origine";
       rs.addEventListener("click", function(){ if(confirm("Revenir à la liste d'origine ? Vos ajouts seront perdus.")){ matModel=JSON.parse(JSON.stringify(MAT_DEFAULT)); saveMat(); renderMat(); rebuildChecks(); }});
       wrap.appendChild(ag); wrap.appendChild(ap); wrap.appendChild(rs); host.appendChild(wrap);
     }
@@ -912,7 +912,7 @@
     }).join("");
   }
   var _matBtn=document.getElementById("matEditBtn");
-  if(_matBtn) _matBtn.addEventListener("click", function(){ matEdit=!matEdit; _matBtn.textContent=matEdit?"✓ Terminer":"✏️ Modifier les listes"; renderMat(); });
+  if(_matBtn) _matBtn.addEventListener("click", function(){ matEdit=!matEdit; _matBtn.classList.toggle("fini",matEdit); _matBtn.textContent=matEdit?"✓ Terminer":"Modifier les listes"; renderMat(); });
   renderMat();
   rebuildChecks();
 
@@ -1162,7 +1162,7 @@
   }
   function majImplantsDuPlan(){
     var b=document.getElementById("impDuPlan"); if(!b) return;
-    var d=dentsImplantsDuPlan(); b.hidden=!d.length; b.textContent="⬇ Reprendre du plan : "+d.join(", ");
+    var d=dentsImplantsDuPlan(); b.hidden=!d.length; b.textContent="Reprendre du plan : "+d.join(", ");
   }
   document.getElementById("impDuPlan").addEventListener("click", function(){
     var sys=localStorage.getItem(DERNIER_SYS)||""; if(SYSTEMES.indexOf(sys)<0) sys=SYSTEMES[0]||"NobelActive";
@@ -1219,7 +1219,7 @@
       aide.textContent="Réglage des listes d'actes : ✕ retire un acte de la liste, un double-clic sur son nom le renomme, « ＋ acte » en ajoute un. Touchez « ✓ Terminer » en haut pour revenir à la saisie."; ed.appendChild(aide); }
     DISCIPLINES.forEach(function(d,i){
       if(dl){ var l=document.createElement("datalist"); l.id="dl_acte_"+slugDisc(d.nom); d.actes.forEach(function(a){ var o=document.createElement("option"); o.value=a; l.appendChild(o); }); dl.appendChild(l); }
-      if(bt && !discEdit){ var b=document.createElement("button"); b.type="button"; b.className="addbtn"+(i%2?" alt":""); b.textContent="＋ "+d.nom;
+      if(bt && !discEdit){ var b=document.createElement("button"); b.type="button"; b.className="addbtn"; b.textContent="＋ "+d.nom;
         if(discOuverte===d.nom) b.style.outline="3px solid #f0b429";
         b.addEventListener("click", function(){ discOuverte=(discOuverte===d.nom)?"":d.nom; renderDisc(); }); bt.appendChild(b);
         if(pa && discOuverte===d.nom){
@@ -1245,7 +1245,7 @@
         var add=document.createElement("button"); add.type="button"; add.className="addbtn"; add.textContent="＋ acte"; add.style.marginLeft="6px";
         add.addEventListener("click", function(){ var v=prompt("Nouvel acte de "+d.nom+" :"); if(v && v.trim()){ d.actes.push(v.trim()); saveDisc(); renderDisc(); } });
         box.appendChild(add);
-        var dg=document.createElement("button"); dg.type="button"; dg.className="addbtn alt"; dg.textContent="🗑 Supprimer toute la discipline « "+d.nom+" »"; dg.style.cssText="display:block;margin:8px 0 0;font-size:13px;padding:6px 10px;background:#b0243a";
+        var dg=document.createElement("button"); dg.type="button"; dg.className="addbtn retrait"; dg.textContent="Supprimer toute la discipline « "+d.nom+" »";
         dg.addEventListener("click", function(){ if(confirm("Retirer la discipline « "+d.nom+" » et sa liste d'actes ? Les lignes déjà saisies sont conservées.")){ DISCIPLINES.splice(i,1); saveDisc(); renderDisc(); renderActes(); } });
         box.appendChild(dg);
         ed.appendChild(box);
@@ -1255,13 +1255,13 @@
       var wrap=document.createElement("div"); wrap.className="row addrow";
       var ag=document.createElement("button"); ag.type="button"; ag.className="addbtn"; ag.textContent="＋ discipline";
       ag.addEventListener("click", function(){ var v=prompt("Nom de la nouvelle discipline (ex. Orthodontie, Occlusodontie) :"); if(v && v.trim()){ DISCIPLINES.push({nom:v.trim(), actes:[]}); saveDisc(); renderDisc(); renderActes(); } });
-      var rs=document.createElement("button"); rs.type="button"; rs.className="addbtn alt"; rs.textContent="↺ Listes d'origine";
+      var rs=document.createElement("button"); rs.type="button"; rs.className="addbtn alt"; rs.textContent="Listes d'origine";
       rs.addEventListener("click", function(){ if(confirm("Revenir aux listes d'actes d'origine ? Vos ajouts seront perdus.")){ DISCIPLINES=JSON.parse(JSON.stringify(DISC_DEFAULT)); saveDisc(); renderDisc(); renderActes(); } });
       var info=document.createElement("span"); info.style.cssText="font-size:13px;color:#667;flex-basis:100%"; info.textContent="Ces listes proposent les actes pendant la saisie ; vous pouvez toujours écrire un acte qui n'y figure pas.";
       wrap.appendChild(ag); wrap.appendChild(rs); wrap.appendChild(info); ed.appendChild(wrap);
     }
   }
-  (function(){ var b=document.getElementById("discEditBtn"); if(b) b.addEventListener("click", function(){ discEdit=!discEdit; b.textContent=discEdit?"✓ Terminer":"✏️ Modifier les actes"; b.style.background=discEdit?"#1a7a3a":""; renderDisc(); }); })();
+  (function(){ var b=document.getElementById("discEditBtn"); if(b) b.addEventListener("click", function(){ discEdit=!discEdit; b.textContent=discEdit?"✓ Terminer":"Modifier les actes"; b.classList.toggle("fini",discEdit); renderDisc(); }); })();
   renderDisc();
 
   // ---------- pré-remplir la zone « Intervention » ----------
@@ -1336,15 +1336,15 @@
           SYSTEMES.splice(i,1); saveSystemes(); renderSysButtons(); renderImplants(); });
         chip.appendChild(t); chip.appendChild(x); box.appendChild(chip);
       } else {
-        var b=document.createElement("button"); b.type="button"; b.className="addbtn"+(i%2?" alt":"");
+        var b=document.createElement("button"); b.type="button"; b.className="addbtn";
         b.textContent="＋ "+sys;
         b.addEventListener("click", function(){ addImplant(sys,""); });
         box.appendChild(b);
       }
     });
     var tog=document.createElement("button"); tog.type="button"; tog.className="addbtn";
-    tog.style.cssText=sysEdit?"background:#1a7a3a;color:#fff;border:1px solid #1a7a3a":"background:#f4f6f9;color:#123b63;border:1px solid #cbd2dc";
-    tog.textContent=sysEdit?"✓ Terminer":"✎ Modifier la liste";
+    tog.classList.toggle("fini",sysEdit);
+    tog.textContent=sysEdit?"✓ Terminer":"Modifier la liste";
     tog.addEventListener("click", function(){
       sysEdit=!sysEdit;
       var row=document.getElementById("sysEditRow"); if(row) row.style.display=sysEdit?"":"none";
@@ -1444,7 +1444,7 @@
       var qty=document.createElement("input"); qty.type="text"; qty.className="qty"; qty.id=it.id+"_n"; qty.setAttribute("inputmode","numeric"); qty.placeholder="0"; if(saved[it.id+"_n"]!=null) qty.value=saved[it.id+"_n"];
       row.appendChild(lab); row.appendChild(qty); row.appendChild(document.createTextNode(" "+it.label));
       if(prfEdit){
-        var ren=document.createElement("button"); ren.type="button"; ren.className="del"; ren.textContent="✎"; ren.title="Renommer";
+        var ren=document.createElement("button"); ren.type="button"; ren.className="del"; ren.textContent="Renommer"; ren.title="Renommer cet élément";
         ren.addEventListener("click", function(ev){ ev.preventDefault(); var nv=(prompt("Nom de l'élément PRF :", it.label)||"").trim(); if(nv){ it.label=nv; savePrf(); renderPrf(); } });
         var del=document.createElement("button"); del.type="button"; del.className="del"; del.textContent="✕"; del.title="Retirer";
         del.addEventListener("click", function(ev){ ev.preventDefault(); prfModel.splice(idx,1); savePrf(); renderPrf(); });
@@ -1458,7 +1458,7 @@
     if(!nom) return;
     prfModel.push({id:"prfx_"+Date.now(), label:nom}); savePrf(); renderPrf();
   });
-  document.getElementById("prfEditBtn").addEventListener("click", function(){ prfEdit=!prfEdit; this.textContent=prfEdit?"✓ Terminer":"✎ Modifier / retirer"; renderPrf(); });
+  document.getElementById("prfEditBtn").addEventListener("click", function(){ prfEdit=!prfEdit; this.classList.toggle("fini",prfEdit); this.textContent=prfEdit?"✓ Terminer":"Modifier / retirer"; renderPrf(); });
   renderPrf();
 
 
@@ -1730,8 +1730,8 @@
     if(!wrap || !link) return;
     wrap.style.display="";
     wrap.firstChild.nodeValue = dirHandle
-      ? "📁 Enregistré dans : « "+(dirHandle.name||"choisi")+" »  "
-      : "📁 Enregistrer les documents dans : ";
+      ? "Enregistré dans : « "+(dirHandle.name||"choisi")+" »  "
+      : "Enregistrer les documents dans : ";
     link.textContent = dirHandle ? "changer" : "choisir";
   }
   async function pickFolder(){
@@ -1823,7 +1823,7 @@
         var pdfBytes=buildPDF(drawFiche());
         await envoiDouble(new Blob([pdfBytes],{type:"application/pdf"}), buildTitle()+".pdf", "application/pdf");
       }catch(ep){ pdfOk=false; /* le Word est classé : on le dit, et on signale que le PDF manque */ }
-      if(!pdfOk) say("⚠️ Le Word est classé dans le dossier du patient n° "+dossier+", mais pas le PDF. Réessayez pour l’ajouter.",true);
+      if(!pdfOk) say("Le Word est classé dans le dossier du patient n° "+dossier+", mais pas le PDF. Réessayez pour l’ajouter.",true);
       else say("✓ Classé dans le dossier du patient n° "+dossier+" (Word + PDF). La secrétaire le retrouvera dans la fiche du patient.");
     }catch(e){
       var msg=String(e&&e.message||e);
@@ -1833,7 +1833,7 @@
         say("Classement impossible : "+msg,true);
     }
   }
-  (function(){ var cb=document.getElementById("classerAdia"); if(cb) cb.addEventListener("click", classerViaPasserelle); })();
+  (function(){ var cb=document.getElementById("classerAdia"); if(cb) cb.addEventListener("click", function(){ if(cb.disabled) return; cb.disabled=true; classerViaPasserelle().catch(function(){}).then(function(){ cb.disabled=false; }); }); })();
 
   if(window.showDirectoryPicker){
     document.getElementById("savefolder").style.display="";
@@ -2328,7 +2328,7 @@
     a.download=buildTitle()+".doc";
     document.body.appendChild(a); a.click();
     setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 2000);
-    live.textContent="📝 Document Word créé : "+buildTitle()+".doc — modifiable, les champs vides sont des lignes à compléter.";
+    live.textContent="Document Word créé : "+buildTitle()+".doc — modifiable, les champs vides sont des lignes à compléter.";
   });
   document.getElementById("reset").addEventListener("click", function(){
     var qui=[document.getElementById("nom"),document.getElementById("prenom")].map(function(e){ return e&&e.value.trim()||""; }).join(" ").trim();
@@ -2592,13 +2592,13 @@ window.adiaRetourCabinet=function(){ try{ localStorage.removeItem("adia-mode-cab
     if(cab){
       var av=document.createElement("div"); av.id="modeCabinet";
       av.style.cssText="font-size:13.5px;line-height:1.4;color:#334;background:#eef3fa;border:1px solid #cfdbec;border-radius:10px;padding:9px 11px";
-      av.innerHTML="🔒 <b>Mode cabinet</b> — aucune donnée du patient ne quitte le cabinet. La dictée IA est coupée : saisissez au clavier, ou utilisez la dictée intégrée de l’ordinateur dans chaque champ. <a href='#' id='reactIA' style='color:#123b63'>Réactiver l’IA</a>";
+      av.innerHTML="<b>Mode cabinet</b> — aucune donnée du patient ne quitte le cabinet. La dictée IA est coupée : saisissez au clavier, ou utilisez la dictée intégrée de l’ordinateur dans chaque champ. <a href='#' id='reactIA' style='color:#123b63'>Réactiver l’IA</a>";
       wrap.appendChild(av);
       setTimeout(function(){ var a=document.getElementById("reactIA"); if(a) a.addEventListener("click",function(e){ e.preventDefault(); window.adiaReactiverIA(); }); },0);
     } else {
       wrap.appendChild(b); wrap.appendChild(msg);
       var rt=document.createElement("div"); rt.style.cssText="font-size:12.5px;color:#b0243a;margin-top:4px";
-      rt.innerHTML="⚠️ Fonctions IA externes actives : la voix est envoyée hors du cabinet. <a href='#' id='retourCab' style='color:#b0243a'>Revenir au mode cabinet</a>";
+      rt.innerHTML="Fonctions IA externes actives : la voix est envoyée hors du cabinet. <a href='#' id='retourCab' style='color:#b0243a'>Revenir au mode cabinet</a>";
       wrap.appendChild(rt);
       setTimeout(function(){ var a=document.getElementById("retourCab"); if(a) a.addEventListener("click",function(e){ e.preventDefault(); window.adiaRetourCabinet(); }); },0);
     }
@@ -2664,11 +2664,11 @@ window.adiaRetourCabinet=function(){ try{ localStorage.removeItem("adia-mode-cab
   }
 
   async function etat(){
-    if(!FS){ box.innerHTML="🗄️ La fiche s\u2019enregistre dans le dossier du patient par le Connecteur ADIA. <span id='srvMsg'></span><div id='srvOffre'></div>"; return; }
+    if(!FS){ box.innerHTML="La fiche s\u2019enregistre dans le dossier du patient par le Connecteur ADIA. <span id='srvMsg'></span><div id='srvOffre'></div>"; return; }
     var h=await getRoot(), ok=h && await perm(h,false);
     box.innerHTML=(h
-      ? "🗄️ Dossiers patients : « "+esc(h.name)+" »"+(ok?" — enregistrement automatique":" — <a href='#' id='srvAuth'>autoriser l\u2019accès</a>")+" · <a href='#' id='srvChg'>changer</a>"
-      : "🗄️ Pour que chaque patient garde sa fiche : <a href='#' id='srvChg'>choisir le dossier « docpatient » du serveur</a> (une seule fois sur ce poste).")
+      ? "Dossiers patients : « "+esc(h.name)+" »"+(ok?" — enregistrement automatique":" — <a href='#' id='srvAuth'>autoriser l\u2019accès</a>")+" · <a href='#' id='srvChg'>changer</a>"
+      : "Pour que chaque patient garde sa fiche : <a href='#' id='srvChg'>choisir le dossier « docpatient » du serveur</a> (une seule fois sur ce poste).")
       +" <span id='srvMsg'></span><div id='srvOffre'></div>";
     var a=document.getElementById("srvChg");
     if(a) a.addEventListener("click", async function(e){
@@ -2715,7 +2715,7 @@ window.adiaRetourCabinet=function(){ try{ localStorage.removeItem("adia-mode-cab
   function conflit(n, po){
     bloque=true;
     var off=document.getElementById("srvOffre"); if(!off) return;
-    off.innerHTML="<div style='margin-top:6px;padding:8px 10px;border:1px solid #e3a0a8;background:#fdf0f1;border-radius:8px'>⚠️ La fiche du dossier n° "+esc(n)+" a été modifiée sur un autre poste le "+esc(fmt(po.enregistre))+". L\u2019enregistrement automatique est suspendu."
+    off.innerHTML="<div style='margin-top:6px;padding:8px 10px;border:1px solid #e3a0a8;background:#fdf0f1;border-radius:8px'><i class=ic-alerte aria-hidden=true></i>La fiche du dossier n° "+esc(n)+" a été modifiée sur un autre poste le "+esc(fmt(po.enregistre))+". L\u2019enregistrement automatique est suspendu."
       +" <button type='button' id='cfOuvrir' style='margin:4px 4px 0 6px;padding:6px 10px;border-radius:7px;border:1px solid #123b63;background:#123b63;color:#fff;font-weight:700;cursor:pointer'>Afficher l\u2019autre version</button>"
       +"<button type='button' id='cfGarder' style='margin-top:4px;padding:6px 10px;border-radius:7px;border:1px solid #b0243a;background:#fff;color:#b0243a;cursor:pointer'>Garder la mienne</button></div>";
     document.getElementById("cfOuvrir").addEventListener("click", function(){ poser(po.donnees); setVu(n, po.enregistre); setProprio(n); location.reload(); });
@@ -2733,7 +2733,7 @@ window.adiaRetourCabinet=function(){ try{ localStorage.removeItem("adia-mode-cab
     var ok=await ecrire(n, JSON.parse(cur), false);
     enCours=false;
     if(ok){ dernier=cur; dire("✓ Enregistré dans le dossier n° "+n+" à "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+"."); }
-    else if(!bloque){ dire("⚠️ Pas d\u2019accès au dossier du patient : choisissez « docpatient » ou lancez le Connecteur ADIA.", true); }
+    else if(!bloque){ dire("Pas d\u2019accès au dossier du patient : choisissez « docpatient » ou lancez le Connecteur ADIA.", true); }
   }, 2500);
 
   /* ---- ouvrir la fiche d'un patient (ou une fiche vierge) ---- */

@@ -87,7 +87,7 @@
       +"#adiaNav a .n{flex:0 0 22px;width:22px;height:22px;line-height:22px;margin-right:9px;border-radius:50%;background:rgba(255,255,255,.18);font-size:12px;text-align:center}"
       +"#adiaNav a[aria-current=page] .n{background:#123b63;color:#fff}"
       +"#adiaNav a.adiaNavMarque{font-size:17px;font-weight:800;color:#fff;margin-bottom:6px}"
-      +"#adiaNav .adiaNavTitre{margin:10px 10px 4px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#a9c3e0;font-weight:700}"
+      +"#adiaNav .adiaNavTitre{margin:10px 10px 4px;font-size:13px;color:#a9c3e0;font-weight:600}"
       +"#adiaNav #adiaNavPraticien{margin-top:10px;border-radius:11px !important;padding:8px 10px !important;min-height:0}"
       +"}"
       +"@media not all and (min-width:1180px){#adiaNav a .n{display:none}}"
@@ -125,31 +125,42 @@
       +"#adia-plan-ver{display:none !important}"
       +"#dossierSrvPlan{position:static !important;max-width:none !important;margin:0 8px 12px !important}"
       +"}"
+      /* Grand écran : la même barre, sur une rangée ; « Classer » à droite, comme sur les autres fiches. */
+      +"@media screen and (min-width:821px){"
+      +"#adiaBarre{position:fixed;left:0;right:0;bottom:0;z-index:99990;display:flex;align-items:center;gap:8px;padding:10px 24px;background:#fff;border-top:1px solid #dbe2ea}"
+      +"#adiaBarre>*{position:static !important;display:inline-flex;align-items:center;justify-content:center;min-height:48px;margin:0 !important;padding:0 16px !important;box-sizing:border-box;box-shadow:none !important;white-space:nowrap}"
+      +"#adiaBarre #adia-classer-btn{margin-left:auto !important;padding:0 22px !important}"
+      +"#adia-plan-ver{display:none !important}"
+      +"#dossierSrvPlan{position:static !important;max-width:none !important;box-shadow:none !important;margin:0 40px 16px !important}"
+      +"}"
+      +"@media screen and (min-width:1180px){html.adiaRail #adiaBarre{left:216px}}"
+      /* mêmes boutons que partout : « Classer » en marine, les autres en blanc à contour */
+      +"@media screen{#adiaBarre>*{order:2;font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif !important;font-size:15px !important;font-weight:600 !important;line-height:1.2 !important;"
+      +"color:#16212e !important;background:#fff !important;border:1px solid #8291a5 !important;border-radius:10px !important}"
+      +"#adiaBarre>*:hover{background:#f4f6f9 !important}"
+      +"#adiaBarre>#adia-import-btn,#adiaBarre>#adia-entete-btn{order:1}"
+      +"#adiaBarre>#adia-classer-btn{order:3;color:#fff !important;background:#123b63 !important;border-color:#123b63 !important}"
+      +"#adiaBarre>#adia-classer-btn:hover{background:#0a2036 !important}"
+      +"#dc-root ::selection{background:#cfdded;color:#16212e}#dc-root{accent-color:#123b63}}"
+      +"@media screen and (max-width:820px){#adiaBarre>*{font-size:13px !important}}"
       +"@media print{#adiaBarre{display:none !important}}";
     document.head.appendChild(st);
-    /* Boutons flottants des plans → barre fixe en bas, sur écran étroit seulement.
+    /* Boutons flottants des plans → barre fixe en bas : ils recouvraient la saisie.
        Ils sont créés après coup par les scripts de la page : on les range à mesure. */
     (function(){
-      var etroit=window.matchMedia("(max-width:820px)"), barre=null;
-      function flottants(){ return document.querySelectorAll("body > [id^='adia-'][id$='-btn'], #adiaBarre > *"); }
+      var barre=null;
       function ranger(){
         if(!document.body) return;
-        var liste=flottants(); if(!liste.length) return;
-        if(etroit.matches){
-          if(!barre){ barre=document.createElement("div"); barre.id="adiaBarre"; barre.className="noprint"; }
-          if(barre.parentNode!==document.body) document.body.appendChild(barre);
-          Array.prototype.forEach.call(liste, function(b){ if(b.parentNode!==barre) barre.appendChild(b); });
-          document.body.style.paddingBottom=(barre.offsetHeight+8)+"px";
-        } else if(barre && barre.parentNode){
-          while(barre.firstChild) document.body.appendChild(barre.firstChild);
-          barre.parentNode.removeChild(barre); document.body.style.paddingBottom="";
-        }
+        var liste=document.querySelectorAll("body > [id^='adia-'][id$='-btn'], #adiaBarre > *"); if(!liste.length) return;
+        if(!barre){ barre=document.createElement("div"); barre.id="adiaBarre"; barre.className="noprint"; }
+        if(barre.parentNode!==document.body) document.body.appendChild(barre);
+        Array.prototype.forEach.call(liste, function(b){ if(b.parentNode!==barre) barre.appendChild(b); });
+        document.body.style.paddingBottom=(barre.offsetHeight+8)+"px";
       }
       function suivre(){
-        if(!/^plan-/.test(ici) && !document.getElementById("dc-root") && !document.querySelector("script[type='__bundler/template']")) return;
+        if(!/^plan-/.test(ici)) return;
         ranger();
         new MutationObserver(ranger).observe(document.body,{childList:true});
-        if(etroit.addEventListener) etroit.addEventListener("change", ranger); else if(etroit.addListener) etroit.addListener(ranger);
         window.addEventListener("resize", ranger);
       }
       if(document.body) suivre(); else document.addEventListener("DOMContentLoaded", suivre);
@@ -186,12 +197,12 @@
       if(pr && pr.liste && pr.liste.length>1){
         var nomActif=""; pr.liste.forEach(function(p){ if(p.id===pr.actif) nomActif=p.nom; });
         var puce=document.createElement("a"); puce.id="adiaNavPraticien"; puce.href="index.html#praticiens";
-        puce.textContent="👤 "+(nomActif||"?"); puce.title="Praticien en service sur ce poste — changer depuis l\u2019accueil";
+        puce.textContent=nomActif||"Praticien ?"; puce.title="Praticien en service sur ce poste — changer depuis l\u2019accueil";
         puce.style.cssText="flex:0 0 auto;background:#fff;color:#123b63;border-radius:999px;padding:0 12px;font-size:14px";
         nav.appendChild(puce);
         window.addEventListener("storage", function(ev){
           if(ev.key!=="adia-praticiens-v1") return;
-          puce.textContent="⚠ Praticien changé : rechargez la page"; puce.style.background="#fde8ed"; puce.style.color="#be123c";
+          puce.textContent="Praticien changé : rechargez la page"; puce.style.background="#fde8ed"; puce.style.color="#be123c";
           puce.href="#"; puce.onclick=function(e){ e.preventDefault(); location.reload(); };
         });
       }
@@ -255,15 +266,6 @@
     +".page details.regl summary,.page details.aide summary{min-height:44px;padding:10px 0}"
     +".page .petitbtn,.page .choix label,.page .ajout .modeles button{min-height:44px}"
     +".page table.odo td{padding:10px 0}"
-    /* bouton « Classer » toujours sous le pouce */
-    +"#adiaPied{position:fixed;left:0;right:0;bottom:0;z-index:80;padding:8px 12px calc(8px + env(safe-area-inset-bottom));"
-    +"background:#fff;border-top:1px solid #d3e0ee;box-shadow:0 -2px 10px rgba(11,61,107,.10)}"
-    +"#adiaPied #classerAdia{display:block;width:100%;min-height:48px;margin:0;padding:8px 10px !important;border:0;border-radius:10px;background:#1a7a3a;color:#fff;"
-    +"font:700 16px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif !important;cursor:pointer}"
-    +"#adiaPied #live,#adiaPied #classerMsg{margin:0 0 6px !important;min-height:0 !important;max-height:30vh;overflow:auto;font-size:14px !important;line-height:1.35}"
-    +"#adiaPied #live:empty,#adiaPied #classerMsg:empty{display:none}"
-    +"#retourFiche{bottom:calc(var(--adia-pied,0px) + 12px) !important}"
-    +".micfab{bottom:calc(var(--adia-pied,0px) + 16px) !important}"
     /* devis : les cadres passent l'un sous l'autre, seuls les tableaux glissent de côté */
     +".defile-doc{overflow-x:visible !important}"
     +".defile-doc .doc{min-width:0 !important;font-size:15px !important;line-height:1.45}"
@@ -282,36 +284,21 @@
     /* passeport : la colonne de gauche passe au-dessus */
     +".pp{grid-template-columns:minmax(0,1fr) !important}.pp .titre{min-height:0 !important}.pp .titre .m{margin-top:14px !important}"
     +".pp .zone.obs{min-height:90px !important}.pp .ed,.pp .v{overflow-wrap:anywhere;min-width:0}"
-    +"}"
-    +"@media print{#adiaPied{display:none !important}body{padding-bottom:0 !important}}";
+    +"}";
 
-  /* ---- « Classer » rangé dans une barre fixe en bas, avec son message, sur petit écran ---- */
+  /* ---- « Classer » rangé dans la barre fixe du bas, avec son message (présentation : fiches.css) ---- */
   function pied(){
     var bouton=document.getElementById("classerAdia"); if(!bouton) return;
     var message=document.getElementById("classerMsg") || document.getElementById("live");
-    if(message) message.setAttribute("role","status");
-    var etroit=window.matchMedia("(max-width:820px)"), barre=null, places=[];
+    var barre=document.createElement("div"); barre.id="adiaPied"; barre.className="noprint";
+    if(message){ message.setAttribute("role","status"); barre.appendChild(message); }
+    barre.appendChild(bouton); document.body.appendChild(barre);
     function hauteur(){
-      var h=barre?barre.offsetHeight:0;
+      var h=barre.offsetHeight;
       document.documentElement.style.setProperty("--adia-pied", h+"px");
-      document.body.style.paddingBottom=h?(h+8)+"px":"";
+      document.body.style.paddingBottom=(h+8)+"px";
     }
-    function ranger(){
-      if(etroit.matches && !barre){
-        barre=document.createElement("div"); barre.id="adiaPied"; barre.className="noprint";
-        places=[message,bouton].filter(Boolean).map(function(e){
-          var repere=document.createComment("adia"); e.parentNode.insertBefore(repere,e); barre.appendChild(e); return [e,repere];
-        });
-        document.body.appendChild(barre);
-      } else if(!etroit.matches && barre){
-        places.forEach(function(p){ if(p[1].parentNode){ p[1].parentNode.insertBefore(p[0],p[1]); p[1].remove(); } });
-        barre.remove(); barre=null;
-      }
-      hauteur();
-    }
-    ranger();
-    if(etroit.addEventListener) etroit.addEventListener("change",ranger); else if(etroit.addListener) etroit.addListener(ranger);
-    window.addEventListener("resize",ranger);
+    hauteur(); window.addEventListener("resize",hauteur);
     if(message) new MutationObserver(hauteur).observe(message,{childList:true,characterData:true,subtree:true});
   }
 

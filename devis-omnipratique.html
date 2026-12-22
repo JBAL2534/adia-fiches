@@ -102,20 +102,21 @@
     @page{size:A4 landscape;margin:8mm 9mm}
   }
 </style>
+<link rel="stylesheet" href="fiches.css">
 </head>
 <body>
 <div class="page">
 
   <div class="bar noprint">
     <div class="btns">
-      <button id="classerAdia" class="green">📁 Classer dans le dossier du patient (ADIA)</button>
-      <button id="savefolder" class="main" style="display:none">💾 Word dans le dossier</button>
-      <button id="word">📝 Word</button>
-      <button id="print">🖨️ Imprimer / PDF</button>
-      <button id="reload" title="Recharger depuis le plan de traitement">↻ Recharger le plan</button>
+      <button id="classerAdia" class="green"><i class=ic-dossier aria-hidden=true></i>Classer dans le dossier du patient (ADIA)</button>
+      <button id="savefolder" class="main" style="display:none"><i class=ic-dossier aria-hidden=true></i>Word dans le dossier</button>
+      <button id="word"><i class=ic-texte aria-hidden=true></i>Word</button>
+      <button id="print"><i class=ic-imprimer aria-hidden=true></i>Imprimer / PDF</button>
+      <button id="reload" title="Recharger depuis le plan de traitement"><i class=ic-recharger aria-hidden=true></i>Recharger le plan</button>
     </div>
     <div id="live" class="live"></div>
-    <div class="hint">Devis conventionnel (entente directe), rempli depuis l'odontogramme du plan de traitement. <b>Les cotations, honoraires et bases de remboursement viennent de votre grille</b> : remplissez-la une fois dans « ⚙ Grille du cabinet », juste en dessous ; elle est retenue sur ce poste. Tout reste modifiable dans le devis avant impression ; les cases grisées se calculent seules. Imprimez en paysage.</div>
+    <div class="hint">Devis conventionnel (entente directe), rempli depuis l'odontogramme du plan de traitement. <b>Les cotations, honoraires et bases de remboursement viennent de votre grille</b> : remplissez-la une fois dans « Grille du cabinet », juste en dessous ; elle est retenue sur ce poste. Tout reste modifiable dans le devis avant impression ; les cases grisées se calculent seules. Imprimez en paysage.</div>
     <div id="reglages"></div>
   </div>
 
@@ -272,7 +273,7 @@
     /* Ouverte d'office tant qu'elle n'a jamais été remplie, ou quand il n'y a pas encore de plan ; ensuite, comme on l'a laissée. */
     var ouvert=sansPlan || !Object.keys(grille()).length; try{ var o=sessionStorage.getItem("omni-devis-regl-ouvert"); if(o && !sansPlan) ouvert=o==="1"; }catch(e){}
     function inp(k,ch,v,ph,court){ return '<input type="text"'+(court?' class="court"':'')+' data-regl="'+esc(k)+'" data-champ="'+ch+'" value="'+esc(v)+'" placeholder="'+esc(ph||"")+'">'; }
-    regl.innerHTML='<details class="regl" id="reglGrille"'+(ouvert?" open":"")+'><summary>⚙ Grille du cabinet : cotations, honoraires, bases de remboursement <span style="font-weight:400">— toucher pour ouvrir ou fermer</span></summary>'
+    regl.innerHTML='<details class="regl" id="reglGrille"'+(ouvert?" open":"")+'><summary><i class=ic-reglage aria-hidden=true></i>Grille du cabinet : cotations, honoraires, bases de remboursement <span style="font-weight:400">— toucher pour ouvrir ou fermer</span></summary>'
       +'<div class="hint" style="margin:6px 0">Tous les actes du plan figurent au devis : décochez ceux qui n’ont pas à y être (soins à tarif opposable, par exemple) et écrivez pour chacun sa <b>description précise et détaillée</b> (elle est reprise telle quelle dans tous vos devis) et saisissez les montants, tels qu’ils sont en vigueur. <b>Aucun montant n’est fourni par l’application : c’est vous qui les saisissez et les tenez à jour.</b> '
       +'Matériau : 1 à 6 · Panier : 1 = 100 % Santé, 2 = modéré, 3 = libre, 4 = Complémentaire santé solidaire. '
       +'Taux de remboursement de l’Assurance Maladie obligatoire : <input type="text" id="tauxAmo" value="'+esc(String(taux()).replace(".",","))+'" style="width:54px;text-align:right;padding:5px 6px;border:1px solid #b9c4d4;border-radius:6px"> % <span style="color:#556">('+(EN_2027?"50 % depuis le 1er janvier 2027 ; ":"passe à 50 % le 1er janvier 2027 ; ")+'à vérifier)</span></div>'

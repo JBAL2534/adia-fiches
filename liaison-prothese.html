@@ -95,17 +95,18 @@
     @page{size:A4;margin:14mm 14mm 12mm}
   }
 </style>
+<link rel="stylesheet" href="fiches.css">
 </head>
 <body>
 <div class="page">
 
   <div class="bar noprint">
     <div class="btns">
-      <button id="classerAdia" class="green">📁 Classer dans le dossier du patient (ADIA)</button>
-      <button id="savefolder" class="main" style="display:none">💾 Word dans le dossier</button>
-      <button id="word">📝 Word</button>
-      <button id="print">🖨️ Imprimer</button>
-      <button id="reload" title="Recharger depuis la fiche d'intervention">↻ Depuis la fiche</button>
+      <button id="classerAdia" class="green"><i class=ic-dossier aria-hidden=true></i>Classer dans le dossier du patient (ADIA)</button>
+      <button id="savefolder" class="main" style="display:none"><i class=ic-dossier aria-hidden=true></i>Word dans le dossier</button>
+      <button id="word"><i class=ic-texte aria-hidden=true></i>Word</button>
+      <button id="print"><i class=ic-imprimer aria-hidden=true></i>Imprimer</button>
+      <button id="reload" title="Recharger depuis la fiche d'intervention"><i class=ic-recharger aria-hidden=true></i>Depuis la fiche</button>
     </div>
     <div id="live" class="live"></div>
     <div class="opts">
