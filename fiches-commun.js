@@ -103,7 +103,10 @@ window.ADIA_FICHES = (function(){
         }catch(e){ if(e&&e.name==="AbortError") return; dire("Enregistrement impossible : "+((e&&e.message)||e)); }
       });
     }
-    if((b=document.getElementById("classerAdia"))) b.addEventListener("click", async function(){
+    var bc=document.getElementById("classerAdia");
+    if(bc) bc.addEventListener("click", function(){ if(bc.disabled) return; bc.disabled=true; classer().catch(function(){}).then(function(){ bc.disabled=false; }); });
+    async function classer(){
+      dire("Classement dans le dossier du patient…");
       var dossier=opts.dossier&&opts.dossier();
       if(!dossier){ dire("N° de dossier absent : renseignez-le dans la fiche d'intervention (Importer le patient ADIA)."); return; }
       var hosts=["http://127.0.0.1:8765/classer-fiche","http://localhost:8765/classer-fiche"], name=opts.titre()+".doc", blob=blobWord(opts.titre());
@@ -114,7 +117,7 @@ window.ADIA_FICHES = (function(){
           dire("✓ Classé dans le dossier du patient n° "+dossier+" : "+name); return;
         }catch(e){ if(i===hosts.length-1){ dire(/Failed to fetch|NetworkError|load failed/i.test(String(e&&e.message||e))?"Connecteur ADIA non trouvé. Vérifiez qu'il est lancé (icône dans la barre des tâches, version 0.5.7 ou plus).":"Classement impossible : "+(e&&e.message||e)); } }
       }
-    });
+    }
     return { dire:dire };
   }
 

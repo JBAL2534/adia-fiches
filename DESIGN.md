@@ -259,3 +259,7 @@ La profondeur est discrète et sert à situer, pas à décorer.
 - Supprimer sans confirmation ce qui contient déjà un document.
 - Modifier `adia-suite-tokens.css` ici : c'est une copie de la charte commune, toute évolution part de la source puis se recopie à l'identique.
 - Toucher à la mise en page des deux plans de traitement empaquetés ; les ajustements passent par `fiches-nav.js`.
+
+## Feuille commune des fiches
+
+`fiches.css` porte l'apparence à l'écran de toutes les fiches (boutons, champs, volets, barre du bas, icônes `ic-…`). Elle est chargée après la feuille de chaque page. Une règle de présentation commune s'écrit là, jamais page par page, et reste dans `@media screen` : l'impression, le Word et le PDF gardent leur propre mise en page. Pas d'emoji dans un libellé : ajouter une icône `ic-…` de la même famille.

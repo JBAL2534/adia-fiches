@@ -1,0 +1,114 @@
+/* ADIA Fiches — apparence commune des fiches à l'écran (DESIGN.md).
+   Chargée après la feuille propre à chaque page. Tout ce qui touche à la présentation est réservé à
+   l'écran : l'impression, le Word et le PDF gardent la mise en page de chaque document. */
+@font-face{font-family:'Inter';font-style:normal;font-weight:100 900;font-display:swap;src:url('fonts/InterVariable.woff2') format('woff2')}
+@media screen{
+  html{accent-color:#123b63}
+  ::selection{background:#cfdded;color:#16212e}
+  body{background:#f4f6f9;color:#16212e}
+  .page{box-shadow:0 1px 2px rgba(22,33,46,.05),0 4px 14px rgba(22,33,46,.06)}
+  .bar,.bar button,.hdr,.hdr-title,.ident,.ident .row > label,.page > section,.page > section button,.page input,.page select,.page textarea,.hint,.live,
+  details.regl,.choix,.petitbtn,.ajout,.empty{font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}
+
+  /* boutons : secondaire = blanc à contour, discret = marine doux ; un seul marine plein, « Classer » */
+  .page .btns button,.page .petitbtn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;font-size:15px;font-weight:600;
+    color:#16212e;background:#fff;border:1px solid #8291a5;border-radius:10px;transition:background .12s ease-out}
+  .page .btns button:hover,.page .petitbtn:hover{background:#f4f6f9}
+  .page .btns button:active,.page .petitbtn:active,.page .addbtn:active,#classerAdia:active{transform:scale(.98)}
+  .page .btns #reset{color:#be123c;border-color:#be123c}
+  .page .btns #reset:hover{background:#fde8ed}
+  .page .addbtn:not(.on),.page .petitbtn.main,.page .ajout button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;font-size:15px;font-weight:600;
+    color:#123b63;background:#e7eef6;border:0;border-radius:10px;transition:background .12s ease-out}
+  .page .addbtn:not(.on):hover,.page .petitbtn.main:hover,.page .ajout button:hover{background:#d8e4f0}
+  .page .addbtn[hidden],.page .addbtn[style*="display:none"],.page .addbtn[style*="display: none"],.page .btns button[style*="display:none"],.page .btns button[style*="display: none"]{display:none}
+  .page > section > h2 .addbtn:not(.on){min-height:36px;font-size:14px !important;padding:0 14px !important;margin-top:-6px}
+
+  .page .addbtn.fini{color:#fff;background:#067a55}
+  .page .addbtn.fini:hover{background:#056347}
+  .page .addbtn.retrait{display:flex;min-height:36px;margin:8px 0 0;padding:0 14px;font-size:14px;color:#be123c;background:#fff;border:1px solid #be123c}
+  .page .addbtn.retrait:hover{background:#fde8ed}
+  .page .del[title^=Renommer]{min-height:36px;color:#123b63;font-size:14px;text-decoration:underline}
+
+  /* textes d'aide et messages */
+  .bar .hint,.page .hint{max-width:78ch;font-size:14px;line-height:1.45;color:#3d4a5c}
+  .bar .live{font-size:14px;font-style:normal;color:#3d4a5c}
+  .bar{border-bottom-color:#e9edf2}
+
+  /* réglages repliables */
+  details.regl{border-color:#dbe2ea;border-radius:10px;background:#f8fafc;padding:0 14px}
+  details.regl[open]{padding-bottom:14px}
+  details.regl summary,details.aide summary{display:flex;align-items:center;min-height:44px;font-size:15px;font-weight:600;color:#123b63;list-style:none}
+  details.regl summary::-webkit-details-marker,details.aide summary::-webkit-details-marker{display:none}
+  details.regl summary::after,details.aide summary::after{content:"";width:8px;height:8px;margin:0 4px 0 auto;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform .16s ease-out}
+  details.regl[open] summary::after,details.aide[open] summary::after{transform:translateY(2px) rotate(225deg)}
+  details.regl th{font-size:12px;font-weight:600}
+
+  /* champs */
+  .ident input,.ident select,.page > section input[type=text],.page > section textarea,.page > section select,details.regl input[type=text],details.regl textarea,.hint select,.ajout input{border:1px solid #8291a5;border-radius:10px}
+  details.regl td input[type=text],details.regl td textarea{border-radius:6px}
+  .hint select{min-height:40px;padding:0 10px;background:#fff;color:#16212e;font-size:15px !important}
+  .page > section select{min-height:44px;background:#fff}
+  .page #corrDel{min-width:44px;padding:0}
+  .ident select{min-height:44px;font-size:16px}
+  .ident input[type=date]{min-height:44px;min-width:150px;padding:0 10px;font-size:15px}
+
+  /* fiche d'intervention */
+  .hdr-title{font-size:18px;font-weight:700;letter-spacing:0;text-transform:none;color:#fff}
+  .hdr-title #appver{font-size:12px;letter-spacing:0;color:#cfe0f2;font-weight:400}
+  .ident{background:#f8fafc;border-color:#dbe2ea}
+  .ident .row > label{font-size:14px;font-weight:600;letter-spacing:0;text-transform:none;color:#3d4a5c}
+  .page > section{border-top-color:#e9edf2;padding-top:20px;padding-bottom:20px}
+  .page > section > h2{font-size:18px;line-height:24px;font-weight:700;letter-spacing:0;text-transform:none;color:#16212e;margin-bottom:12px}
+  .page > section > h2 span{font-size:14px !important}
+  .page > section > h2 [class^=ic-]{color:#8a5a00}
+  .achip{border:1px solid #8291a5;color:#16212e;font-weight:600;letter-spacing:0}
+  .chk{border:1px solid #8291a5}
+  .chk:hover,.achip:hover{background:#f8fafc}
+  .chk:has(input:checked),.achip:has(input:checked){background:#fdeaea}
+
+  /* barre fixe du bas : le bouton « Classer » et son message, toujours au même endroit */
+  #adiaPied{position:fixed;left:0;right:0;bottom:0;z-index:80;display:flex;align-items:center;justify-content:flex-end;gap:16px;
+    padding:10px 24px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #dbe2ea;font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}
+  #adiaPied #live,#adiaPied #classerMsg{flex:1 1 auto;min-width:0;min-height:0 !important;margin:0 !important;font-size:14px !important;line-height:1.4;font-style:normal;color:#3d4a5c;max-height:30vh;overflow:auto}
+  #adiaPied #classerAdia{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border:0;border-radius:10px;background:#123b63;color:#fff;
+    font:600 16px/1.2 'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;cursor:pointer;transition:background .12s ease-out}
+  #adiaPied #classerAdia:hover{background:#0a2036}
+  #adiaPied #classerAdia:disabled{background:#e9edf2;color:#5b6779;cursor:default}
+  #retourFiche{bottom:calc(var(--adia-pied,0px) + 12px) !important}
+  .micfab{bottom:calc(var(--adia-pied,0px) + 16px) !important}
+}
+@media screen and (min-width:1180px){html.adiaRail #adiaPied{left:216px}}
+@media screen and (min-width:821px){.page .btns button{flex:0 1 auto}}
+@media screen and (max-width:820px){
+  #adiaPied{flex-direction:column;align-items:stretch;gap:6px;padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
+  #adiaPied #live:empty,#adiaPied #classerMsg:empty{display:none}
+  #adiaPied #classerAdia{width:100%;padding:8px 10px}
+  .hdr-title{text-align:left}
+  details.regl summary span{display:none}
+  .ident #corrSelect{flex:1 1 calc(100% - 60px) !important;max-width:none !important}
+  .ident #corrDel{order:1}
+  .ident #correspondant{order:2;flex-basis:100%}
+}
+@media print{#adiaPied{display:none !important}body{padding-bottom:0 !important}}
+@media (prefers-reduced-motion:reduce){.page *,#adiaPied *{transition:none !important}}
+
+/* ---- icônes ---- */
+[class^=ic-]{display:inline-block;flex:none;width:1.2em;height:1.2em;margin-right:.45em;vertical-align:-.22em;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+@media print{[class^=ic-]{display:none}}
+.ic-dossier{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z%22/%3E%3C/svg%3E")}
+.ic-texte{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z%22/%3E%3Cpath d=%22M14 3v5h5M9 13h6M9 17h4%22/%3E%3C/svg%3E")}
+.ic-imprimer{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2%22/%3E%3Cpath d=%22M7 14h10v7H7z%22/%3E%3C/svg%3E")}
+.ic-recharger{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M20 11a8 8 0 0 0-14.3-4L3 9.5M3 4v5.5h5.5M4 13a8 8 0 0 0 14.3 4l2.7-2.5M21 20v-5.5h-5.5%22/%3E%3C/svg%3E")}
+.ic-effacer{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5%22/%3E%3C/svg%3E")}
+.ic-envoyer{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 15V4M8 8l4-4 4 4M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4%22/%3E%3C/svg%3E")}
+.ic-importer{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 4v11M8 11l4 4 4-4M5 19h14%22/%3E%3C/svg%3E")}
+.ic-alerte{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 4 2.5 20h19zM12 10v4M12 17v.01%22/%3E%3C/svg%3E")}
+.ic-reglage{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 7h9M17 7h3M4 17h3M11 17h9%22/%3E%3Ccircle cx=%2215%22 cy=%227%22 r=%222%22/%3E%3Ccircle cx=%229%22 cy=%2217%22 r=%222%22/%3E%3C/svg%3E")}
+.ic-cadenas{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%225%22 y=%2211%22 width=%2214%22 height=%229%22 rx=%222%22/%3E%3Cpath d=%22M8 11V8a4 4 0 0 1 8 0v3%22/%3E%3C/svg%3E")}
+.ic-labo{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M7.5 15h9%22/%3E%3C/svg%3E")}
+.ic-liste{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M8 6h12M8 12h12M8 18h12M4 6v.01M4 12v.01M4 18v.01%22/%3E%3C/svg%3E")}
+.ic-etiquette{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 12V4h8l10 10-7 7zM7.5 8.5v.01%22/%3E%3C/svg%3E")}
+.ic-lien{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7L12 7M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7L12 17%22/%3E%3C/svg%3E")}
+.ic-implant{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M8 3h8v4H8zM9 7l1 13 2 1 2-1 1-13M9 11h6M9.5 15h5%22/%3E%3C/svg%3E")}
+.ic-passeport{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%225%22 y=%223%22 width=%2214%22 height=%2218%22 rx=%222%22/%3E%3Ccircle cx=%2212%22 cy=%2210%22 r=%223%22/%3E%3Cpath d=%22M9 17h6%22/%3E%3C/svg%3E")}
+.ic-livre{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14%22/%3E%3C/svg%3E")}
