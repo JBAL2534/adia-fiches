@@ -1,14 +1,18 @@
 /* ADIA Fiches — fonctionnement sans internet.
-   Les pages sont gardées en mémoire sur le poste. Avec internet, on prend toujours
+   Les pages sont gardées en mémoire sur le poste. Avec internet, on prend
    la version en ligne (donc la plus récente) ; sans internet, ou si le réseau ne
-   répond pas en 3 secondes, ou s'il renvoie une page d'erreur (panne de l'hébergeur),
-   on sert la copie gardée. Aucune donnée de patient ici :
+   répond pas en 0,7 seconde, ou s'il renvoie une page d'erreur (panne de l'hébergeur),
+   on sert la copie gardée. Le réseau vient d'être trouvé lent : pendant 15 secondes les
+   copies sont servies sans attendre, pour que la page et ses fichiers ne fassent pas
+   patienter l'un après l'autre. Dans tous les cas la version en ligne est demandée
+   et remplace la copie dès qu'elle arrive. Aucune donnée de patient ici :
    seuls les fichiers de l'application sont concernés.
    Le programme de lecture d'image (dossier « ocr/ », 4,6 Mo) n'est pas pris d'avance : il est
    gardé à sa première utilisation, pour ne pas charger chaque téléphone de ce qu'il n'utilise peut-être pas. */
-var CACHE="adia-fiches-v74";
+var CACHE="adia-fiches-v75";
+var DELAI=700, REPIT=15000, lentJusqua=0;
 var FICHIERS=[
-  "./","index.html","tableau.html","patients.js","partage.js","reprise.js","agenda-lecture.js",
+  "./","index.html","tableau.html","patients.js","saisies.js","partage.js","reprise.js","agenda-lecture.js",
   "adia-suite-tokens.css","fonts/InterVariable.woff2",
   "fiche-intervention.html","plan-de-traitement.html","liaison-prothese.html",
   "passeport-implantaire.html","tracabilite.html",
@@ -62,17 +66,23 @@ self.addEventListener("fetch", function(e){
   if(req.method!=="GET") return;
   var url=new URL(req.url);
   if(url.origin!==self.location.origin) return;       // passerelle locale, serveurs externes : on ne touche à rien
+  if(/\/sw\.js$/.test(url.pathname)) return;           // numéro de la version en ligne (bandeau « Mise à jour ») : jamais une copie
 
   var copie=function(){ return caches.match(req,{ignoreSearch:true}); };
   // « no-cache » : on redemande toujours au serveur si la page a changé, sans se fier à la mémoire du navigateur
+  var repondu=false;
   var reseau=fetch(req.url,{cache:"no-cache",credentials:"same-origin"}).then(function(rep){
+    repondu=true;
     if(rep && rep.ok){ var double=rep.clone(); caches.open(CACHE).then(function(c){ c.put(url.origin+url.pathname, double); }); }
     /* 401 : l'hébergeur refuse la page (poste non activé). Ce n'est pas une panne : on ne sert
        surtout pas la copie gardée, et on l'efface. */
     else if(rep && rep.status===401){ oublier(url.origin+url.pathname); }
     return rep;
   });
-  var attente=new Promise(function(res){ setTimeout(res, 3000); }).then(copie);
+  var attente=new Promise(function(res){ setTimeout(res, Date.now()<lentJusqua ? 0 : DELAI); }).then(copie).then(function(c){
+    if(c && !repondu && Date.now()>=lentJusqua) lentJusqua=Date.now()+REPIT;
+    return c;
+  });
 
   /* Une page d'erreur du serveur (panne de GitHub, 5xx…) ne remplace jamais la copie gardée. */
   var reseauBon=reseau.then(function(rep){ return (rep && (rep.ok || rep.status===401)) ? rep : null; }).catch(function(){ return null; });

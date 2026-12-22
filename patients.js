@@ -287,6 +287,7 @@
   }
 
   /* ---------- où en est chaque document ---------- */
+  function enReserve(sorte){ return window.ADIASaisies ? ADIASaisies.cles(sorte) : []; }
   function avancement(p, toutes){                              // toutes : aussi les fiches non cochées (fenêtre « Choisir les fiches »)
     var e=etat(); p=trouver(e, p.id)||p;                       // la liste montrée à l'écran ne porte pas les copies : on reprend le patient complet
     var ex=p.exercice, E=EXERCICES[ex];
@@ -305,8 +306,8 @@
       var fait=false, attente="";
       if(doc.id==="plan") fait=planIci;
       else if(doc.id==="fiche") fait=ficheIci;
-      else if(doc.parPlan){ var o=json(doc.parPlan)||{}; fait=!!(clePlan && o[clePlan] && Object.keys(o[clePlan]).length); if(!planFait) attente="après le plan"; }
-      else if(doc.parFiche){ var s=json(doc.parFiche)||{}; fait=Object.keys(s).some(function(k){ return k.indexOf(debutFiche)===0 && s[k] && Object.keys(s[k]).length; }); if(!ficheFaite && doc.id!=="consignes") attente="après l’intervention"; }
+      else if(doc.parPlan){ var o=json(doc.parPlan)||{}; fait=!!(clePlan && ((o[clePlan] && Object.keys(o[clePlan]).length) || enReserve(doc.parPlan).indexOf(clePlan)>=0)); if(!planFait) attente="après le plan"; }
+      else if(doc.parFiche){ var s=json(doc.parFiche)||{}; fait=Object.keys(s).some(function(k){ return k.indexOf(debutFiche)===0 && s[k] && Object.keys(s[k]).length; }) || enReserve(doc.parFiche).some(function(k){ return k.indexOf(debutFiche)===0; }); if(!ficheFaite && doc.id!=="consignes") attente="après l’intervention"; }
       else if(doc.apresFiche){ fait=!!(ficheFaite && p.ouverts && p.ouverts[doc.id]); if(!ficheFaite) attente="après l’intervention"; }      // ce document ne range rien : il est fait une fois ouvert depuis le tableau, intervention saisie
       var ailleurs=!fait && loin.indexOf(doc.id)>=0; if(ailleurs) fait=true;
       var enPlus=(E.enPlus||[]).indexOf(doc)>=0, impose=enPlus && implants;
@@ -375,7 +376,7 @@
 
   /* ---------- douze mois sur le poste ----------
      La mémoire courante du navigateur est petite (environ 5 Mo). Pour garder un an de patients :
-       - au bout de 30 jours sans activité, le plan et la fiche d'un patient passent dans la RÉSERVE
+       - au bout de 30 jours sans activité, le plan et la fiche d'un patient (et les saisies de ses documents, saisies.js) passent dans la RÉSERVE
          du navigateur (bien plus grande, toujours sur ce poste) ; le patient reste dans la liste
          et tout revient à sa place dès qu'on le rouvre ;
        - au bout de 12 mois sans activité, rien n'est retiré d'office (certains traitements durent plus
@@ -444,18 +445,36 @@
       var e3=etat(), garder={}; e3.liste.forEach(function(p){ if(p.reserve) garder[p.id]=1; });
       var enTrop=(cles||[]).filter(function(k){ return !garder[k]; });
       if(enTrop.length) return enBase("readwrite", function(s){ enTrop.forEach(function(k){ s.delete(k); }); });
-    }).then(function(){ return res; }, function(){ return res; });
+    }).catch(function(){}).then(rangerSaisies).then(function(){ return res; }, function(){ return res; });
+  }
+  /* Les saisies des documents suivent le plan et la fiche de leur patient. */
+  function rangerSaisies(){
+    if(!window.ADIASaisies) return;
+    var e=etat(), anciens=[], autres=ADIASaisies.enPlace();
+    e.liste.forEach(function(p){ (p.reserve && e.actif[p.exercice]!==p.id ? anciens : autres).push(p); });
+    return ADIASaisies.ranger(anciens, autres);
   }
   /* Ramène de la réserve le plan et la fiche d'un patient. Rend une promesse. */
   function reprendre(id){
     var e=etat(), p=trouver(e, id);
     if(!p || !p.reserve) return Promise.resolve(false);
-    return enBase("readonly", function(s){ return s.get(id); }).then(function(cles){
+    var saisies=window.ADIASaisies ? ADIASaisies.rendre([p]) : Promise.resolve({ manquantes:0 }), manque=0;
+    return saisies.then(function(r){ manque=r.manquantes; return enBase("readonly", function(s){ return s.get(id); }); }).then(function(cles){
       var e2=etat(), q=trouver(e2, id); if(!q || !q.reserve) return false;
       delete q.reserve; delete q.fige;
       if(!cles){ poser(e2); throw new Error("Son plan et sa fiche n’ont pas été retrouvés sur ce poste. Il s’ouvrira avec un plan vierge ; ce qui est classé dans son dossier n’est pas touché."); }
+      /* Patient rouvert entre-temps sans passer par le tableau : ce qui vient d'être fait l'emporte sur la réserve. */
+      var recentes=q.cles, ex=q.exercice, plan=EXERCICES[ex].plan;
+      if(recentes){
+        var planFait=rempli(planDe(recentes, ex)), ficheFaite=ficheRemplie(recentes, ex);
+        if(ficheFaite) Object.keys(cles).forEach(function(c){ if(c!==plan) delete cles[c]; });
+        Object.keys(recentes).forEach(function(c){ if(c===plan ? planFait : ficheFaite) cles[c]=recentes[c]; });
+      }
       q.cles=cles; poser(e2);
-      return enBase("readwrite", function(s){ s.delete(id); }).then(function(){ return true; }, function(){ return true; });
+      return enBase("readwrite", function(s){ s.delete(id); }).then(null, function(){}).then(function(){
+        if(manque) throw new Error("Son plan et sa fiche sont revenus, mais les saisies de certains documents n’ont pas été retrouvées sur ce poste. Ce qui est classé dans son dossier n’est pas touché.");
+        return true;
+      });
     });
   }
 

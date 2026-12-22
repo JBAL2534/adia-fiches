@@ -146,7 +146,7 @@
         }
       }
       function suivre(){
-        if(!document.getElementById("dc-root") && !document.querySelector("script[type='__bundler/template']")) return;
+        if(!/^plan-/.test(ici) && !document.getElementById("dc-root") && !document.querySelector("script[type='__bundler/template']")) return;
         ranger();
         new MutationObserver(ranger).observe(document.body,{childList:true});
         if(etroit.addEventListener) etroit.addEventListener("change", ranger); else if(etroit.addListener) etroit.addListener(ranger);
@@ -208,6 +208,20 @@
     ajuster(); if(large.addEventListener) large.addEventListener("change", ajuster); else if(large.addListener) large.addListener(ajuster);
   }
   if(document.body) poser(); else document.addEventListener("DOMContentLoaded", poser);
+
+  /* Patient ancien rouvert sans passer par « Patients du jour » : les saisies de ses documents reviennent de la
+     réserve du poste (saisies.js). La page est relue une fois si elle montre un de ces documents. */
+  try{
+    if(localStorage.getItem("adia-saisies-reserve-v1") && window.indexedDB){
+      var sc=document.createElement("script"); sc.src="saisies.js";
+      sc.onload=function(){
+        ADIASaisies.rendre(ADIASaisies.enPlace()).then(function(r){
+          if(r.rendues && !/^(plan-|fiche-)/.test(location.pathname.split("/").pop()||"")) location.reload();
+        }).catch(function(){});
+      };
+      document.head.appendChild(sc);
+    }
+  }catch(e){}
 
   // Pages gardées en mémoire : après une première ouverture, tout fonctionne sans internet.
   if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
