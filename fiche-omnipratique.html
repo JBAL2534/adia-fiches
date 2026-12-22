@@ -235,7 +235,7 @@
       <button id="tracabilite" title="Feuille de traçabilité : stérilisation, lots des produits utilisés">🏷️ Traçabilité</button>
       <button id="liaison" title="Fiche de liaison implantaire pour le correspondant, ou préparation pour l'assistante : transferts, scan bodies, analogues, délais">🦷 Liaison implantaire</button>
       <button id="passeport" title="Passeport chirurgie implantaire (modèle de l'Ordre), si des implants sont posés">🛂 Passeport implantaire</button>
-      <button id="reset">↺ Réinitialiser</button>
+      <button id="reset">🗑️ Effacer toute la fiche</button>
     </div>
     <div id="changeFolderWrap" style="display:none; font-size:13px; margin-top:4px; color:#555">
       📁 Enregistrer les documents dans : <a href="#" id="changeFolder">choisir le dossier du patient</a>
@@ -1237,7 +1237,7 @@
           var t=document.createElement("span"); t.textContent=a; t.title="Double-clic pour renommer"; t.style.cursor="text";
           t.addEventListener("dblclick", function(){ var v=prompt("Renommer l'acte :", a); if(v!=null && v.trim()){ d.actes[ai]=v.trim(); saveDisc(); renderDisc(); } });
           var x=document.createElement("button"); x.type="button"; x.className="ax"; x.textContent="✕"; x.title="Retirer cet acte de la liste";
-          x.addEventListener("click", function(ev){ ev.preventDefault(); d.actes.splice(ai,1); saveDisc(); renderDisc(); });
+          x.addEventListener("click", function(ev){ ev.preventDefault(); if(!confirm("Retirer « "+a+" » de la liste des actes ?")) return; d.actes.splice(ai,1); saveDisc(); renderDisc(); });
           chip.appendChild(t); chip.appendChild(x); box.appendChild(chip);
         });
         var add=document.createElement("button"); add.type="button"; add.className="addbtn"; add.textContent="＋ acte"; add.style.marginLeft="6px";
@@ -1719,7 +1719,7 @@
     });
   }
   // Dossier du patient choisi UNE fois (à la 1re sauvegarde). Les
-  // enregistrements suivants y vont sans redemander. « Réinitialiser »
+  // enregistrements suivants y vont sans redemander. « Effacer toute la fiche »
   // (nouveau patient) remet ce dossier à zéro pour le patient suivant.
   var dirHandle=null;
   function updateFolderLabel(){
@@ -1816,11 +1816,13 @@
       say("Classement dans le dossier du patient…");
       var docBlob=new Blob(["\ufeff"+buildDocHTML()],{type:"application/msword"});
       await envoiDouble(docBlob, buildTitle()+".doc", "application/msword");
+      var pdfOk=true;
       try{
         var pdfBytes=buildPDF(drawFiche());
         await envoiDouble(new Blob([pdfBytes],{type:"application/pdf"}), buildTitle()+".pdf", "application/pdf");
-      }catch(ep){ /* le Word suffit ; on n'échoue pas si le PDF pose problème */ }
-      say("✓ Classé dans le dossier du patient n° "+dossier+" (Word + PDF). La secrétaire le retrouvera dans la fiche du patient.");
+      }catch(ep){ pdfOk=false; /* le Word est classé : on le dit, et on signale que le PDF manque */ }
+      if(!pdfOk) say("⚠️ Le Word est classé dans le dossier du patient n° "+dossier+", mais pas le PDF. Réessayez pour l’ajouter.",true);
+      else say("✓ Classé dans le dossier du patient n° "+dossier+" (Word + PDF). La secrétaire le retrouvera dans la fiche du patient.");
     }catch(e){
       var msg=String(e&&e.message||e);
       if(/Failed to fetch|NetworkError|load failed/i.test(msg))
@@ -2327,15 +2329,36 @@
     live.textContent="📝 Document Word créé : "+buildTitle()+".doc — modifiable, les champs vides sont des lignes à compléter.";
   });
   document.getElementById("reset").addEventListener("click", function(){
-    if(!confirm("Effacer toute la fiche ?")) return;
+    var qui=[document.getElementById("nom"),document.getElementById("prenom")].map(function(e){ return e&&e.value.trim()||""; }).join(" ").trim();
+    if(!confirm("Effacer toute la fiche"+(qui?" de "+qui:"")+" ?\n\nLe patient et tout ce qui est saisi sur cet écran seront vidés. Les documents déjà classés ne changent pas.")) return;
+    save(); var avant=photo();
     fields().forEach(function(el){ if(skip(el)) return; if(el.type==="checkbox") el.checked=false; else el.value=""; });
     customs=[]; saveCustoms(); renderCustoms();
     implants=[]; saveImplants(); renderImplants();
     actes=[]; saveActes(); renderActes(); renderMat();
     save();
     dirHandle=null; updateFolderLabel();   // patient suivant : on redemandera le dossier
-    live.textContent="Fiche réinitialisée.";
+    live.textContent="Fiche effacée.";
+    offrirRetour(avant);
   });
+  // Retour possible tant que rien de nouveau n'est saisi (la fiche effacée n'est gardée que dans la page).
+  function photo(){ var d={}; [STORE,ISTORE,CSTORE,ASTORE].forEach(function(k){ d[k]=localStorage.getItem(k); }); return d; }
+  function offrirRetour(avant){
+    var vieux=document.getElementById("retourFiche"); if(vieux) vieux.remove();
+    var vide=JSON.stringify(photo()), b=document.createElement("div");
+    b.id="retourFiche"; b.className="btns"; b.setAttribute("role","status");
+    b.style.cssText="position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9000;margin:0 auto;max-width:460px;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 12px 10px 16px;border-radius:12px;background:#123b63;color:#fff;font-size:16px;box-shadow:0 6px 20px rgba(0,0,0,.25)";
+    var t=document.createElement("span"); t.textContent="Fiche effacée.";
+    var a=document.createElement("button"); a.type="button"; a.textContent="Annuler";
+    a.style.cssText="flex:none;min-height:44px;padding:0 18px;border:0;border-radius:9px;background:#fff;color:#123b63;font-size:16px;font-weight:700;cursor:pointer";
+    var veille=setInterval(function(){ if(JSON.stringify(photo())!==vide){ clearInterval(veille); b.remove(); } },500);
+    a.addEventListener("click", function(){
+      clearInterval(veille);
+      try{ Object.keys(avant).forEach(function(k){ if(avant[k]==null) localStorage.removeItem(k); else localStorage.setItem(k,avant[k]); }); }catch(e){ return; }
+      location.reload();
+    });
+    b.appendChild(t); b.appendChild(a); document.body.appendChild(b);
+  }
 
   // Correspondants : menu déroulant mémorisé
   var CORR_STORE="fiche-correspondants-v1";
@@ -2355,7 +2378,7 @@
   corrSel.addEventListener("change", function(){ if(corrSel.value){ corrEl.value=corrSel.value; save(); } });
   corrEl.addEventListener("blur", function(){ addCorr(corrEl.value); });
   corrDel.addEventListener("click", function(){
-    var v=corrSel.value; if(!v) return;
+    var v=corrSel.value; if(!v || !confirm("Retirer « "+v+" » de la liste des correspondants ?")) return;
     corrs=corrs.filter(function(x){return x!==v;}); saveCorr(); renderCorr();
     if(corrEl.value===v){ corrEl.value=""; save(); }
   });
@@ -2581,16 +2604,16 @@ window.adiaRetourCabinet=function(){ try{ localStorage.removeItem("adia-mode-cab
     var ident=document.querySelector(".ident");
     if(ident && ident.parentNode){ ident.parentNode.insertBefore(wrap, ident.nextSibling); }
     else { bar.insertBefore(wrap, bar.firstChild); }
-    // Réorganiser : Réinitialiser reste en haut, les enregistrements vont EN BAS.
+    // Réorganiser : les enregistrements vont EN BAS, l'effacement tout en dessous, à part.
     try{
       var page=document.querySelector(".page");
       var btns=document.querySelector(".btns");
       var reset=document.getElementById("reset");
       if(page && btns){
-        if(reset) bar.appendChild(reset);   // Réinitialiser -> haut
         page.appendChild(btns);             // Enregistrer / PDF / Imprimer -> bas
         var cfw=document.getElementById("changeFolderWrap");
         if(cfw) page.appendChild(cfw);      // indicateur « dossier d'enregistrement » -> juste sous les boutons
+        if(reset){ var zone=document.createElement("div"); zone.className="btns"; zone.style.cssText="margin-top:28px;padding-top:14px;border-top:1px solid #d3dbe6"; reset.style.cssText="min-height:44px;background:#fff;color:#b0243a;border:1px solid #b0243a"; zone.appendChild(reset); page.appendChild(zone); }
       }
     }catch(e){}
     return true;

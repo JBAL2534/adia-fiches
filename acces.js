@@ -432,3 +432,48 @@
   }
   if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", demarrer); else demarrer();
 })();
+
+/* Enregistrement sur le poste en échec (mémoire pleine ou bloquée) : le dire.
+   Les pages ignorent l'erreur de localStorage ; sans ce bandeau, une saisie serait perdue
+   sans que personne le sache. L'erreur est toujours renvoyée à la page, qui garde son comportement.
+   Rien n'est envoyé : les valeurs refusées restent dans la page, le temps d'un nouvel essai. */
+(function(){
+  "use strict";
+  var ID = "adia-stock", refus = Object.create(null), poser = Storage.prototype.setItem, retirer = Storage.prototype.removeItem;
+  function estLocal(s){ try { return s === window.localStorage; } catch(e){ return false; } }
+  function enAttente(){ return Object.keys(refus).length; }
+  function placer(b){
+    var nav = document.getElementById("adiaNav"), r = nav && nav.getBoundingClientRect();
+    b.style.top = (r && r.top <= 0 && r.bottom > 0 && r.width > r.height ? Math.round(r.bottom) : 0) + "px";
+  }
+  function afficher(){
+    if(!document.body){ document.addEventListener("DOMContentLoaded", afficher, { once:true }); return; }
+    var b = document.getElementById(ID);
+    if(!enAttente()){ if(b) b.remove(); return; }
+    if(b){ placer(b); return; }
+    b = document.createElement("div");
+    b.id = ID; b.className = "no-print"; b.setAttribute("data-acces-libre", ""); b.setAttribute("role", "alert");
+    b.style.cssText = "position:fixed;left:0;right:0;z-index:99999;padding:10px 16px;background:#b91c1c;color:#fff;"
+      + "font:600 15px/1.4 system-ui,-apple-system,sans-serif;display:flex;gap:8px 14px;align-items:center;justify-content:center;flex-wrap:wrap;text-align:center";
+    b.innerHTML = "<style>@media print{#" + ID + "{display:none!important}}</style><span></span><button type='button'>Réessayer</button>";
+    b.querySelector("span").textContent = "Vos dernières modifications ne sont pas enregistrées sur ce poste. "
+      + (/(^|\/)((tableau|index|acces|chirurgie)\.html)?$/.test(location.pathname) ? "Réessayez avant de quitter la page." : "Classez ou imprimez ce document avant de quitter la page.");
+    var bt = b.querySelector("button");
+    bt.style.cssText = "appearance:none;border:0;border-radius:8px;background:#fff;color:#b91c1c;font:700 15px/1 system-ui,-apple-system,sans-serif;min-height:44px;padding:0 16px;cursor:pointer";
+    bt.addEventListener("click", function(){
+      Object.keys(refus).forEach(function(c){ try { window.localStorage.setItem(c, refus[c]); } catch(e){} });
+      if(enAttente()) bt.textContent = "Toujours impossible. Réessayer";
+    });
+    placer(b); document.body.appendChild(b);
+  }
+  Storage.prototype.setItem = function(cle, valeur){
+    try { poser.call(this, cle, valeur); }
+    catch(e){ if(estLocal(this)){ refus[cle] = String(valeur); afficher(); } throw e; }
+    if(cle in refus && estLocal(this)){ delete refus[cle]; afficher(); }
+  };
+  Storage.prototype.removeItem = function(cle){
+    retirer.call(this, cle);
+    if(cle in refus && estLocal(this)){ delete refus[cle]; afficher(); }
+  };
+  window.addEventListener("beforeunload", function(e){ if(enAttente()){ e.preventDefault(); e.returnValue = ""; } });
+})();
