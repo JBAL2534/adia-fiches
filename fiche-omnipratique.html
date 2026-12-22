@@ -3,7 +3,7 @@
 <head>
 <script src="acces.js"></script>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>Fiche omnipratique – v1.11</title>
 <link rel="manifest" href="omni.webmanifest">
@@ -118,7 +118,7 @@
   .implant-line .del{margin-left:auto; border:none; background:transparent; color:#b0243a;
     font-size:16px; cursor:pointer; padding:0 4px}
   .addbtn.alt{background:#3a6ea5}
-  #impEmpty{color:#888; font-style:italic; font-size:14px; margin:6px 0}
+  #impEmpty{color:#5b6779; font-style:italic; font-size:14px; margin:6px 0}
 
   .addbtn{flex:0 0 auto; padding:10px 14px; font-size:15px; font-weight:600; color:#fff;
     background:var(--bleu); border:none; border-radius:8px; cursor:pointer}
@@ -178,7 +178,7 @@
   .ident{ display:grid; grid-template-columns:1fr 1fr; gap:12px 16px; }
   .ident .row{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0; }
   .ident .row > label{ flex:0 0 100%; margin:0 0 3px; font:700 11px/1.2 -apple-system,"Segoe UI",Arial,sans-serif;
-    text-transform:uppercase; letter-spacing:.08em; color:#6b7a90; min-width:0; }
+    text-transform:uppercase; letter-spacing:.08em; color:#5b6779; min-width:0; }
   .ident .row input[type=text]{ flex:1 1 150px; padding:12px 12px; font-size:16px; }
   .ident .row input[type=text].sm{ flex:1 1 120px; }
   .ident .row select{ padding:11px 10px; border-radius:10px; }
@@ -192,7 +192,9 @@
     letter-spacing:.02em; user-select:none; -webkit-tap-highlight-color:transparent;
     transition:background .08s, border-color .08s, color .08s; }
   .achip:active{ transform:scale(.98); }
-  .achip input[type=checkbox]{ display:none; }
+  .achip{ position:relative; }
+  .achip input[type=checkbox]{ position:absolute; left:12px; width:1px; height:1px; margin:0; opacity:0; }
+  .achip:has(input:focus-visible){ outline:3px solid #1b4f82; outline-offset:2px; }
   .achip:has(input:checked){ border-color:#d40000; background:#fdeaea; color:#9a1b2c; }
   .achip .ax{ border:none; background:transparent; color:#b0243a; font-size:12px; line-height:1;
     cursor:pointer; padding:0; opacity:.5; }
@@ -274,7 +276,7 @@
 
   <!-- Alertes médicales -->
   <section>
-    <h2>⚠️ Alertes médicales <span style="font-weight:normal;text-transform:none;letter-spacing:0;color:#6b7a90;font-size:12px">— cliquez pour activer</span></h2>
+    <h2>⚠️ Alertes médicales <span style="font-weight:normal;text-transform:none;letter-spacing:0;color:#5b6779;font-size:12px">— cliquez pour activer</span></h2>
     <div id="alertList"></div>
     <div class="row addrow" style="margin-top:10px">
       <input type="text" id="alertNew" placeholder="+ nouvelle alerte" style="flex:1 1 180px">
@@ -287,7 +289,7 @@
   <!-- Description de l'intervention -->
   <section>
     <h2>Intervention</h2>
-    <div class="row addrow" style="margin:0 0 8px"><button id="descMic" type="button" class="addbtn">🎤 Dicter ici</button><span style="font-size:13px;color:#777">le texte dicté s'ajoute au cadre, mot pour mot</span></div>
+    <div class="row addrow" style="margin:0 0 8px"><button id="descMic" type="button" class="addbtn">🎤 Dicter ici</button><span style="font-size:13px;color:#5b6779">le texte dicté s'ajoute au cadre, mot pour mot</span></div>
     <div class="row addrow" style="margin:0 0 8px">
       <button id="preActes" type="button" class="addbtn" title="Rédige le texte à partir des actes et des implants saisis plus bas">✍ Rédiger depuis les actes</button>
       <button id="prePlan" type="button" class="addbtn alt" style="display:none" title="Recopie la séance choisie du plan de traitement">⬇ Reprendre du plan</button>
@@ -298,7 +300,7 @@
 
   <!-- 1 -->
   <section>
-    <h2>1/ Actes prévus <span style="font-weight:normal;text-transform:none;letter-spacing:0;color:#6b7a90;font-size:12px">— une ligne par acte</span> <button id="discEditBtn" type="button" class="addbtn" style="float:right;font-size:13px;padding:4px 10px">✏️ Modifier les actes</button></h2>
+    <h2>1/ Actes prévus <span style="font-weight:normal;text-transform:none;letter-spacing:0;color:#5b6779;font-size:12px">— une ligne par acte</span> <button id="discEditBtn" type="button" class="addbtn" style="float:right;font-size:13px;padding:4px 10px">✏️ Modifier les actes</button></h2>
     <div id="acteList"></div>
     <div class="row addrow"><span id="discBtns" style="display:contents"></span></div>
     <div id="discActes"></div>
@@ -308,7 +310,7 @@
 
   <!-- 2 -->
   <section>
-    <h2>2/ Implants <span style="font-weight:normal;text-transform:none;letter-spacing:0;color:#6b7a90;font-size:12px">— seulement si une pose est prévue</span></h2>
+    <h2>2/ Implants <span style="font-weight:normal;text-transform:none;letter-spacing:0;color:#5b6779;font-size:12px">— seulement si une pose est prévue</span></h2>
     <div class="row" style="margin:0 0 6px"><span style="font-weight:600;font-size:14px">Avulsion – implantation immédiate</span>
       <label class="chk"><input type="checkbox" id="avul_oui"> oui</label>
       <label class="chk"><input type="checkbox" id="avul_non"> non</label>
@@ -332,12 +334,12 @@
   </section>
 
   <section>
-    <h2>4/ Matériel <span style="font-weight:normal;text-transform:none;letter-spacing:0;color:#6b7a90;font-size:12px">— instruments et appareils, selon les actes prévus</span> <button id="matEditBtn" type="button" class="addbtn" style="float:right;font-size:13px;padding:4px 10px">✏️ Modifier les listes</button></h2>
+    <h2>4/ Matériel <span style="font-weight:normal;text-transform:none;letter-spacing:0;color:#5b6779;font-size:12px">— instruments et appareils, selon les actes prévus</span> <button id="matEditBtn" type="button" class="addbtn" style="float:right;font-size:13px;padding:4px 10px">✏️ Modifier les listes</button></h2>
     <div id="matGroups"></div>
   </section>
 
   <section>
-    <h2>5/ Produits et consommables <span style="font-weight:normal;text-transform:none;letter-spacing:0;color:#6b7a90;font-size:12px">— selon les actes prévus</span></h2>
+    <h2>5/ Produits et consommables <span style="font-weight:normal;text-transform:none;letter-spacing:0;color:#5b6779;font-size:12px">— selon les actes prévus</span></h2>
     <div id="prodGroups"></div>
   </section>
 
@@ -888,7 +890,7 @@
     });
     // rubrique vide (aucun acte prévu) : un mot plutôt qu'un blanc
     [["materiel","Rien de plus pour l'instant : le matériel propre à chaque discipline apparaît quand un acte est saisi."],["produit","Les produits apparaissent quand un acte est saisi."]].forEach(function(x){
-      if(!hosts[x[0]].children.length){ var v=document.createElement("div"); v.style.cssText="color:#888;font-style:italic;font-size:14px;margin:6px 0"; v.textContent=x[1]; hosts[x[0]].appendChild(v); }
+      if(!hosts[x[0]].children.length){ var v=document.createElement("div"); v.style.cssText="color:#5b6779;font-style:italic;font-size:14px;margin:6px 0"; v.textContent=x[1]; hosts[x[0]].appendChild(v); }
     });
     if(matEdit){
       var wrap=document.createElement("div"); wrap.className="row addrow"; wrap.style.marginTop="8px";
@@ -1178,7 +1180,7 @@
   function renderActes(){
     var box=document.getElementById("acteList"); if(!box) return; box.innerHTML="";
     if(!actes.length){
-      var e=document.createElement("div"); e.id="acteEmpty"; e.style.cssText="color:#888;font-style:italic;font-size:14px;margin:6px 0";
+      var e=document.createElement("div"); e.id="acteEmpty"; e.style.cssText="color:#5b6779;font-style:italic;font-size:14px;margin:6px 0";
       e.textContent="Aucun acte. Touchez une discipline ci-dessous, puis l'acte à ajouter.";
       box.appendChild(e); return;
     }
@@ -1318,7 +1320,7 @@
     var box=document.getElementById("sysBtns"); if(!box) return;
     box.innerHTML="";
     if(!SYSTEMES.length && !sysEdit){
-      var vide=document.createElement("span"); vide.style.cssText="font-size:14px;color:#888;font-style:italic";
+      var vide=document.createElement("span"); vide.style.cssText="font-size:14px;color:#5b6779;font-style:italic";
       vide.textContent="Aucun système — cliquez « Modifier la liste » pour en ajouter.";
       box.appendChild(vide);
     }
