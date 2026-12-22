@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-<script src="acces.js"></script><script id="adia-local-import">
+<script src="acces.js"></script><link rel="preload" href="fiches-nav.js" as="script"><script id="adia-local-import">
 (function(){
   function nativeSet(el,val){
     var d=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value');
@@ -137,7 +137,7 @@
   function copieAutonome(html, dossier){
     try{
       var doc=new DOMParser().parseFromString(html,'text/html');
-      [].forEach.call(doc.querySelectorAll("#adiaNav,#adiaBarre,#dossierSrvPlan,#adia-toast,#adia-plan-ver,#adia-copie,#adia-stock,body > [id^='adia-'][id$='-btn'],script[src='fiches-nav.js'],script[src='acces.js'],link[rel='manifest'],link[rel='apple-touch-icon']"), function(x){ x.remove(); });
+      [].forEach.call(doc.querySelectorAll("#adiaNav,#adiaBarre,#dossierSrvPlan,#adia-toast,#adia-plan-ver,#adia-copie,#adia-stock,body > [id^='adia-'][id$='-btn'],script[src='fiches-nav.js'],link[rel='preload'],script[src='acces.js'],link[rel='manifest'],link[rel='apple-touch-icon']"), function(x){ x.remove(); });
       doc.documentElement.classList.remove('adiaRail');
       var base=location.origin+location.pathname.replace(/[^\/]*$/,'');
       var b=doc.createElement('div'); b.id='adia-copie';
@@ -836,13 +836,16 @@ document.addEventListener('DOMContentLoaded', async function() {
 </script>
 <script id="adia-barre-documents">
 // Barre du haut : Plan · Intervention · Liaison · Passeport · Traçabilité. Reposée si la page se redessine.
-setInterval(function(){
+function adiaPoserBarre(){
   if(!document.body || document.getElementById("adiaNav") || window.__adiaNavEnCours) return;
   window.__adiaNavEnCours=true;
   var sc=document.createElement("script"); sc.src="fiches-nav.js";
   sc.onload=sc.onerror=function(){ window.__adiaNavEnCours=false; };
   document.head.appendChild(sc);
-}, 600);
+}
+// Le plan remplace toute la page en s'affichant : la barre est posée à cet instant, sans attendre.
+new MutationObserver(adiaPoserBarre).observe(document,{childList:true});
+setInterval(adiaPoserBarre, 600);
 // Bouton bien visible pour passer à l'étape suivante : la fiche d'intervention.
 setInterval(function(){
   if(!document.body || document.getElementById("adia-suite-btn")) return;
