@@ -58,7 +58,41 @@
     numeroter(document);
   };
   /* Les numéros suivent les fiches montrées. */
-  function numeroter(ou){ var i=0; [].forEach.call(ou.querySelectorAll("#adiaNav a .n, a .n"), function(n){ if(n.parentNode.style.display!=="none" && (ou!==document || n.closest("#adiaNav"))) n.textContent=++i; }); }
+  function numeroter(ou){ var i=0; [].forEach.call(ou.querySelectorAll("#adiaNav a .n, a .n"), function(n){ if(n.parentNode.style.display!=="none" && (ou!==document || n.closest("#adiaNav"))){ ++i; n.textContent=n.parentNode.classList.contains("fait") ? "✓" : i; } }); }
+
+  /* Le patient affiché (nom et n° de dossier, lus là où la page les range) et ce qui est déjà fait pour lui.
+     Mêmes règles que « Patients du jour » : le calcul est celui de patients.js. */
+  function patientDuMenu(nav, qui, ici, apres){
+    var EX=OMNI?"omni":"implanto", avant="", PLAN=OMNI?"omni_plan_current":"bitton_fiche_current";
+    var FICHE=OMNI?"omni-fiche-v1":"fiche-intervention-v1", PASSAGE=OMNI?"adia-omni-handoff-v1":"adia-fiches-handoff-v1";
+    function lu(c){ try{ return JSON.parse(localStorage.getItem(c)||"null")||{}; }catch(e){ return {}; } }
+    function plat(t){ return String(t||"").replace(/\s+/g," ").trim().toLowerCase(); }
+    function maj(){
+      if(!nav.isConnected){ clearInterval(suivi); return; }
+      if(document.getElementById("adiaAutrePatient")) return;             // fenêtre arrêtée : elle garde ce qu'elle affichait
+      var o=/^(plan-|devis-)/.test(ici) || /source=plan/.test(location.search) ? (lu(PLAN).p||{}) : lu(/^fiche-/.test(ici)?FICHE:PASSAGE);
+      var nom=[o.nom,o.prenom].filter(Boolean).join(" ").trim(), num=String(o.dossier||"").trim(), faits=[];
+      try{
+        var P=window.ADIAPatients; if(P) P.garder(EX);
+        var e=P && P.etat(), p=null;
+        if(e) e.liste.forEach(function(x){ if(x.id===e.actif[EX]) p=x; });
+        if(p && (p.dossier && num ? p.dossier===num : plat(p.nom+" "+(p.prenom||""))===plat(nom)))
+          faits=P.avancement(p, true).filter(function(d){ return d.fait; }).map(function(d){ return d.id; });
+      }catch(e){}
+      var etat=nom+"|"+num+"|"+faits.join(","); if(etat===avant) return; avant=etat;
+      qui.textContent=nom || (num ? "Patient sans nom" : "");
+      if(num){ var s=document.createElement("small"); s.textContent="Dossier n° "+num; qui.appendChild(s); }
+      [].forEach.call(nav.querySelectorAll("a[data-id]"), function(a){
+        var f=faits.indexOf(a.getAttribute("data-id"))>=0; a.classList.toggle("fait", f);
+        if(f) a.setAttribute("aria-label", a.querySelector(".long").textContent+", fait"); else a.removeAttribute("aria-label");
+      });
+      numeroter(nav); apres();
+    }
+    var suivi=setInterval(maj, 1500);
+    maj();
+    if(window.ADIAPatients) return;
+    ["saisies.js","patients.js"].forEach(function(f){ var sc=document.createElement("script"); sc.src=f; sc.async=false; sc.onload=maj; document.head.appendChild(sc); });
+  }
 
   function poser(){
     if(document.getElementById("adiaNav")) return;
@@ -67,30 +101,38 @@
     var st=document.createElement("style");
     st.textContent=
       "@font-face{font-family:'Inter';font-style:normal;font-weight:100 900;font-display:swap;src:url('fonts/InterVariable.woff2') format('woff2')}"
-      +"#adiaNav{position:sticky;top:0;z-index:90;display:flex;gap:6px;padding:6px 8px;background:#123b63;"
+      +"#adiaNav{position:sticky;top:0;z-index:90;background:#123b63;"
       +"font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.18)}"
+      +"#adiaNav .liens{display:flex;gap:6px;padding:6px 8px}"
+      +"#adiaNav .qui{padding:7px 14px 1px;color:#fff;font-size:15px;line-height:20px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
+      +"#adiaNav .qui:empty{display:none}#adiaNav .qui small{margin-left:8px;font-size:13px;font-weight:500;color:#cfdded}"
+      +"#adiaNav a.fait .n{background:#1a7a3a;color:#fff}"
       +"#adiaNav a{flex:1 1 0;min-width:0;min-height:44px;display:flex;align-items:center;justify-content:center;"
       +"padding:0 6px;border-radius:9px;color:#dbe7f5;text-decoration:none;font-size:15px;font-weight:600;"
       +"white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
       +"#adiaNav a:hover{background:rgba(255,255,255,.14);color:#fff}"
       +"#adiaNav a[aria-current=page]{background:#fff;color:#123b63}"
-      +"@media (max-width:480px){#adiaNav{gap:3px;padding:5px 4px;overflow-x:auto}#adiaNav a{font-size:13px;padding:0 6px;flex:1 0 auto}}"
+      +"@media (max-width:1179px){#adiaNav .liens{overflow-x:auto}#adiaNav a{padding:0 8px;flex:1 0 auto}}"
+      +"@media (max-width:480px){#adiaNav .liens{gap:3px;padding:5px 4px}#adiaNav a{font-size:13px;padding:0 6px}}"
       // Grand écran : la barre devient un menu fixe à gauche, avec le nom complet des documents.
       +"#adiaNav .rail{display:none}#adiaNav .long{display:none}"
       +"@media screen and (min-width:1180px){"
       +"html.adiaRail body{padding-left:216px !important}"
       // les petits messages fixés en bas à gauche se décalent pour ne pas recouvrir le menu
       +"html.adiaRail body [style*='position: fixed'][style*='left: 12px'],html.adiaRail body [style*='position: fixed'][style*='left: 16px']{left:228px !important}"
-      +"#adiaNav{position:fixed;top:0;left:0;bottom:0;width:216px;flex-direction:column;gap:2px;padding:16px 10px;overflow:auto;box-shadow:none}"
+      +"#adiaNav{position:fixed;top:0;left:0;bottom:0;width:216px;display:flex;flex-direction:column;gap:2px;padding:16px 10px;overflow:auto;box-shadow:none}"
+      +"#adiaNav .liens{display:contents}#adiaNav a.adiaNavMarque{order:-2}"
+      +"#adiaNav .qui{order:-1;margin:4px 0 2px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.1);font-size:16px;line-height:1.3;white-space:normal;overflow:visible;overflow-wrap:anywhere}"
+      +"#adiaNav .qui small{display:block;margin:2px 0 0}"
       +"#adiaNav .rail{display:block}#adiaNav a.rail{display:flex}#adiaNav .long{display:inline}#adiaNav .court{display:none}"
       +"#adiaNav a{flex:0 0 auto;justify-content:flex-start;padding:0 10px;font-size:15px;white-space:normal;line-height:1.2;min-height:42px}"
       +"#adiaNav a .n{flex:0 0 22px;width:22px;height:22px;line-height:22px;margin-right:9px;border-radius:50%;background:rgba(255,255,255,.18);font-size:12px;text-align:center}"
-      +"#adiaNav a[aria-current=page] .n{background:#123b63;color:#fff}"
+      +"#adiaNav a[aria-current=page]:not(.fait) .n{background:#123b63;color:#fff}"
       +"#adiaNav a.adiaNavMarque{font-size:17px;font-weight:800;color:#fff;margin-bottom:6px}"
       +"#adiaNav .adiaNavTitre{margin:10px 10px 4px;font-size:13px;color:#a9c3e0;font-weight:600}"
       +"#adiaNav #adiaNavPraticien{margin-top:10px;border-radius:11px !important;padding:8px 10px !important;min-height:0}"
       +"}"
-      +"@media not all and (min-width:1180px){#adiaNav a .n{display:none}}"
+      +"@media not all and (min-width:1180px){#adiaNav a .n{display:none}#adiaNav a.fait .n{display:block;flex:0 0 18px;height:18px;margin-right:5px;border-radius:50%;font-size:11px;line-height:18px;text-align:center}}"
       +"@media print{#adiaNav{display:none !important}}";
 
     /* ---------- Plans de traitement sur téléphone ----------
@@ -176,8 +218,10 @@
       marque.style.cssText="flex:0 0 auto;background:rgba(255,255,255,.16);color:#fff";
       marque.addEventListener("click",function(){ try{ if(window.adiaAvantNavigation) window.adiaAvantNavigation(); }catch(e){} });
     } }catch(e){}
-    nav.appendChild(marque);
-    var titre=document.createElement("div"); titre.className="rail adiaNavTitre"; titre.textContent=OMNI?"Parcours du patient":"Implantologie"; nav.appendChild(titre);
+    var qui=document.createElement("div"); qui.className="qui"; nav.appendChild(qui);
+    var liens=document.createElement("div"); liens.className="liens"; nav.appendChild(liens);
+    liens.appendChild(marque);
+    var titre=document.createElement("div"); titre.className="rail adiaNavTitre"; titre.textContent=OMNI?"Parcours du patient":"Implantologie"; liens.appendChild(titre);
     DOCS.forEach(function(d,i){
       var a=document.createElement("a"); a.href=d[0];
       a.innerHTML='<span class="n"></span><span class="court"></span><span class="long"></span>';
@@ -188,7 +232,8 @@
         // la fiche d'intervention dépose ses données à jour avant de céder la place
         try{ if(window.adiaAvantNavigation) window.adiaAvantNavigation(); }catch(e){}
       });
-      nav.appendChild(a);
+      a.setAttribute("data-id", IDS[d[1]]);
+      liens.appendChild(a);
     });
     numeroter(nav);
     // Poste partagé : le praticien en service reste visible sur chaque fiche.
@@ -199,7 +244,7 @@
         var puce=document.createElement("a"); puce.id="adiaNavPraticien"; puce.href="index.html#praticiens";
         puce.textContent=nomActif||"Praticien ?"; puce.title="Praticien en service sur ce poste — changer depuis l\u2019accueil";
         puce.style.cssText="flex:0 0 auto;background:#fff;color:#123b63;border-radius:999px;padding:0 12px;font-size:14px";
-        nav.appendChild(puce);
+        liens.appendChild(puce);
         window.addEventListener("storage", function(ev){
           if(ev.key!=="adia-praticiens-v1") return;
           puce.textContent="Praticien changé : rechargez la page"; puce.style.background="#fde8ed"; puce.style.color="#be123c";
@@ -209,7 +254,7 @@
     }catch(e){}
     document.body.insertBefore(nav, document.body.firstChild);
     // Petit écran : l'onglet en cours reste visible quand la barre défile de côté.
-    try{ var cur=nav.querySelector("[aria-current]"); if(cur && nav.scrollWidth>nav.clientWidth) nav.scrollLeft=Math.max(0, cur.offsetLeft-(nav.clientWidth-cur.offsetWidth)/2); }catch(e){}
+    try{ var cur=nav.querySelector("[aria-current]"); if(cur && liens.scrollWidth>liens.clientWidth) liens.scrollLeft=Math.max(0, cur.offsetLeft-(liens.clientWidth-cur.offsetWidth)/2); }catch(e){}
     // Plan de traitement : sa page est centrée autrement, la barre s'y fixe en haut de l'écran.
     var flex=getComputedStyle(document.body).display==="flex", large=window.matchMedia("screen and (min-width:1180px)");
     function ajuster(){
@@ -217,6 +262,7 @@
       else { nav.style.position="fixed"; nav.style.top="0"; nav.style.left="0"; nav.style.right="0"; document.body.style.paddingTop=nav.offsetHeight+"px"; }
     }
     ajuster(); if(large.addEventListener) large.addEventListener("change", ajuster); else if(large.addListener) large.addListener(ajuster);
+    patientDuMenu(nav, qui, ici, ajuster);
   }
   if(document.body) poser(); else document.addEventListener("DOMContentLoaded", poser);
 
