@@ -277,6 +277,7 @@
     <li><b>Tout reste sur votre poste</b>, dans le navigateur. Aucune donnée de patient n'est envoyée sur internet : l'adresse sert à charger les pages, et seule la vérification de la licence (e-mail, code de licence, identifiant anonyme du poste) passe par internet.</li>
     <li><b>Un poste ne voit pas ce qui est saisi sur un autre</b>, sauf la liste des patients et les étapes faites, quand les postes sont reliés (partie 4). D'où l'intérêt du dossier « docpatient » (partie 3), qui garde le plan et la fiche de chaque patient sur votre serveur.</li>
     <li><b>La liste des patients</b> (partie 4) est gardée sur le poste, douze mois après la dernière activité de chaque patient. Après trente jours sans activité, son plan, sa fiche et ce qui a été saisi dans ses documents (devis, laboratoire, consignes, traçabilité…) passent dans une réserve du navigateur, toujours sur le poste, et reviennent dès qu'on le rouvre.</li>
+    <li><b>Le suivi des devis</b> (partie 9) est gardé sur le poste, et dans le dossier des patients quand les postes sont reliés : nom, numéro de dossier, date, montant et réponse du patient. Chaque ligne disparaît d'elle-même deux ans après le devis ; le PDF, lui, reste dans le dossier du patient.</li>
     <li><b>Effacer les données de navigation</b> de Chrome ou d'Edge efface aussi le plan en cours et vos réglages. Ce qui a été rangé dans le dossier du patient est conservé.</li>
     <li>Le navigateur est un outil de préparation de documents : il ne remplace ni votre logiciel métier ni son dossier patient.</li>
   </ul>
@@ -306,6 +307,21 @@
     <li>Document terminé : <span class="btn">Classer dans le dossier</span>. Il est rangé dans le dossier du patient. Un document déjà présent n'est jamais écrasé : la nouvelle version est gardée à côté, avec la date et l'heure. Un plan de traitement encore sans acte (dossier ouvert par le secrétariat, par exemple) est classé sans le Word : seule la version à rouvrir est déposée ; le Word s'ajoute dès que le plan contient un acte.</li>
     <li>La première fois, Chrome peut demander d'autoriser le site des fiches à accéder au réseau local : répondez <span class="btn">Autoriser</span>.</li>
   </ol>
+  <h3 id="devis-imprimes">Suivre les devis faits dans Julie</h3>
+  <p>Le devis fait dans Julie peut arriver seul dans les fiches, sans être ressaisi. Il faut le <b>Connecteur 0.7 ou plus récent</b> et, une fois par poste, son imprimante « ADIA Devis » (bouton <span class="btn">Installer l'imprimante « ADIA Devis »…</span> dans la fenêtre du Connecteur).</p>
+  <ol>
+    <li>Dans Julie, faites le devis en laissant la fiche du patient ouverte, puis imprimez-le sur l'imprimante <b>ADIA Devis</b>. Rien ne sort sur papier.</li>
+    <li>La fenêtre du Connecteur propose le patient : vérifiez, puis <span class="btn">C'est bien ce patient</span>.</li>
+    <li>Dans <b>Patients du jour</b>, ouvrez <span class="btn">Suivi des devis</span>, sous le titre de la liste. Le devis attend en haut de la page, avec le nom du patient. <span class="btn">Voir le devis</span> l'affiche ; <span class="btn">Classer dans son dossier</span> range le PDF dans le dossier du patient et ajoute une ligne de suivi. Si ce n'est pas le bon patient : <span class="btn">Ce n'est pas ce patient</span>, et le devis retourne dans la fenêtre du Connecteur.</li>
+    <li>Indiquez le montant si vous voulez suivre les sommes : il n'est pas lu dans le devis, c'est vous qui le saisissez.</li>
+    <li>Quand le patient répond : <span class="btn">Accepté</span> ou <span class="btn">Refusé</span>. Une erreur se rattrape tout de suite avec <span class="btn">Annuler</span>, en bas de l'écran, ou plus tard avec <span class="btn">Corriger</span>.</li>
+  </ol>
+  <ul>
+    <li>Un devis resté <b>15 jours sans réponse</b> passe dans <span class="btn">À relancer</span>, et « Patients du jour » en affiche le nombre. Après votre appel, <span class="btn">Relance faite</span> le repousse de 15 jours.</li>
+    <li>Le PDF est rangé sous le nom « Devis Julie », suivi de la date et de l'heure, dans le dossier du patient. <span class="btn">Retirer du suivi</span> enlève la ligne, jamais le PDF.</li>
+    <li>Si les postes du cabinet partagent déjà la liste des patients (partie 4), le suivi des devis circule de la même façon, par le dossier des patients. Rien ne passe par internet.</li>
+    <li>Sur un poste sans Connecteur (Mac, tablette), la page sert à consulter et tenir le suivi : les devis arrivent par les postes Windows.</li>
+  </ul>
   <p>La notice complète, avec la vérification après installation et la désinstallation, est dans le fichier <code>LISEZ-MOI - notice du connecteur.txt</code> du paquet.</p>
 
   <h2 id="limites"><span class="n">10</span>Ce que les fiches ne font pas</h2>
@@ -315,6 +331,7 @@
     <li>Les listes d'actes, de matériel et les textes des consignes sont un point de départ : <b>à relire et adapter</b>.</li>
     <li>Les références de pièces de la fiche de liaison sont celles de Nobel Biocare uniquement.</li>
     <li>La dictée vocale ne remplit pas les lignes d'actes.</li>
+    <li>Le suivi des devis ne lit pas le contenu du devis de Julie : ni les actes ni les montants. Il range le PDF et retient ce que vous indiquez.</li>
   </ul>
 
   <h2 id="probleme"><span class="n">11</span>En cas de problème</h2>
