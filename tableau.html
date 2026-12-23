@@ -230,6 +230,9 @@
   .trois button[aria-pressed="true"] small{color:var(--adia-text-2)}
   .msg{font-size:0.875rem;line-height:1.25rem;margin:8px 0 0;color:var(--adia-danger-text)}
   .msg:empty{margin:0}
+  .reprise .bouton{width:100%}
+  .reprise .aide{font-size:0.875rem;line-height:1.25rem;margin:8px 0 0;color:var(--adia-text-2)}
+  .reprise .aide.alerte{color:var(--adia-danger-text)}
 
   .retirer{margin-top:20px}
   .depot{border:2px dashed var(--champ);border-radius:var(--adia-radius);padding:32px 16px;text-align:center;background:var(--adia-surface-alt);cursor:pointer;transition:background-color .15s,border-color .15s}
@@ -393,6 +396,10 @@
   <form method="dialog" id="formPatient" novalidate>
     <h2 id="dlgPatientTitre">Nouveau patient</h2>
     <div class="dedans">
+      <div class="reprise" id="fReprise" hidden>
+        <button type="button" class="bouton doux" id="fJulie" aria-describedby="fJulieMsg">Reprendre le patient de Julie</button>
+        <p class="aide" id="fJulieMsg" role="status"></p>
+      </div>
       <div class="deux">
         <label class="champ">Nom<input id="fNom" aria-required="true" aria-describedby="fMsg" autocomplete="off" autocapitalize="characters" enterkeyhint="next"></label>
         <label class="champ">Prénom<input id="fPrenom" autocomplete="off" autocapitalize="words" enterkeyhint="next"></label>
@@ -830,8 +837,45 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
     $("dlgPatientTitre").textContent=p?"Corriger le patient":"Nouveau patient";
     $("fNom").value=p?p.nom:""; $("fPrenom").value=p?p.prenom:""; $("fHeure").value=p?p.heure:""; $("fJour").value=p?p.jour:P.aujourdhui();
     $("fMotif").value=p?p.motif:""; $("fDossier").value=p?p.dossier:""; $("fMsg").textContent=""; $("fNom").removeAttribute("aria-invalid"); $("fRetirer").hidden=!p;
+    lectureJulie++; $("fJulie").disabled=false; $("fReprise").hidden=!!p || !/Windows/.test(navigator.userAgent); aideJulie(AIDE_JULIE);
     $("dlgPatient").showModal(); if(!p) $("fNom").focus();
   }
+  /* « Reprendre le patient de Julie » : l'identité que le Connecteur ADIA (Windows) a lue avec Ctrl+Alt+J.
+     Il la garde 10 minutes et la donne sous la forme « Prénom NOM », avec le n° de dossier. Rien n'est enregistré sans « Enregistrer ». */
+  var lectureJulie=0, AIDE_JULIE="Ouvrez d’abord sa fiche dans Julie, puis faites Ctrl + Alt + J.";
+  function aideJulie(texte, alerte){ $("fJulieMsg").textContent=texte; $("fJulieMsg").classList.toggle("alerte", !!alerte); }
+  function separerNom(label){
+    var t=String(label||"").trim().split(/\s+/).filter(Boolean), maj=function(x){ return x===x.toUpperCase(); }, i=t.length;
+    if(t.length<2) return { nom:t.join(" "), prenom:"", doute:true };
+    while(i>0 && maj(t[i-1])) i--;                              // le NOM est la suite de mots en majuscules, à la fin
+    if(i>0 && i<t.length) return { nom:t.slice(i).join(" "), prenom:t.slice(0,i).join(" "), doute:false };
+    return { nom:t.slice(1).join(" "), prenom:t[0], doute:t.length>2 };      // prénom en majuscules lui aussi : le premier mot, à vérifier s'il y en a plus de deux
+  }
+  async function lireConnecteur(){
+    var bases=["http://127.0.0.1:8765","http://localhost:8765"];
+    for(var i=0;i<bases.length;i++){
+      try{ var r=await fetch(bases[i]+"/patient-admin/latest",{ cache:"no-store" }); if(r.ok) return await r.json(); }catch(e){}
+    }
+    return null;
+  }
+  $("fJulie").addEventListener("click", async function(){
+    var n=++lectureJulie, b=this; b.disabled=true; aideJulie("Lecture du Connecteur…");
+    var attente=setTimeout(function(){ if(n===lectureJulie) aideJulie("Lecture du Connecteur… Si Chrome demande l’accès au réseau local, choisissez « Autoriser »."); }, 2500);
+    var d=await lireConnecteur(); clearTimeout(attente);
+    if(n!==lectureJulie || !$("dlgPatient").open) return;      // la fenêtre a été fermée ou rouverte entre-temps
+    b.disabled=false;
+    if(!d){ aideJulie("Connecteur ADIA non trouvé. Vérifiez qu’il est lancé sur ce poste et que Chrome autorise l’accès au réseau local, puis recommencez.", true); return; }
+    var label=String(d.patient_label||"").trim(), numero=String(d.patient_folder_id||"").trim();
+    if(!label || !numero){ aideJulie("Aucun patient lu dans les 10 dernières minutes. Ouvrez sa fiche dans Julie, faites Ctrl + Alt + J, puis recommencez.", true); return; }
+    var q=separerNom(label), deja=null;
+    P.liste().forEach(function(x){ if(x.dossier===numero && x.jour===($("fJour").value||P.aujourdhui())) deja=x; });
+    $("fNom").value=q.nom; $("fPrenom").value=q.prenom; $("fDossier").value=numero;
+    $("fMsg").textContent=""; $("fNom").removeAttribute("aria-invalid");
+    if(deja) aideJulie("Le dossier n° "+numero+" est déjà dans la liste de ce jour : "+(deja.nom+" "+deja.prenom).trim()+". Touchez « Annuler » pour ne pas l’ajouter deux fois.", true);
+    else aideJulie("Repris : "+(q.nom+" "+q.prenom).trim()+", dossier n° "+numero+". Vérifiez que c’est le bon patient"+(q.doute ? ", et la séparation entre nom et prénom." : "."));
+    $("fHeure").focus();
+  });
+  ["fNom","fPrenom","fDossier"].forEach(function(c){ $(c).addEventListener("input", function(){ aideJulie(AIDE_JULIE); }); });
   $("btnAjouter").addEventListener("click", function(){ ouvrirFormulaire(null); });
   $("fAnnuler").addEventListener("click", function(){ $("dlgPatient").close(); });
   $("formPatient").addEventListener("submit", function(e){
