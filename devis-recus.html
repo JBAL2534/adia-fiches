@@ -169,7 +169,7 @@
     </div>
     <button type="button" class="lien" id="partageBtn" hidden>Autoriser l’accès au dossier</button>
   </div>
-  <div class="filtres" role="group" aria-label="Devis affichés">
+  <div class="filtres" role="group" aria-label="Devis affichés" data-acces-libre>
     <button type="button" data-filtre="attente" aria-pressed="true">En attente</button>
     <button type="button" data-filtre="relancer" aria-pressed="false">À relancer</button>
     <button type="button" data-filtre="accepte" aria-pressed="false">Acceptés</button>
@@ -232,10 +232,16 @@
   function nomComplet(d){ return (d.nom+" "+(d.prenom||"")).trim(); }
   function quand(recu){ var j=recu.slice(0,10); return (j===aujourdhui() ? "aujourd’hui" : "le "+jourCourt(j))+" à "+heure(recu); }
 
+  /* Licence expirée ou retirée : on consulte le suivi et on rouvre les devis, rien de plus.
+     Le devis qui attend reste dans le Connecteur jusqu'au retour de la licence. */
+  function lectureSeule(){
+    try{ var A=window.ADIA_ACCES; return !!A && A.evaluer(A.etat()).acces==="lecture"; }catch(e){ return false; }
+  }
+
   /* ---------- le devis qui attend dans le Connecteur ---------- */
   function msgArrivee(t, bon){ $("arriveeMsg").textContent=t||""; $("arriveeMsg").classList.toggle("bon", !!bon); }
   function calme(titre, texte, bouton){
-    return '<p class="calme"><b>'+titre+'</b>'+texte+'</p>'+(bouton ? '<div class="gestes"><button type="button" class="bouton petit" id="aVerifier">Vérifier maintenant</button></div>' : '');
+    return '<p class="calme"><b>'+titre+'</b>'+texte+'</p>'+(bouton ? '<div class="gestes" data-acces-libre><button type="button" class="bouton petit" id="aVerifier">Vérifier maintenant</button></div>' : '');
   }
   function afficherArrivee(){
     var c=$("arriveeCorps"), a=attendu, h="";
@@ -245,9 +251,12 @@
       h='<p class="quand">Devis imprimé '+esc(quand(d.recu))+(d.logiciel ? ", depuis "+esc(d.logiciel) : "")+'</p>'
        +'<p class="patient">'+esc(nomComplet(d))+'</p>'
        +'<p class="detail">Dossier n° '+esc(d.dossier)+(/^\d{4}-\d\d-\d\d$/.test(d.naissance) ? ' · né(e) le '+esc(d.naissance.split("-").reverse().join("/")) : '')+' · patient confirmé dans le Connecteur</p>'
-       +'<div class="gestes"><button type="button" class="bouton plein" id="aClasser">Classer dans son dossier</button>'
-       +'<button type="button" class="bouton" id="aVoir">Voir le devis</button>'
-       +'<button type="button" class="lien" id="aRenvoyer">Ce n’est pas ce patient</button></div>'
+       +(lectureSeule()
+          ? '<div class="gestes"><button type="button" class="bouton" id="aVoir">Voir le devis</button></div>'
+           +'<p class="suite">Lecture seule : ce devis attend dans le Connecteur. Il pourra être classé dès que la licence sera de nouveau active.</p>'
+          : '<div class="gestes"><button type="button" class="bouton plein" id="aClasser">Classer dans son dossier</button>'
+           +'<button type="button" class="bouton" id="aVoir">Voir le devis</button>'
+           +'<button type="button" class="lien" id="aRenvoyer">Ce n’est pas ce patient</button></div>')
        +(a.restants ? '<p class="suite">'+(a.restants===1 ? "Un autre devis attend ensuite." : a.restants+" autres devis attendent ensuite.")+'</p>' : '');
     }
     else if(a.etat==="vide") h=calme("Aucun devis n’attend.", "Imprimez le devis sur l’imprimante « ADIA Devis », puis confirmez le patient dans la fenêtre du Connecteur : il apparaîtra ici.", true);
@@ -286,6 +295,7 @@
         .catch(function(x){ if(w) w.close(); msgArrivee(String(x.message||x)); });
       return;
     }
+    if(lectureSeule()) return;
     if(b.id==="aClasser") geste(b, async function(){
       var l=await V.classer(d);
       afficher(); partager();
@@ -310,20 +320,20 @@
     });
   }
   function ligne(d){
-    var relancer=V.aRelancer(d), puce, gestes="";
+    var relancer=V.aRelancer(d), puce, gestes="", lu=lectureSeule();
     if(d.etat==="presente"){
       var j=V.joursDepuis(d.relance>d.depuis ? d.relance : d.depuis);
       puce=relancer ? '<span class="puce relancer">À relancer · '+j+' jours sans réponse</span>'
                     : '<span class="puce">En attente'+(d.relance ? " · relancé le "+esc(jourCourt(d.relance)) : "")+'</span>';
-      gestes='<button type="button" class="bouton petit" data-faire="accepte">Accepté</button><button type="button" class="bouton petit" data-faire="refuse">Refusé</button>'
+      if(!lu) gestes='<button type="button" class="bouton petit" data-faire="accepte">Accepté</button><button type="button" class="bouton petit" data-faire="refuse">Refusé</button>'
             +(relancer ? '<button type="button" class="bouton petit" data-faire="relance">Relance faite</button>' : '');
     }
     else puce='<span class="puce '+(d.etat==="accepte" ? "accepte" : "")+'">'+esc(V.NOMS[d.etat])+' le '+esc(jourCourt(d.depuis))+'</span>';
     return '<li class="ligne" data-id="'+d.id+'">'
       +'<div class="qui"><b>'+esc(nomComplet(d))+'</b><small>Dossier n° '+esc(d.dossier)+' · devis du '+esc(jourCourt(d.recu.slice(0,10)))+'</small>'
       +(d.note ? '<small class="note">'+esc(d.note)+'</small>' : '')+puce+'</div>'
-      +'<div class="somme">'+(d.montant==="" ? '<button type="button" class="lien" data-faire="corriger">Ajouter le montant</button>' : esc(euros(d.montant)))+'</div>'
-      +'<div class="gestes">'+gestes+'<button type="button" class="lien" data-faire="voir">Voir le devis</button><button type="button" class="lien" data-faire="corriger">Corriger</button></div></li>';
+      +'<div class="somme">'+(d.montant==="" ? (lu ? "" : '<button type="button" class="lien" data-faire="corriger">Ajouter le montant</button>') : esc(euros(d.montant)))+'</div>'
+      +'<div class="gestes">'+gestes+'<button type="button" class="lien" data-faire="voir">Voir le devis</button>'+(lu ? "" : '<button type="button" class="lien" data-faire="corriger">Corriger</button>')+'</div></li>';
   }
   function afficher(){
     var tout=V.liste(), l=visibles(), attente=tout.filter(function(d){ return d.etat==="presente"; }), relance=tout.filter(function(d){ return V.aRelancer(d); });
