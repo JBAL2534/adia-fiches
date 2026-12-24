@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<script src="acces.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ADIA Fiches — Suivi des devis</title>
+<meta name="theme-color" content="#123b63">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preload" href="fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="manifest" href="accueil.webmanifest">
+<link rel="stylesheet" href="adia-suite-tokens.css">
+<style>
+  /* Même charte que « Patients du jour » (tableau.html) : marine pour l'en-tête et l'action principale, Inter.
+     Échelle de texte : 22 titre · 18 sous-titre · 16 corps · 14 secondaire · 12 légende. Espacements : 4 8 12 16 20 24 32. */
+  @font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;src:url("fonts/InterVariable.woff2") format("woff2")}
+  *{box-sizing:border-box}
+  html{accent-color:var(--adia-action);caret-color:var(--adia-action);scrollbar-color:var(--adia-field-line) transparent;scrollbar-width:thin}
+  ::selection{background:#cfdff0;color:var(--adia-text)}
+  body{margin:0;background:var(--adia-bg);color:var(--adia-text);font-family:var(--adia-font);font-size:1rem;line-height:1.5;
+    -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;--champ:#8291a5}
+  button,input,select{font:inherit}
+  [hidden]{display:none !important}
+  :focus-visible{outline:3px solid var(--adia-focus);outline-offset:2px}
+  svg.ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+  .haut{background:var(--adia-header);color:#fff;display:flex;align-items:center;gap:12px;padding:12px 20px;padding-top:calc(12px + env(safe-area-inset-top))}
+  .haut :focus-visible{outline-color:#fff}
+  .haut img{width:40px;height:40px;border-radius:var(--adia-radius-sm);background:#fff;flex:none}
+  .haut .titre{min-width:0;flex:1}
+  .haut .titre h1{margin:0;font-size:1.125rem;font-weight:700;line-height:1.5rem}
+  .haut .titre span{display:block;font-size:0.875rem;line-height:1.25rem;color:#c9d8e8}
+  .haut nav{display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+  .haut nav a{color:#dbe7f5;text-decoration:none;font-size:0.875rem;font-weight:600;padding:8px 12px;min-height:44px;display:inline-flex;align-items:center;border-radius:var(--adia-radius-sm);white-space:nowrap;transition:background-color .15s}
+  .haut nav a:hover{background:rgba(255,255,255,.12);color:#fff}
+
+  main{max-width:980px;margin:0 auto;padding:24px 20px calc(96px + env(safe-area-inset-bottom))}
+  h2{margin:0;font-size:1.375rem;line-height:1.75rem;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+  .sous{margin:4px 0 0;font-size:0.875rem;line-height:1.25rem;color:var(--adia-text-2);max-width:70ch}
+
+  .bouton{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--champ);background:#fff;color:var(--adia-text);
+    border-radius:var(--adia-radius-sm);min-height:48px;padding:0 20px;font-size:1rem;font-weight:600;cursor:pointer;white-space:nowrap;text-decoration:none;transition:background-color .15s,border-color .15s}
+  .bouton:hover{background:var(--adia-surface-alt)}
+  .bouton.plein{background:var(--adia-action);border-color:var(--adia-action);color:#fff}
+  .bouton.plein:hover{background:var(--adia-action-hover);border-color:var(--adia-action-hover)}
+  .bouton.danger{color:var(--adia-danger);border-color:var(--adia-danger)}
+  .bouton.danger:hover{background:var(--adia-danger-bg)}
+  .bouton.petit{min-height:44px;padding:0 14px;font-size:0.875rem}
+  .bouton:disabled{background:var(--adia-disabled-bg);border-color:var(--adia-disabled-bg);color:var(--adia-disabled);cursor:default}
+  .lien{appearance:none;border:0;background:none;color:var(--adia-action);font-size:0.875rem;font-weight:600;text-decoration:underline;text-underline-offset:3px;
+    min-height:44px;padding:0 8px;cursor:pointer;border-radius:var(--adia-radius-sm);white-space:nowrap}
+  .lien:hover{background:var(--adia-action-soft)}
+
+  /* Le devis qui attend dans le Connecteur */
+  .arrivee{background:var(--adia-card);border:1px solid var(--adia-line);border-radius:var(--adia-radius);box-shadow:var(--adia-shadow);padding:20px 24px}
+  .arrivee.la{border-color:var(--adia-action);box-shadow:inset 0 0 0 1px var(--adia-action),var(--adia-shadow)}
+  .arrivee .quand{margin:0;font-size:0.875rem;line-height:1.25rem;font-weight:600;color:var(--adia-action)}
+  .arrivee .patient{margin:2px 0 0;font-size:1.375rem;line-height:1.75rem;font-weight:700;letter-spacing:-.01em;overflow-wrap:break-word}
+  .arrivee .detail{margin:2px 0 0;font-size:0.875rem;line-height:1.25rem;color:var(--adia-text-2)}
+  .arrivee .gestes{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;align-items:center}
+  .arrivee .calme{margin:0;color:var(--adia-text-2);max-width:70ch}
+  .arrivee .calme b{display:block;color:var(--adia-text);font-weight:600}
+  .arrivee .suite{margin:12px 0 0;font-size:0.875rem;line-height:1.25rem;color:var(--adia-text-2)}
+  .msg{margin:12px 0 0;font-size:0.875rem;line-height:1.25rem;color:var(--adia-danger-text)}
+  .msg:empty{margin:0}
+  .msg.bon{color:var(--adia-success-text)}
+
+  /* Trois nombres, sans mise en scène */
+  .chiffres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:24px 0 0;background:var(--adia-card);border:1px solid var(--adia-line);border-radius:var(--adia-radius)}
+  .chiffres div{padding:14px 20px;border-left:1px solid var(--adia-separator);min-width:0}
+  .chiffres div:first-child{border-left:0}
+  .chiffres dt{font-size:0.875rem;line-height:1.25rem;color:var(--adia-text-2)}
+  .chiffres dd{margin:2px 0 0;font-size:1.375rem;line-height:1.75rem;font-weight:700}
+  .chiffres dd small{display:block;font-size:0.875rem;line-height:1.25rem;font-weight:400;color:var(--adia-muted)}
+  .chiffres .alerte dd{color:var(--adia-warning-text)}
+
+  .tete{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:32px}
+  .filtres{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;align-items:center}
+  .filtres button{appearance:none;border:1px solid var(--champ);background:#fff;color:var(--adia-text-2);border-radius:var(--adia-radius-pill);min-height:44px;padding:0 16px;font-size:0.875rem;font-weight:600;cursor:pointer;transition:background-color .15s,border-color .15s}
+  .filtres button:hover{background:var(--adia-surface-alt)}
+  .filtres button[aria-pressed="true"]{background:var(--adia-action-soft);border-color:var(--adia-action);color:var(--adia-action)}
+  .filtres input{flex:1 1 220px;min-width:0;min-height:44px;border:1px solid var(--champ);border-radius:var(--adia-radius-sm);padding:0 12px;color:var(--adia-text);background:#fff}
+
+  .liste{list-style:none;margin:12px 0 0;padding:0;background:var(--adia-card);border:1px solid var(--adia-line);border-radius:var(--adia-radius);box-shadow:var(--adia-shadow)}
+  .liste:empty{display:none}
+  .ligne{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(96px,auto) minmax(0,auto);align-items:center;gap:8px 16px;padding:12px 20px;border-top:1px solid var(--adia-separator)}
+  .ligne:first-child{border-top:0}
+  .ligne .qui b{display:block;font-size:1rem;line-height:1.375rem;font-weight:600;overflow-wrap:break-word}
+  .ligne .qui small{display:block;font-size:0.875rem;line-height:1.25rem;color:var(--adia-muted);overflow-wrap:break-word}
+  .ligne .qui .note{color:var(--adia-text-2)}
+  .ligne .somme{text-align:right;font-weight:600;white-space:nowrap}
+  .ligne .somme .lien{padding:0 4px}
+  .ligne .gestes{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center}
+  .puce{display:inline-block;font-size:0.75rem;line-height:1rem;font-weight:700;border-radius:var(--adia-radius-pill);padding:4px 10px;white-space:nowrap;background:var(--adia-separator);color:var(--adia-text-2);margin-top:4px}
+  .puce.accepte{background:var(--adia-success-bg);color:var(--adia-success-text)}
+  .puce.relancer{background:var(--adia-warning-bg);color:var(--adia-warning-text)}
+  .vide{margin:16px 0 0;padding:24px;background:var(--adia-card);border:1px dashed var(--champ);border-radius:var(--adia-radius);color:var(--adia-text-2);max-width:none}
+  .vide b{display:block;font-size:1.125rem;line-height:1.5rem;color:var(--adia-text);margin-bottom:4px}
+  .vide ol{margin:12px 0 0;padding-left:20px;max-width:70ch}
+  .vide li{margin-top:6px}
+
+  dialog{border:0;border-radius:var(--adia-radius-lg);padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);color:inherit;box-shadow:0 2px 6px rgba(22,33,46,.08),0 24px 60px rgba(10,32,54,.28)}
+  dialog::backdrop{background:rgba(10,32,54,.5)}
+  dialog form{display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-height:calc(100dvh - 24px)}
+  dialog h2{padding:20px 24px 0;font-size:1.125rem;line-height:1.5rem}
+  dialog .ident{margin:0;padding:2px 24px 8px;font-size:0.875rem;line-height:1.25rem;color:var(--adia-text-2)}
+  dialog .dedans{overflow:auto;padding:4px 24px 20px;display:grid;gap:12px}
+  dialog .deux{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .champ{display:grid;gap:4px;font-size:0.875rem;line-height:1.25rem;font-weight:600;color:var(--adia-text-2)}
+  .champ input,.champ select{min-height:48px;border:1px solid var(--champ);border-radius:var(--adia-radius-sm);padding:0 12px;font-size:1rem;font-weight:400;color:var(--adia-text);background:#fff;width:100%}
+  .champ small{font-weight:400;color:var(--adia-muted)}
+  dialog .pied{display:flex;gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--adia-separator);background:var(--adia-surface-alt)}
+  dialog .pied .bouton{flex:1 1 0}
+  dialog .pied .bouton.danger{flex:0 0 auto}
+
+  /* Ce qui vient d'être fait, avec « Annuler » */
+  .annonce{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:8px;
+    background:var(--adia-header-deep);color:#fff;border-radius:var(--adia-radius-sm);padding:6px 8px 6px 16px;box-shadow:0 8px 28px rgba(10,32,54,.3);max-width:calc(100vw - 24px);font-size:0.875rem;line-height:1.25rem}
+  .annonce button{appearance:none;border:0;background:rgba(255,255,255,.14);color:#fff;font-weight:700;border-radius:var(--adia-radius-xs);min-height:40px;padding:0 14px;cursor:pointer;white-space:nowrap}
+  .annonce button:hover{background:rgba(255,255,255,.24)}
+  .annonce :focus-visible{outline-color:#fff}
+
+  @media (max-width:760px){
+    .haut{flex-wrap:wrap}
+    .haut nav{flex:1 0 100%;justify-content:flex-start}
+    main{padding:16px 12px calc(96px + env(safe-area-inset-bottom))}
+    .arrivee{padding:16px}
+    .arrivee .gestes .bouton{flex:1 1 100%}
+    .chiffres{grid-template-columns:1fr}
+    .chiffres div{border-left:0;border-top:1px solid var(--adia-separator)}
+    .chiffres div:first-child{border-top:0}
+    .ligne{grid-template-columns:minmax(0,1fr) auto;padding:12px 16px}
+    .ligne .gestes{grid-column:1 / -1;justify-content:flex-start}
+    dialog .deux{grid-template-columns:1fr}
+  }
+  @media (prefers-reduced-motion:reduce){ *,*::before,*::after{animation:none !important;transition:none !important} }
+  @media print{ .haut nav,.arrivee,.filtres,.gestes,.annonce{display:none !important} body{background:#fff} .liste,.chiffres{box-shadow:none} }
+</style>
+</head>
+<body>
+
+<header class="haut">
+  <img src="icon-192.png" alt="">
+  <div class="titre"><h1>ADIA Fiches</h1><span>Suivi des devis</span></div>
+  <nav aria-label="Autres pages">
+    <a href="tableau.html">Patients du jour</a>
+    <a href="manuel.html#devis-imprimes">Manuel</a>
+  </nav>
+</header>
+
+<main>
+  <section class="arrivee" id="arrivee" aria-labelledby="arriveeTitre">
+    <h2 id="arriveeTitre" hidden>Devis qui attend dans le Connecteur</h2>
+    <div id="arriveeCorps" aria-live="polite"><p class="calme">Lecture du Connecteur…</p></div>
+    <p class="msg" id="arriveeMsg" role="alert"></p>
+  </section>
+
+  <dl class="chiffres" aria-label="Où en sont les devis">
+    <div><dt>En attente de réponse</dt><dd id="nAttente">0</dd></div>
+    <div id="caseRelance"><dt>À relancer</dt><dd id="nRelance">0</dd></div>
+    <div><dt id="moisTitre">Reçus ce mois&#8209;ci</dt><dd id="nMois">0</dd></div>
+  </dl>
+
+  <div class="tete">
+    <div>
+      <h2 id="suiviTitre">Devis suivis</h2>
+      <p class="sous" id="partageTexte"></p>
+    </div>
+    <button type="button" class="lien" id="partageBtn" hidden>Autoriser l’accès au dossier</button>
+  </div>
+  <div class="filtres" role="group" aria-label="Devis affichés" data-acces-libre>
+    <button type="button" data-filtre="attente" aria-pressed="true">En attente</button>
+    <button type="button" data-filtre="relancer" aria-pressed="false">À relancer</button>
+    <button type="button" data-filtre="accepte" aria-pressed="false">Acceptés</button>
+    <button type="button" data-filtre="clos" aria-pressed="false">Refusés ou sans suite</button>
+    <button type="button" data-filtre="tous" aria-pressed="false">Tous</button>
+    <input id="cherche" type="search" placeholder="Nom, prénom ou n° de dossier" aria-label="Chercher un devis par nom, prénom ou numéro de dossier" autocomplete="off">
+  </div>
+  <ul class="liste" id="liste" aria-labelledby="suiviTitre"></ul>
+  <div class="vide" id="vide" hidden></div>
+</main>
+
+<dialog id="dlg" aria-labelledby="dlgTitre">
+  <form method="dialog" id="dlgForm" novalidate>
+    <div>
+      <h2 id="dlgTitre">Corriger le devis</h2>
+      <p class="ident" id="dlgQui"></p>
+    </div>
+    <div class="dedans">
+      <label class="champ">Montant du devis, en euros <small>Facultatif. Il sert à suivre les sommes présentées et acceptées.</small>
+        <input id="fMontant" inputmode="decimal" autocomplete="off" placeholder="1250,50" aria-describedby="dlgMsg"></label>
+      <div class="deux" id="fReponseBloc">
+        <label class="champ">Réponse du patient
+          <select id="fEtat">
+            <option value="presente">En attente</option>
+            <option value="accepte">Accepté</option>
+            <option value="refuse">Refusé</option>
+            <option value="sans-suite">Sans suite</option>
+          </select></label>
+        <label class="champ"><span id="fDepuisNom">Date de la réponse</span><input id="fDepuis" type="date"></label>
+      </div>
+      <label class="champ" id="fRelanceBloc">Dernière relance <small>Facultatif. Le devis redevient « à relancer » 15 jours après.</small><input id="fRelance" type="date"></label>
+      <label class="champ">Note <small>Facultatif, 200 caractères au plus.</small><input id="fNote" maxlength="200" autocomplete="off"></label>
+      <p class="msg" id="dlgMsg" role="alert"></p>
+    </div>
+    <div class="pied">
+      <button type="button" class="bouton danger" id="fRetirer">Retirer du suivi</button>
+      <button type="button" class="bouton" id="fAnnuler">Annuler</button>
+      <button type="submit" class="bouton plein">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="annonce" id="annonce" role="status" hidden><span id="annonceTexte"></span><button type="button" id="annonceAnnuler">Annuler</button></div>
+
+<script src="devis-recus.js"></script>
+<script>
+(function(){
+  "use strict";
+  var V=window.ADIADevisRecus, $=function(id){ return document.getElementById(id); };
+  var filtre="attente", attendu={ etat:"" }, occupe=false;
+  /* Le Connecteur n'existe que sous Windows. Ailleurs, on ne l'appelle pas : le navigateur demanderait
+     l'accès au réseau local pour rien. (« localhost » : poste d'essai, avec un Connecteur d'essai.) */
+  var avecConnecteur=/Windows/.test(navigator.userAgent) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+
+  function esc(t){ return String(t==null?"":t).replace(/[&<>"]/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+  function euros(n){ return Number(n).toLocaleString("fr-FR",{ style:"currency", currency:"EUR" }); }
+  function jourCourt(iso){ try{ return new Date(iso+"T12:00:00").toLocaleDateString("fr-FR",{ day:"numeric", month:"short", year:"numeric" }); }catch(e){ return iso; } }
+  function heure(recu){ return recu.slice(11,13).replace(/^0/,"")+" h "+recu.slice(14,16); }
+  function aujourdhui(){ var d=new Date(); return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2); }
+  function nomComplet(d){ return (d.nom+" "+(d.prenom||"")).trim(); }
+  function quand(recu){ var j=recu.slice(0,10); return (j===aujourdhui() ? "aujourd’hui" : "le "+jourCourt(j))+" à "+heure(recu); }
+
+  /* Licence expirée ou retirée : on consulte le suivi et on rouvre les devis, rien de plus.
+     Le devis qui attend reste dans le Connecteur jusqu'au retour de la licence. */
+  function lectureSeule(){
+    try{ var A=window.ADIA_ACCES; return !!A && A.evaluer(A.etat()).acces==="lecture"; }catch(e){ return false; }
+  }
+
+  /* ---------- le devis qui attend dans le Connecteur ---------- */
+  function msgArrivee(t, bon){ $("arriveeMsg").textContent=t||""; $("arriveeMsg").classList.toggle("bon", !!bon); }
+  function calme(titre, texte, bouton){
+    return '<p class="calme"><b>'+titre+'</b>'+texte+'</p>'+(bouton ? '<div class="gestes" data-acces-libre><button type="button" class="bouton petit" id="aVerifier">Vérifier maintenant</button></div>' : '');
+  }
+  function afficherArrivee(){
+    var c=$("arriveeCorps"), a=attendu, h="";
+    $("arrivee").classList.toggle("la", a.etat==="devis");
+    if(a.etat==="devis"){
+      var d=a.devis;
+      h='<p class="quand">Devis imprimé '+esc(quand(d.recu))+(d.logiciel ? ", depuis "+esc(d.logiciel) : "")+'</p>'
+       +'<p class="patient">'+esc(nomComplet(d))+'</p>'
+       +'<p class="detail">Dossier n° '+esc(d.dossier)+(/^\d{4}-\d\d-\d\d$/.test(d.naissance) ? ' · né(e) le '+esc(d.naissance.split("-").reverse().join("/")) : '')+' · patient confirmé dans le Connecteur</p>'
+       +(lectureSeule()
+          ? '<div class="gestes"><button type="button" class="bouton" id="aVoir">Voir le devis</button></div>'
+           +'<p class="suite">Lecture seule : ce devis attend dans le Connecteur. Il pourra être classé dès que la licence sera de nouveau active.</p>'
+          : '<div class="gestes"><button type="button" class="bouton plein" id="aClasser">Classer dans son dossier</button>'
+           +'<button type="button" class="bouton" id="aVoir">Voir le devis</button>'
+           +'<button type="button" class="lien" id="aRenvoyer">Ce n’est pas ce patient</button></div>')
+       +(a.restants ? '<p class="suite">'+(a.restants===1 ? "Un autre devis attend ensuite." : a.restants+" autres devis attendent ensuite.")+'</p>' : '');
+    }
+    else if(a.etat==="vide") h=calme("Aucun devis n’attend.", "Imprimez le devis sur l’imprimante « ADIA Devis », puis confirmez le patient dans la fenêtre du Connecteur : il apparaîtra ici.", true);
+    else if(a.etat==="ancien") h=calme("Le Connecteur de ce poste ne reçoit pas encore les devis.", "Il faut le Connecteur ADIA 0.7 ou plus récent. Le suivi ci-dessous reste utilisable.", true);
+    else if(a.etat==="illisible") h=calme("Un devis attend, mais sa fiche est incomplète.", "Dans la fenêtre du Connecteur, retirez ce devis puis imprimez-le de nouveau.", true);
+    else if(a.etat==="absent" && avecConnecteur) h=calme("Connecteur ADIA non trouvé sur ce poste.", "Vérifiez qu’il est lancé et que Chrome autorise l’accès au réseau local. Le suivi ci-dessous reste utilisable.", true);
+    else if(a.etat==="absent") h=calme("Les devis arrivent sur un poste Windows.", "C’est là que le Connecteur ADIA les reçoit. Ici, vous consultez et tenez le suivi.", false);
+    else h='<p class="calme">Lecture du Connecteur…</p>';
+    c.innerHTML=h;
+  }
+  var lecture=0;
+  async function lireConnecteur(){
+    if(!avecConnecteur){ attendu={ etat:"absent" }; afficherArrivee(); return; }
+    if(occupe) return;
+    var n=++lecture, a=await V.attendu();
+    if(n!==lecture || occupe) return;
+    var meme=a.etat===attendu.etat && (a.etat!=="devis" || (a.devis.id===attendu.devis.id && a.restants===attendu.restants));
+    attendu=a;
+    if(!meme) afficherArrivee();
+  }
+  async function geste(bouton, faire){
+    if(occupe) return; occupe=true; msgArrivee("");
+    [].forEach.call($("arriveeCorps").querySelectorAll("button"), function(b){ b.disabled=true; });
+    try{ await faire(); }catch(e){ msgArrivee(String((e && e.message) || e)); }
+    occupe=false; attendu={ etat:"" }; await lireConnecteur(); if(!attendu.etat) afficherArrivee();
+  }
+  $("arriveeCorps").addEventListener("click", function(e){
+    var b=e.target.closest("button"); if(!b || b.disabled) return;
+    if(b.id==="aVerifier"){ msgArrivee(""); attendu={ etat:"" }; afficherArrivee(); lireConnecteur(); return; }
+    if(attendu.etat!=="devis") return;
+    var d=attendu.devis;
+    if(b.id==="aVoir"){
+      /* L'onglet est ouvert tout de suite (sinon le navigateur le bloque), le PDF y arrive ensuite. */
+      var w=window.open("", "_blank");
+      V.apercu(d.id).then(function(pdf){ var u=URL.createObjectURL(pdf); if(w) w.location.href=u; else location.href=u; setTimeout(function(){ URL.revokeObjectURL(u); }, 120000); })
+        .catch(function(x){ if(w) w.close(); msgArrivee(String(x.message||x)); });
+      return;
+    }
+    if(lectureSeule()) return;
+    if(b.id==="aClasser") geste(b, async function(){
+      var l=await V.classer(d);
+      afficher(); partager();
+      ouvrirCorrection(l.id, true);
+    });
+    if(b.id==="aRenvoyer"){
+      if(!confirm("Renvoyer ce devis dans la fenêtre du Connecteur ?\n\nIl n’est pas classé. Le secrétariat pourra y choisir le bon patient.")) return;
+      geste(b, async function(){ await V.renvoyer(d.id); annoncer("Devis renvoyé au Connecteur : choisissez-y le bon patient."); });
+    }
+  });
+
+  /* ---------- le suivi ---------- */
+  function visibles(){
+    var mots=$("cherche").value, l=mots.trim() ? V.chercher(mots) : V.liste();
+    if(mots.trim()) return l;                                   // une recherche porte sur tout le suivi
+    return l.filter(function(d){
+      if(filtre==="attente") return d.etat==="presente";
+      if(filtre==="relancer") return V.aRelancer(d);
+      if(filtre==="accepte") return d.etat==="accepte";
+      if(filtre==="clos") return d.etat==="refuse" || d.etat==="sans-suite";
+      return true;
+    });
+  }
+  function ligne(d){
+    var relancer=V.aRelancer(d), puce, gestes="", lu=lectureSeule();
+    if(d.etat==="presente"){
+      var j=V.joursDepuis(d.relance>d.depuis ? d.relance : d.depuis);
+      puce=relancer ? '<span class="puce relancer">À relancer · '+j+' jours sans réponse</span>'
+                    : '<span class="puce">En attente'+(d.relance ? " · relancé le "+esc(jourCourt(d.relance)) : "")+'</span>';
+      if(!lu) gestes='<button type="button" class="bouton petit" data-faire="accepte">Accepté</button><button type="button" class="bouton petit" data-faire="refuse">Refusé</button>'
+            +(relancer ? '<button type="button" class="bouton petit" data-faire="relance">Relance faite</button>' : '');
+    }
+    else puce='<span class="puce '+(d.etat==="accepte" ? "accepte" : "")+'">'+esc(V.NOMS[d.etat])+' le '+esc(jourCourt(d.depuis))+'</span>';
+    return '<li class="ligne" data-id="'+d.id+'">'
+      +'<div class="qui"><b>'+esc(nomComplet(d))+'</b><small>Dossier n° '+esc(d.dossier)+' · devis du '+esc(jourCourt(d.recu.slice(0,10)))+'</small>'
+      +(d.note ? '<small class="note">'+esc(d.note)+'</small>' : '')+puce+'</div>'
+      +'<div class="somme">'+(d.montant==="" ? (lu ? "" : '<button type="button" class="lien" data-faire="corriger">Ajouter le montant</button>') : esc(euros(d.montant)))+'</div>'
+      +'<div class="gestes">'+gestes+'<button type="button" class="lien" data-faire="voir">Voir le devis</button>'+(lu ? "" : '<button type="button" class="lien" data-faire="corriger">Corriger</button>')+'</div></li>';
+  }
+  function afficher(){
+    var tout=V.liste(), l=visibles(), attente=tout.filter(function(d){ return d.etat==="presente"; }), relance=tout.filter(function(d){ return V.aRelancer(d); });
+    var somme=0, sans=0; attente.forEach(function(d){ if(d.montant==="") sans++; else somme+=d.montant; });
+    $("nAttente").innerHTML=attente.length+(attente.length && sans<attente.length ? '<small>'+esc(euros(somme))+(sans ? " · "+sans+" sans montant" : "")+'</small>' : "");
+    $("nRelance").innerHTML=relance.length+(relance.length ? '<small>plus de '+V.RELANCE+' jours sans réponse</small>' : "");
+    $("caseRelance").classList.toggle("alerte", relance.length>0);
+    var b=V.bilan(aujourdhui().slice(0,7));
+    $("nMois").innerHTML=b.recus+(b.recus ? '<small>'+b.acceptes+(b.acceptes>1 ? " acceptés" : " accepté")+", "+b.attente+" en attente"+'</small>' : "");
+    [].forEach.call(document.querySelectorAll(".filtres button"), function(x){ x.setAttribute("aria-pressed", String(x.dataset.filtre===filtre && !$("cherche").value.trim())); });
+    $("liste").innerHTML=l.map(ligne).join("");
+    var v=$("vide"); v.hidden=l.length>0;
+    if(!l.length){
+      if(!tout.length) v.innerHTML='<b>Aucun devis suivi pour le moment.</b>Voici comment un devis arrive ici :<ol><li>Dans le logiciel du cabinet, imprimez le devis sur l’imprimante « ADIA Devis ».</li><li>Dans la fenêtre du Connecteur ADIA, vérifiez le patient proposé et confirmez-le.</li><li>Sur cette page, touchez « Classer dans son dossier » : le PDF est rangé chez le patient et une ligne de suivi apparaît.</li></ol>';
+      else if($("cherche").value.trim()) v.innerHTML='<b>Aucun devis pour cette recherche.</b>Vérifiez l’orthographe, ou cherchez par numéro de dossier.';
+      else v.innerHTML={ attente:'<b>Aucun devis en attente de réponse.</b>Tous les devis suivis ont une réponse.', relancer:'<b>Aucun devis à relancer.</b>Un devis apparaît ici après '+V.RELANCE+' jours sans réponse.',
+                         accepte:'<b>Aucun devis accepté pour le moment.</b>', clos:'<b>Aucun devis refusé ou sans suite.</b>', tous:'' }[filtre];
+    }
+  }
+  document.querySelector(".filtres").addEventListener("click", function(e){ var b=e.target.closest("button[data-filtre]"); if(!b) return; filtre=b.dataset.filtre; $("cherche").value=""; afficher(); });
+  $("cherche").addEventListener("input", afficher);
+
+  /* Ce qui vient d'être fait reste annulable une dizaine de secondes. */
+  var defaire=null, minuterie=0;
+  function annoncer(t, retour){
+    clearTimeout(minuterie); defaire=retour||null;
+    $("annonceTexte").textContent=t; $("annonceAnnuler").hidden=!retour; $("annonce").hidden=false;
+    minuterie=setTimeout(function(){ $("annonce").hidden=true; defaire=null; }, 10000);
+  }
+  $("annonceAnnuler").addEventListener("click", function(){ var f=defaire; defaire=null; clearTimeout(minuterie); $("annonce").hidden=true; if(f){ try{ f(); }catch(e){} afficher(); partager(); } });
+
+  $("liste").addEventListener("click", function(e){
+    var b=e.target.closest("button[data-faire]"); if(!b) return;
+    var id=b.closest(".ligne").dataset.id, d=V.trouver(id), quoi=b.dataset.faire; if(!d) return afficher();
+    if(quoi==="corriger") return ouvrirCorrection(id);
+    if(quoi==="voir") return voirClasse(d);
+    var avant={ etat:d.etat, depuis:d.depuis, relance:d.relance }, retour=function(){ V.modifier(id, { etat:avant.etat }); V.modifier(id, { depuis:avant.depuis, relance:avant.relance }); };
+    try{
+      if(quoi==="relance"){ V.modifier(id, { relance:aujourdhui() }); annoncer(nomComplet(d)+" : relance notée aujourd’hui.", retour); }
+      else{ V.modifier(id, { etat:quoi }); annoncer(nomComplet(d)+" : devis "+(quoi==="accepte" ? "accepté" : "refusé")+".", retour); }
+    }catch(x){ annoncer(String(x.message||x)); }
+    afficher(); partager();
+  });
+  async function voirClasse(d){
+    var w=window.open("", "_blank");
+    try{
+      var f=await V.fichierClasse(d);
+      if(!f){ if(w) w.close(); annoncer("Ouvrez-le depuis le dossier n° "+d.dossier+" : « "+(d.fichier||"Devis")+" »."); return; }
+      var u=URL.createObjectURL(new Blob([f], { type:"application/pdf" })); if(w) w.location.href=u; else location.href=u;
+      setTimeout(function(){ URL.revokeObjectURL(u); }, 120000);
+    }catch(x){ if(w) w.close(); annoncer(String(x.message||x)); }
+  }
+
+  /* ---------- corriger une ligne ---------- */
+  var enCorrection="", court=false;
+  function nomDate(){ var e=$("fEtat").value; $("fReponseBloc").hidden=court; $("fDepuisNom").textContent={ presente:"Date du devis", accepte:"Date de l’accord", refuse:"Date du refus", "sans-suite":"Classé sans suite le" }[e]; $("fDepuis").disabled=e==="presente"; $("fRelanceBloc").hidden=court || e!=="presente"; }
+  function ouvrirCorrection(id, surMontant){
+    var d=V.trouver(id); if(!d) return;
+    enCorrection=id;
+    /* Juste après le classement : seulement le montant et la note. Le reste se corrige depuis la ligne. */
+    $("dlgTitre").textContent=surMontant ? "Devis classé dans le dossier n° "+d.dossier : "Corriger le devis";
+    $("dlgQui").textContent=nomComplet(d)+(surMontant ? "" : " · dossier n° "+d.dossier)+" · devis du "+jourCourt(d.recu.slice(0,10));
+    $("fAnnuler").textContent=surMontant ? "Plus tard" : "Annuler"; court=!!surMontant;
+    $("fMontant").value=d.montant==="" ? "" : String(d.montant).replace(".",",");
+    $("fEtat").value=d.etat; $("fDepuis").value=d.depuis; $("fDepuis").max=aujourdhui(); $("fRelance").value=d.relance; $("fRelance").max=aujourdhui(); $("fRelance").min=d.recu.slice(0,10);
+    $("fNote").value=d.note; $("dlgMsg").textContent=""; $("fRetirer").hidden=!!surMontant; nomDate();
+    $("dlg").showModal(); $("fMontant").focus();
+  }
+  $("fEtat").addEventListener("change", function(){ var d=V.trouver(enCorrection); if(d) $("fDepuis").value=this.value===d.etat ? d.depuis : (this.value==="presente" ? d.recu.slice(0,10) : aujourdhui()); nomDate(); });
+  $("fAnnuler").addEventListener("click", function(){ $("dlg").close(); });
+  $("dlgForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var d=V.trouver(enCorrection); if(!d){ $("dlg").close(); return afficher(); }
+    var avant=JSON.stringify(d);
+    try{
+      V.modifier(d.id, { montant:$("fMontant").value });
+      V.modifier(d.id, { etat:$("fEtat").value });
+      if($("fEtat").value==="presente") V.modifier(d.id, { relance:$("fRelance").value });
+      else V.modifier(d.id, { depuis:$("fDepuis").value });
+      V.modifier(d.id, { note:$("fNote").value });
+    }catch(x){
+      var o=JSON.parse(avant); try{ V.modifier(d.id, { montant:o.montant, etat:o.etat, note:o.note }); V.modifier(d.id, { depuis:o.depuis, relance:o.relance }); }catch(y){}
+      $("dlgMsg").textContent=String(x.message||x); return;
+    }
+    $("dlg").close(); afficher(); partager();
+  });
+  $("fRetirer").addEventListener("click", function(){
+    var d=V.retirer(enCorrection); $("dlg").close(); afficher(); partager();
+    if(d) annoncer(nomComplet(d)+" : retiré du suivi. Le PDF reste dans son dossier.", function(){ V.remettre(d); });
+  });
+
+  /* ---------- le suivi commun aux postes ---------- */
+  function direPartage(r){
+    var t={ oui:"Suivi commun aux postes du cabinet, par le dossier des patients. Rien ne passe par internet.",
+            non:"Suivi gardé sur ce poste. Pour le partager, réglez « Postes du cabinet » dans « Patients du jour ».",
+            impossible:"Suivi gardé sur ce poste : ce navigateur ne sait pas lire le dossier du serveur.",
+            choisir:"Suivi gardé sur ce poste. Pour le partager, choisissez le dossier des patients dans « Patients du jour ».",
+            autoriser:"Le suivi commun attend votre accord pour lire le dossier des patients.",
+            panne:"Le dossier des patients ne répond pas : le suivi reste sur ce poste et repartira dès qu’il sera de retour." }[r.etat]||"";
+    $("partageTexte").textContent=t; $("partageBtn").hidden=r.etat!=="autoriser";
+  }
+  async function partager(demander){ var r=await V.synchroniser(demander); direPartage(r); if(r.change && !$("dlg").open) afficher(); }
+  $("partageBtn").addEventListener("click", function(){ partager(true); });
+
+  afficher(); afficherArrivee(); lireConnecteur(); partager();
+  setInterval(function(){ if(document.visibilityState!=="visible") return; if(attendu.etat!=="absent") lireConnecteur(); partager(); }, 20000);
+  document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible"){ lireConnecteur(); partager(); afficher(); } });
+  window.addEventListener("storage", function(e){ if(e.key===V.CLE && !$("dlg").open) afficher(); });
+
+  if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
+    window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
+  }
+})();
+</script>
+</body>
+</html>

@@ -65,6 +65,8 @@
   .partage.a-faire{background:var(--adia-warning-bg);color:var(--adia-warning-text);padding:10px 12px;margin-top:10px}
   .partage.a-faire u{color:inherit}
   .partage u{color:var(--adia-action);font-weight:600;text-underline-offset:3px}
+  a.partage{text-decoration:none;margin-top:0}
+  a.partage b{color:var(--adia-warning-text);font-weight:600}
   .ou-patient{display:none !important}
   /* Sans patient choisi : ce qu'est cette page, et par où commencer */
   .accueil h2{margin-bottom:4px}
@@ -366,6 +368,7 @@
       <h2 id="titreListe">Patients du jour</h2>
       <p id="dateJour"></p>
       <button type="button" class="partage" id="etatPartage"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="12" height="9" rx="1.5"/><path d="M6 17h6M9 13v4M18 9h3v11h-7"/></svg><span id="etatPartageTexte"></span></button>
+      <a class="partage" id="lienDevis" href="devis-recus.html"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h4"/></svg><span><u>Suivi des devis</u><span id="lienDevisEtat"></span></span></a>
     </div>
     <div class="jours" role="group" aria-label="Jours affichés">
       <button type="button" data-jours="jour" aria-pressed="true">Aujourd’hui</button>
@@ -552,6 +555,7 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
 <script src="patients.js"></script>
 <script src="partage.js"></script>
 <script src="reprise.js"></script>
+<script src="devis-recus.js"></script>
 <script>
 (function(){
   "use strict";
@@ -565,6 +569,15 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
 
   /* Les fiches reviennent ici (et non à l'accueil par exercice) tant que le tableau de bord est utilisé sur ce poste. */
   try{ localStorage.setItem("adia-tableau-retour","1"); }catch(e){}
+
+  /* « Suivi des devis » : combien attendent une relance, d'après ce que ce poste garde. Le Connecteur n'est pas interrogé ici. */
+  function direDevis(){
+    var D=window.ADIADevisRecus, n=0, a=0; if(!D) return;
+    try{ D.liste().forEach(function(d){ if(D.aRelancer(d)) n++; else if(d.etat==="presente") a++; }); }catch(e){}
+    $("lienDevisEtat").innerHTML=n ? ' · <b>'+n+' à relancer</b>' : (a ? " · "+a+" en attente de réponse" : "");
+  }
+  direDevis(); window.addEventListener("storage", function(e){ if(window.ADIADevisRecus && e.key===ADIADevisRecus.CLE) direDevis(); });
+  document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible") direDevis(); });
 
   function fermerMenu(){ $("menu").classList.remove("ouvert"); $("menuBtn").setAttribute("aria-expanded", "false"); }
   document.addEventListener("click", function(e){ if(!e.target.closest("#menu,#menuBtn")) fermerMenu(); });
