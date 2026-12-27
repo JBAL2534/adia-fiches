@@ -153,7 +153,29 @@
       return '<!DOCTYPE html>\n'+doc.documentElement.outerHTML;
     }catch(e){ return html; }
   }
+  /* Le plan est écrit dans la page sous la forme « window.__FICHE_DATA__={…}; ». Un texte du plan contenant
+     une balise de fin de script fermait ce bloc : dans la copie rangée au dossier, la suite devenait du code de page, exécuté
+     à l'ouverture. On repère donc le bloc exactement (du « { » à son « } », sans se fier à un « }; » écrit
+     dans un texte), puis chaque « < » y est réécrit « \u003c » : c'est le même texte pour le navigateur,
+     mais ce n'est plus une balise. */
+  function blocDonnees(html){
+    var m=/window\.__FICHE_DATA__\s*=\s*/.exec(html); if(!m) return null;
+    var i=m.index+m[0].length; if(html.charAt(i)!=="{") return null;
+    for(var k=i, prof=0, chaine=false; k<html.length; k++){
+      var c=html.charAt(k);
+      if(chaine){ if(c==="\\") k++; else if(c==='"') chaine=false; }
+      else if(c==='"') chaine=true;
+      else if(c==="{" || c==="[") prof++;
+      else if((c==="}" || c==="]") && --prof===0) return [i, k+1];
+    }
+    return null;
+  }
+  function protegerDonnees(html){
+    var b=blocDonnees(html); if(!b) return html;
+    return html.slice(0,b[0])+html.slice(b[0],b[1]).replace(/</g,"\\u003c")+html.slice(b[1]);
+  }
   async function classerHtml(html){
+    html=protegerDonnees(String(html));
     var dossier=dossierNow(), nom=nomNow();
     var safe=(nom||dossier||'plan').replace(/[\\/:*?"<>|]/g,' ').replace(/\s+/g,' ').trim();
     var base='Plan de traitement'+(safe?' - '+safe:'');
@@ -161,7 +183,7 @@
     // navigateur) + le Word premium (à lire / imprimer), reconstruit depuis les
     // données sérialisées du plan.
     var data=null;
-    try{ var m=html.match(/window\.__FICHE_DATA__\s*=\s*(\{[\s\S]*?\});/); if(m) data=JSON.parse(m[1]); }catch(e){}
+    try{ var bloc=blocDonnees(html); if(bloc) data=JSON.parse(html.slice(bloc[0],bloc[1])); }catch(e){}
     var files=[{ name: base+'.html', body: copieAutonome(html, dossier), ct: 'text/html' }];
     // Plan encore vide (aucun acte sur une dent, aucune séance, aucun complément) : le Word ne servirait
     // à rien — typiquement le secrétariat qui ouvre le dossier. On ne dépose alors que la version ré-ouvrable.

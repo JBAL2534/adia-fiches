@@ -487,7 +487,7 @@
 (function(){
   "use strict";
   var page = (location.pathname.split("/").pop() || "").toLowerCase();
-  if(!/^(plan-|fiche-|devis-|labo-|consignes-|tracabilite|liaison-|passeport-)/.test(page)) return;
+  if(!/^(plan-|fiche-|devis-(?!recus)|labo-|consignes-|tracabilite|liaison-|passeport-)/.test(page)) return;      // « devis-recus » : une liste, pas la fiche d'un patient
   var EX = /omnipratique/.test(page) || /[?&]profil=omni\b/.test(location.search) ? "omni" : "implanto";
   var REPERE = "adia-place-" + EX, PROPRIO = EX === "omni" ? /^adia-srv-omni(plan)?-proprietaire$/ : /^adia-srv-(plan-)?proprietaire$/;
   var S = Storage.prototype, lireS = S.getItem, poserS = S.setItem, retirerS = S.removeItem;
