@@ -108,7 +108,7 @@
     });
 
     function noter(id, champs){ var x=P.etat(); x.liste.forEach(function(p){ if(p.id===id) Object.keys(champs).forEach(function(k){ p[k]=champs[k]; }); }); P.poser(x); }
-    function entame(p){ return !!p.reserve || P.avancement(p).some(function(d){ return d.fait && !d.ailleurs && (d.id==="plan"||d.id==="fiche"); }); }
+    function entame(p){ return !!p.reserve || P.avancement(p).some(function(d){ return d.entame || (d.fait && !d.ailleurs && (d.id==="plan"||d.id==="fiche")); }); }
     var entameAilleurs={};
     fichiers.forEach(function(f){ Object.keys(f.faits||{}).forEach(function(k){ if(Array.isArray(f.faits[k]) && (f.faits[k].indexOf("plan")>=0 || f.faits[k].indexOf("fiche")>=0)) entameAilleurs[suivre(s.fusions,k)]=1; }); });
     function appliquer(p, r, maj){

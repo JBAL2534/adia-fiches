@@ -477,3 +477,82 @@
   };
   window.addEventListener("beforeunload", function(e){ if(enAttente()){ e.preventDefault(); e.returnValue = ""; } });
 })();
+
+/* ---------- Une fenêtre = un patient ----------
+   Toutes les fenêtres du poste partagent les mêmes places (un patient « en service » par exercice). Si un autre
+   patient est mis en service ailleurs — autre onglet, appli installée, retour en arrière du navigateur —,
+   la fenêtre restée sur l'ancien écrirait chez le nouveau. Un repère (« adia-place-omni », « adia-place-implanto »)
+   change à chaque changement de patient (patients.js, ou la fiche elle-même quand on y change de dossier).
+   Une fiche dont le repère n'est plus le bon n'écrit plus rien et le dit. */
+(function(){
+  "use strict";
+  var page = (location.pathname.split("/").pop() || "").toLowerCase();
+  if(!/^(plan-|fiche-|devis-(?!recus)|labo-|consignes-|tracabilite|liaison-|passeport-)/.test(page)) return;      // « devis-recus » : une liste, pas la fiche d'un patient
+  var EX = /omnipratique/.test(page) || /[?&]profil=omni\b/.test(location.search) ? "omni" : "implanto";
+  var REPERE = "adia-place-" + EX, PROPRIO = EX === "omni" ? /^adia-srv-omni(plan)?-proprietaire$/ : /^adia-srv-(plan-)?proprietaire$/;
+  var S = Storage.prototype, lireS = S.getItem, poserS = S.setItem, retirerS = S.removeItem;
+  function local(o){ try { return o === window.localStorage; } catch(e){ return false; } }
+  function lire(c){ try { return lireS.call(window.localStorage, c); } catch(e){ return null; } }
+  function service(){                                                  // le patient en service, d'après la liste du poste
+    try { var e = JSON.parse(lire("adia-patients-v1")), q = null; e.liste.forEach(function(p){ if(p.id === e.actif[EX]) q = p; }); return q; } catch(x){ return null; }
+  }
+  function nom(p){ return p ? [p.nom, p.prenom].filter(Boolean).join(" ").trim() : ""; }
+  /* Le patient que cette page affiche, lu là où elle le range. */
+  function affiche(){
+    var plan = EX === "omni" ? "omni_plan_current" : "bitton_fiche_current", fiche = EX === "omni" ? "omni-fiche-v1" : "fiche-intervention-v1", o = {};
+    try { o = /^(plan-|devis-)/.test(page) ? (JSON.parse(lire(plan)) || {}).p || {} : JSON.parse(lire(fiche)) || {}; } catch(e){}
+    return { nom: nom(o), dossier: String(o.dossier || "").trim() };
+  }
+  function plat(t){ return String(t || "").replace(/\s+/g, " ").trim().toLowerCase(); }
+  function pareil(a, b){ return a.dossier && b.dossier ? a.dossier === b.dossier : plat(a.nom) === plat(b.nom); }
+  var mien = lire(REPERE), moi = affiche(), liste = service(), perimee = false, cadre = null;
+  var monNom = moi.nom, monId = liste && pareil(moi, { nom: nom(liste), dossier: liste.dossier }) ? liste.id : null;
+
+  function verifier(){
+    if(!perimee && lire(REPERE) !== mien){ perimee = true; setTimeout(function(){ montrer(); setInterval(montrer, 1000); }, 400); }      // l’arrêt est immédiat ; le message attend que le nouveau patient soit en place, et il est reposé si le plan redessine la page
+    return perimee;
+  }
+  /* La fiche ouverte change elle-même de patient (n° de dossier modifié, « Nouveau patient ») : les AUTRES fenêtres sont prévenues. */
+  function change(cle, valeur){
+    if(!PROPRIO.test(cle)) return;
+    var avant = lire(cle);
+    if(avant && avant !== valeur){ mien = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); try { poserS.call(window.localStorage, REPERE, mien); } catch(e){} }
+  }
+  function refuse(cle){ return !/^adia-acces/.test(cle) && verifier(); }
+  S.setItem = function(cle, valeur){
+    if(local(this)){ if(refuse(String(cle))) return; change(String(cle), String(valeur)); }
+    return poserS.call(this, cle, valeur);
+  };
+  S.removeItem = function(cle){
+    if(local(this)){ if(refuse(String(cle))) return; change(String(cle), null); }
+    return retirerS.call(this, cle);
+  };
+  /* Sans propriétaire connu, l'enregistrement automatique dans « docpatient » s'arrête de lui-même. */
+  S.getItem = function(cle){ return local(this) && PROPRIO.test(String(cle)) && verifier() ? null : lireS.call(this, cle); };
+
+  function montrer(){
+    if(!document.body || (cadre && cadre.isConnected && cadre.open)) return;
+    var la = affiche(), memes = !!(la.nom || la.dossier) && pareil(la, moi), d = document.createElement("dialog"); cadre = d;
+    d.className = "no-print noprint"; d.id = "adiaAutrePatient"; d.setAttribute("data-acces-libre", ""); d.setAttribute("aria-labelledby", "adiaAutreTitre");
+    d.style.cssText = "max-width:min(480px,calc(100vw - 32px));box-sizing:border-box;margin:auto;padding:24px;border:0;border-radius:14px;background:#fff;color:#16212e;font:400 16px/1.5 'Inter',system-ui,-apple-system,'Segoe UI',sans-serif";
+    d.innerHTML = "<style>#adiaAutrePatient::backdrop{background:rgba(10,32,54,.72)}@media print{#adiaAutrePatient{display:none!important}}"
+      + "#adiaAutrePatient button{display:block;width:100%;min-height:48px;margin:10px 0 0;padding:8px 14px;border:1px solid #123b63;border-radius:10px;background:#fff;color:#123b63;font-family:inherit;font-size:16px;font-weight:600;line-height:1.3;cursor:pointer}"
+      + "#adiaAutrePatient button.plein{background:#123b63;color:#fff}</style><h2 id='adiaAutreTitre' style='margin:0 0 8px;font-size:20px;line-height:1.3;color:#123b63'></h2><p style='margin:0 0 6px'></p>";
+    d.querySelector("h2").textContent = memes ? "Ce patient a été modifié dans une autre fenêtre" : "Un autre patient a été ouvert ailleurs";
+    d.querySelector("p").textContent = memes ? "Rechargez cette fenêtre pour continuer avec les bonnes informations."
+      : "Cette fenêtre " + (monNom ? "était sur " + monNom : "montre l\u2019ancien patient") + ". Elle est arrêtée pour ne rien écrire chez "
+        + (la.nom || "l\u2019autre patient") + ". Ce que vous aviez saisi avant est gardé.";
+    function bouton(texte, plein, action){ var b = document.createElement("button"); b.type = "button"; if(plein) b.className = "plein"; b.textContent = texte; b.addEventListener("click", action); d.appendChild(b); }
+    if(memes) bouton("Recharger", true, function(){ location.reload(); });
+    else {
+      if(monId) bouton("Retrouver " + (monNom || "mon patient"), true, function(){ try { sessionStorage.setItem("adia-tableau-choisi", monId); } catch(e){} location.href = "tableau.html"; });
+      bouton(la.nom ? "Continuer avec " + la.nom : "Voir le patient ouvert", !monId, function(){ location.href = location.pathname + (EX === "omni" && !/omnipratique/.test(page) ? "?profil=omni" : ""); });
+    }
+    d.addEventListener("cancel", function(e){ e.preventDefault(); });
+    document.body.appendChild(d);
+    try { d.showModal(); } catch(e){ d.setAttribute("open", ""); }
+  }
+  window.addEventListener("storage", function(e){ if(e.key === REPERE || e.key === null) verifier(); });
+  window.addEventListener("pageshow", verifier); window.addEventListener("focus", verifier);
+  document.addEventListener("visibilitychange", verifier);
+})();

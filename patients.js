@@ -94,6 +94,18 @@
     return !!(passage && (passage.nom||passage.dossier)) || !!(fi && (String(fi.date||"").trim() || String(fi.description||"").trim()))
         || !!(Array.isArray(implants) && implants.length);
   }
+  /* Pour la coche verte : le nom et le n° de dossier, déposés dès l'ouverture, ne font pas une fiche remplie.
+     (« ficheRemplie », plus prudente, reste la règle pour ne rien écraser.) */
+  function ficheRenseignee(cles, ex){
+    var E=EXERCICES[ex], fi=ficheDe(cles, ex)||{}, pa=null, a=null, i=null;
+    function l(c){ try{ return JSON.parse((cles||{})[c]||"null"); }catch(e){ return null; } }
+    function plein(t){ return Array.isArray(t) && t.length>0; }
+    pa=l(E.passage)||{}; a=l(E.fiche.replace(/-v1$/,"-actes-v1")); i=l(E.fiche.replace(/-v1$/,"-implants-v1"));
+    return !!(String(fi.date||pa.date||"").trim() || String(fi.description||pa.description||"").trim() || pa.avulsion)
+        || plein(a) || plein(i) || plein(pa.actes) || plein(pa.implants) || plein(pa.materiel) || plein(pa.prf);
+  }
+  /* Prévient les autres fenêtres que ce qui occupe les places a changé (acces.js : « Une fenêtre = un patient »). */
+  function changerRepere(ex){ localStorage.setItem("adia-place-"+ex, Date.now().toString(36)+Math.random().toString(36).slice(2,6)); }
   function identite(cles, ex){
     var pl=planDe(cles, ex), fi=ficheDe(cles, ex), p=(pl&&pl.p)||{};
     var nom=String(p.nom||"").trim(), dossier=String(p.dossier||"").trim();
@@ -115,13 +127,51 @@
     return "non";
   }
 
+  /* Le n° de dossier a été changé dans le plan (ou dans la fiche) seulement : le plan est à un patient, la fiche à un autre.
+     Chacun reprend la sienne, à sa place dans la liste et à l'écran. Rend ce qui occupe les places ensuite. */
+  function separer(ex, e){
+    var E=EXERCICES[ex], cles=photo(ex), pl=planDe(cles, ex), fi=ficheDe(cles, ex);
+    var dp=String((pl&&pl.p&&pl.p.dossier)||"").trim(), df=String((fi&&fi.dossier)||"").trim();
+    if(!dp || !df || dp===df) return cles;
+    function qui(d){ var q=null; e.liste.forEach(function(p){ if(p.exercice===ex && p.dossier===d && (!q || p.id===e.actif[ex])) q=p; }); return q; }
+    var deLaFiche=qui(df), duPlan=qui(dp), autres=E.places.filter(function(c){ return c!==E.plan; });
+    if(!deLaFiche){
+      deLaFiche={ id:nouvelId(), nom:String(fi.nom||"").trim()||"Dossier "+df, prenom:String(fi.prenom||"").trim(), dossier:df, exercice:ex, heure:"", motif:"", fiches:(ex==="omni" ? fichesParDefaut() : ""),
+        jour:aujourdhui(), origine:"fiches", praticien:praticienActif(), cree:Date.now(), modifie:Date.now(), cles:null };
+      e.liste.push(deLaFiche);
+    }
+    var siennes=(deLaFiche.cles && deLaFiche.cles[E.plan]) ? deLaFiche.cles : clesNeuves(deLaFiche, ex);
+    autres.forEach(function(c){ if(typeof cles[c]==="string") siennes[c]=cles[c]; else delete siennes[c]; });
+    deLaFiche.cles=siennes; deLaFiche.modifie=Date.now();
+    var base=(duPlan && duPlan.cles) || {}, neuve={ nom:String(pl.p.nom||"").trim(), prenom:"", dossier:dp };
+    if(duPlan){ neuve.nom=duPlan.nom; neuve.prenom=duPlan.prenom; }
+    poser(e);                    // la fiche est à l'abri chez son patient avant de quitter les places
+    changerRepere(ex);
+    autres.forEach(function(c){
+      var v=base[c]; if(typeof v!=="string" && c===E.fiche) v=JSON.stringify(neuve);
+      if(typeof v==="string") localStorage.setItem(c, v); else localStorage.removeItem(c);
+    });
+    localStorage.setItem(E.proprietaires[0], dp);
+    return photo(ex);
+  }
+  /* Pendant la saisie : la copie du patient en service suit, pour que rien ne se perde si l'on change de patient dans une fiche.
+     Seulement si le plan ET la fiche sont bien les siens ; aucun patient n'est créé ici. */
+  function garder(ex){
+    var e=etat(), p=trouver(e, e.actif[ex]); if(!p || p.reserve) return;
+    var cles=photo(ex), fi=ficheDe(cles, ex)||{}, pl=planDe(cles, ex);
+    if(!pl || !pl.p || estLui(p, cles, ex)!=="oui") return;
+    if(String(fi.dossier||"").trim()!==String(pl.p.dossier||"").trim()) return;
+    if(p.cles && JSON.stringify(p.cles)===JSON.stringify(cles)) return;
+    p.cles=cles; p.modifie=Date.now(); poser(e);
+  }
+
   /* Range dans la liste ce qui occupe les places d'un exercice.
      - c'est le patient en service : sa copie est mise à jour ;
      - c'est quelqu'un d'autre (patient saisi directement dans un plan) : il entre dans la liste ;
      - les places sont vides (« Nouveau patient » fait dans le plan) : on ne touche à rien. */
   function ranger(ex, e){
     var seul=!e; e=e||etat();
-    var cles=photo(ex), actif=trouver(e, e.actif[ex]), id=identite(cles, ex);
+    var cles=separer(ex, e), actif=trouver(e, e.actif[ex]), id=identite(cles, ex);
     var lui=actif ? estLui(actif, cles, ex) : (id.nom||id.dossier ? "non" : "vide");
     if(lui==="oui"){
       actif.cles=cles; actif.modifie=Date.now();
@@ -168,6 +218,7 @@
     p=trouver(e, id);
     if(e.actif[ex]!==p.id){
       var cles=(p.cles && p.cles[E.plan]) ? p.cles : clesNeuves(p, ex);
+      changerRepere(ex);         // avant de toucher aux places : une fiche restée ouverte ailleurs n'y écrit plus
       E.places.forEach(function(c){ if(typeof cles[c]==="string") localStorage.setItem(c, cles[c]); else localStorage.removeItem(c); });
       /* Le plan et la fiche vérifient à qui appartient ce qu'ils affichent (n° de dossier) avant d'écrire dans « docpatient ». */
       E.proprietaires.forEach(function(c){ if(p.dossier) localStorage.setItem(c, p.dossier); else localStorage.removeItem(c); });
@@ -242,6 +293,7 @@
         var o=json(doc.parPlan); if(o && o[ancienneCle] && !o[nouvelleCle]){ o[nouvelleCle]=o[ancienneCle]; delete o[ancienneCle]; localStorage.setItem(doc.parPlan, JSON.stringify(o)); }
       });
       if(enService){
+        changerRepere(ex);
         [E.plan, E.fiche].forEach(function(c){ if(typeof p.cles[c]==="string") localStorage.setItem(c, p.cles[c]); });
         E.proprietaires.forEach(function(c){ if(p.dossier) localStorage.setItem(c, p.dossier); else localStorage.removeItem(c); });
       }
@@ -259,6 +311,7 @@
     if(enService){ ranger(ex, e); p=trouver(e, id); if(!p) return null; enService=e.actif[ex]===p.id; }
     var garde={ patient:JSON.parse(JSON.stringify(p)), enService:enService, proprietaires:{} };
     if(enService){
+      changerRepere(ex);
       E.proprietaires.forEach(function(c){ garde.proprietaires[c]=lire(c); });
       E.places.concat(E.proprietaires).forEach(function(c){ localStorage.removeItem(c); });
       e.actif[ex]=null;
@@ -279,6 +332,7 @@
     e.liste.push(p);
     var enPlace=identite(photo(ex), ex);
     if(garde.enService && !e.actif[ex] && !enPlace.nom && !enPlace.dossier){
+      changerRepere(ex);
       E.places.forEach(function(c){ if(p.cles && typeof p.cles[c]==="string") localStorage.setItem(c, p.cles[c]); });
       Object.keys(garde.proprietaires||{}).forEach(function(c){ if(garde.proprietaires[c]!==null) localStorage.setItem(c, garde.proprietaires[c]); });
       e.actif[ex]=p.id;
@@ -296,7 +350,8 @@
     try{ passage=JSON.parse(cles[E.passage]||"null"); }catch(x){}
     var fige=(p.reserve && p.fige) ? p.fige : null;            // plan et fiche en réserve : on lit ce qui a été noté au moment de les y ranger
     var pa=json(CLE_PARTAGE), loin=(pa && pa.actif && pa.ailleurs && p.pid && pa.ailleurs[p.pid]) || [];      // étapes faites sur un autre poste du cabinet
-    var planIci=fige ? !!fige.plan : rempli(pl), ficheIci=fige ? !!fige.fiche : ficheRemplie(cles, ex);
+    var planIci=fige ? !!fige.plan : rempli(pl), ficheIci=fige ? !!(fige.faite===undefined ? fige.fiche : fige.faite) : ficheRenseignee(cles, ex);
+    var entamee=fige ? !!fige.fiche : ficheRemplie(cles, ex);
     var planFait=planIci || loin.indexOf("plan")>=0, ficheFaite=ficheIci || loin.indexOf("fiche")>=0;
     var clePlan=fige ? fige.clePlan : (pl&&pl.p ? [slug(pl.p.dossier), slug(pl.p.nom).toUpperCase()].join("|") : null);
     var debutFiche=p.dossier ? slug(p.dossier)+"|" : "|"+slug(p.nom).toUpperCase()+"|";
@@ -311,7 +366,7 @@
       else if(doc.apresFiche){ fait=!!(ficheFaite && p.ouverts && p.ouverts[doc.id]); if(!ficheFaite) attente="après l’intervention"; }      // ce document ne range rien : il est fait une fois ouvert depuis le tableau, intervention saisie
       var ailleurs=!fait && loin.indexOf(doc.id)>=0; if(ailleurs) fait=true;
       var enPlus=(E.enPlus||[]).indexOf(doc)>=0, impose=enPlus && implants;
-      return { id:doc.id, page:doc.page, titre:doc.titre, fait:fait, ailleurs:ailleurs, attente:fait?"":attente, impose:impose,
+      return { id:doc.id, page:doc.page, titre:doc.titre, fait:fait, ailleurs:ailleurs, attente:fait?"":attente, impose:impose, entame:doc.id==="fiche" && entamee,
                choisi:choix ? choix.indexOf(doc.id)>=0 : !enPlus };
     }).filter(function(d){ return toutes || d.choisi || d.impose || d.fait; });      // un document déjà fait reste montré, même décoché ensuite
   }
@@ -331,7 +386,7 @@
   /* Un travail a-t-il commencé pour ce patient sur ce poste ? Patient ouvert en ce moment : oui, par prudence. */
   function commence(id){
     var e=etat(), p=trouver(e, id); if(!p) return false;
-    return e.actif[p.exercice]===id || !!p.reserve || avancement(p).some(function(d){ return d.fait && !d.ailleurs; });
+    return e.actif[p.exercice]===id || !!p.reserve || avancement(p).some(function(d){ return (d.fait && !d.ailleurs) || d.entame; });
   }
 
   /* Reprend le plan et la fiche trouvés dans le dossier du patient, seulement à la place d'un plan ou d'une
@@ -355,6 +410,7 @@
     }
     if(res.plan || res.fiche){
       p.cles=cles; p.modifie=Date.now(); poser(e);
+      if(enService) changerRepere(ex);
       if(enService) E.places.forEach(function(c){ if(typeof cles[c]==="string") localStorage.setItem(c, cles[c]); });
     }
     return res;
@@ -402,7 +458,7 @@
   function figer(p){
     var ex=p.exercice, E=EXERCICES[ex], cles=p.cles||{}, pl=planDe(cles, ex), passage=null;
     try{ passage=JSON.parse(cles[E.passage]||"null"); }catch(x){}
-    return { plan:rempli(pl), fiche:ficheRemplie(cles, ex), clePlan:(pl&&pl.p ? [slug(pl.p.dossier), slug(pl.p.nom).toUpperCase()].join("|") : null),
+    return { plan:rempli(pl), fiche:ficheRemplie(cles, ex), faite:ficheRenseignee(cles, ex), clePlan:(pl&&pl.p ? [slug(pl.p.dossier), slug(pl.p.nom).toUpperCase()].join("|") : null),
              implants:!!(passage && passage.implants && passage.implants.length) };
   }
   function base(){
@@ -482,6 +538,6 @@
   function poids(){ return (lire(CLE)||"").length; }
 
   window.ADIAPatients={ liste:liste, ajouter:ajouter, modifier:modifier, retirer:retirer, remettre:remettre, ouvrir:ouvrir, marquer:marquer, entretenir:entretenir, reprendre:reprendre, anciens:anciens, prolonger:prolonger,
-    ranger:rangerTout, avancement:avancement, commence:commence, accueillir:accueillir, unifier:unifier, propresFiches:propresFiches, fichesParDefaut:fichesParDefaut, garderParDefaut:garderParDefaut, BESOIN:BESOIN,
+    ranger:rangerTout, garder:garder, avancement:avancement, commence:commence, accueillir:accueillir, unifier:unifier, propresFiches:propresFiches, fichesParDefaut:fichesParDefaut, garderParDefaut:garderParDefaut, BESOIN:BESOIN,
     etat:etat, poser:poser, CLE_PARTAGE:CLE_PARTAGE, poids:poids, aujourdhui:aujourdhui, EXERCICES:EXERCICES, CLE:CLE };
 })();
