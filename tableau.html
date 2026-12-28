@@ -570,11 +570,11 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
   /* Les fiches reviennent ici (et non à l'accueil par exercice) tant que le tableau de bord est utilisé sur ce poste. */
   try{ localStorage.setItem("adia-tableau-retour","1"); }catch(e){}
 
-  /* « Suivi des devis » : combien attendent une relance, d'après ce que ce poste garde. Le Connecteur n'est pas interrogé ici. */
+  /* « Suivi des devis » : combien de choses à faire (rendez-vous à prendre, acompte attendu, relance), d'après ce que ce poste garde. Le Connecteur n'est pas interrogé ici. */
   function direDevis(){
     var D=window.ADIADevisRecus, n=0, a=0; if(!D) return;
-    try{ D.liste().forEach(function(d){ if(D.aRelancer(d)) n++; else if(d.etat==="presente") a++; }); }catch(e){}
-    $("lienDevisEtat").innerHTML=n ? ' · <b>'+n+' à relancer</b>' : (a ? " · "+a+" en attente de réponse" : "");
+    try{ n=D.aFaire().length; D.liste().forEach(function(d){ if(d.etat==="presente" && !D.aRelancer(d)) a++; }); }catch(e){}
+    $("lienDevisEtat").innerHTML=n ? ' · <b>'+n+' à faire</b>' : (a ? " · "+a+" en attente de réponse" : "");
   }
   direDevis(); window.addEventListener("storage", function(e){ if(window.ADIADevisRecus && e.key===ADIADevisRecus.CLE) direDevis(); });
   document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible") direDevis(); });
