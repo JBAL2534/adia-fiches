@@ -157,7 +157,7 @@
     imps.forEach(function(i,k){ var sp=F.parseSpec(i.spec), l=[[i.sys,(i.spec||"").replace(/\s*\/?\s*r[ée]f.*$/i,"").trim()].filter(Boolean).join(" ")];
       if(sp.ref) l.push("REF "+sp.ref); if(sp.lot) l.push("LOT "+sp.lot); etiq+=zone("et_imp"+k, l.join("\n"), "Étiquette de l\u2019implant"); });
     if(!imps.length) etiq+=zone("et_imp0","","Étiquette de l\u2019implant");
-    g+='<div class="bloc"><div class="bande">Étiquettes <span style="font-weight:400">(à coller)</span></div><div class="corps"><div class="k b">Implant(s)</div>'+etiq
+    g+='<div class="bloc"><div class="bande">Étiquettes <span style="font-weight:400">[à coller]</span></div><div class="corps"><div class="k b">Implant(s)</div>'+etiq
       +(comb.length?'<div class="k b" style="margin-top:6px">Comblement '+esc(comb.join(", "))+' :</div>'+zone("et_comb", tr.comblement||"", "Étiquette du comblement"):'')
       +(mem.length?'<div class="k b" style="margin-top:6px">Membrane '+esc(mem.join(", "))+' :</div>'+zone("et_mem", tr.membrane||"", "Étiquette de la membrane"):'')
       +'</div></div>';
