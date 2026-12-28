@@ -3,7 +3,10 @@
    Le secrétariat imprime un devis sur l'imprimante « ADIA Devis » ; le Connecteur ADIA (Windows, version 0.7)
    le reçoit, et le secrétariat y confirme le patient. Ce fichier vient alors le chercher :
      - le PDF est rangé par le Connecteur dans le dossier du patient (« docpatient/<n° de dossier>/ ») ;
-     - une ligne de suivi est gardée ici : patient, date, montant, puis « accepté », « refusé », relance.
+     - une ligne de suivi est gardée ici : patient, date, montant, puis « accepté », « refusé », relance ;
+     - pour un devis accepté : l'acompte convenu, les règlements que le cabinet note comme reçus (au cabinet ou par
+       virement) et le rendez-vous à prendre. L'encaissement lui-même se fait et se saisit dans le logiciel du
+       cabinet : ici, on note seulement qu'il est reçu.
 
    Rien n'est deviné : le patient est celui que le secrétariat a confirmé dans le Connecteur, et le montant est
    saisi à la main. Le PDF n'est jamais lu pour en tirer des chiffres.
@@ -11,14 +14,18 @@
    Le suivi reste sur ce poste. Si les postes du cabinet partagent déjà leur liste (partage.js), il circule
    par le même dossier du serveur : dans « docpatient/_ADIA Devis recus », CHAQUE poste n'écrit que SON
    fichier et lit ceux des autres. Pour un même devis, la correction la plus récente gagne, séparément pour
-   l'état, le montant et la note : un poste qui note « accepté » n'efface pas le montant corrigé au même
+   l'état, le montant, la note, les règlements et le rendez-vous : un poste qui note « accepté » n'efface pas le montant corrigé au même
    moment sur un autre. Rien ne passe par internet. */
 (function(){
   "use strict";
   var CLE="adia-devis-recus-v1", CLE_PARTAGE="adia-partage-v1", DOSSIER="_ADIA Devis recus", FORMAT="adia-devis-recus";
   var JOUR=86400000, RELANCE=15, GARDE=730, OUBLI=60;      // jours : relance proposée, durée du suivi (2 ans), fichier d'un poste disparu
   var ETATS=["presente","accepte","refuse","sans-suite"];
-  var PARTIES=["e","s","n"], CHAMPS={ e:["etat","depuis","relance"], s:["montant"], n:["note"] };
+  var PARTIES=["e","s","n","a","r"], CHAMPS={ e:["etat","depuis","relance"], s:["montant"], n:["note"], a:["acompte","regles"], r:["rdv"] };
+  /* Parties ajoutées après la première version : un poste pas encore à jour ne les connaît pas. Ce qu'il écrit ne dit
+     donc rien d'elles, et ne doit jamais effacer ce qu'un poste à jour a noté. */
+  var RECENTES={ a:1, r:1 };
+  var MOYENS=["cabinet","virement"], PART_ACOMPTE=0.3, MAX_REGLES=24, A_PRENDRE="a-prendre";
   var NOMS={ "presente":"En attente", "accepte":"Accepté", "refuse":"Refusé", "sans-suite":"Sans suite" };
   var BASES=["http://127.0.0.1:8765","http://localhost:8765"];
   var possible=typeof window.showDirectoryPicker==="function";
@@ -36,6 +43,18 @@
     if(!/^\d+(\.\d{1,2})?$/.test(t)) return "";
     var n=parseFloat(t); return n<1e7 ? n : "";
   }
+  function cents(n){ return Math.round(n*100)/100; }
+  function dire(n){ return Number(n).toLocaleString("fr-FR",{ style:"currency", currency:"EUR" }); }
+  /* Les règlements notés : au cabinet ou par virement, un montant, un jour. Rien d'autre n'est gardé. */
+  function reglesPropres(l){
+    var s=[]; if(!Array.isArray(l)) return s;
+    l.slice(0, MAX_REGLES).forEach(function(x){
+      var m=x ? montant(x.s) : "";
+      if(!x || MOYENS.indexOf(x.q)<0 || !(m>0) || !jourValide(x.j)) return;
+      s.push({ q:x.q, s:m, j:x.j });
+    });
+    return s;
+  }
   function norme(t){ return String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9]+/g,"").toUpperCase(); }
 
   /* Une ligne n'est jamais prise telle quelle, qu'elle vienne du Connecteur, de ce poste ou d'un autre. */
@@ -46,10 +65,12 @@
             fichier:texte(r.fichier, 160), etat:ETATS.indexOf(r.etat)>=0 ? r.etat : "presente",
             depuis:jourValide(r.depuis) ? r.depuis : recu.slice(0,10), relance:jourValide(r.relance) ? r.relance : "",
             montant:montant(r.montant), note:texte(r.note, 200), maj:Math.min(+r.maj||0, Date.now()+5*60000) };
+    var ac=montant(r.acompte); d.acompte=ac>0 ? ac : ""; d.regles=reglesPropres(r.regles);
+    d.rdv=(r.rdv===A_PRENDRE || jourValide(r.rdv)) ? r.rdv : "";
     if(!d.nom || !d.dossier || !(d.maj>0)) return null;
     /* Date de la dernière correction de chaque partie : état (avec sa date et la relance), montant, note. */
     var m=(r.m && typeof r.m==="object") ? r.m : {}; d.m={};
-    PARTIES.forEach(function(k){ var t=Math.min(+m[k]||0, Date.now()+5*60000); d.m[k]=t>0 ? t : d.maj; if(d.m[k]>d.maj) d.maj=d.m[k]; });
+    PARTIES.forEach(function(k){ var t=Math.min(+m[k]||0, Date.now()+5*60000); d.m[k]=t>0 ? t : (RECENTES[k] ? 0 : d.maj); if(d.m[k]>d.maj) d.maj=d.m[k]; });
     return d;
   }
 
@@ -83,7 +104,10 @@
     var avant=JSON.stringify(d);
     if("etat" in champs){
       if(ETATS.indexOf(champs.etat)<0) throw new Error("État inconnu.");
-      if(champs.etat!==d.etat){ d.etat=champs.etat; d.depuis=champs.etat==="presente" ? d.recu.slice(0,10) : aujourdhui(); if(champs.etat!=="presente") d.relance=""; }
+      if(champs.etat!==d.etat){
+        d.etat=champs.etat; d.depuis=champs.etat==="presente" ? d.recu.slice(0,10) : aujourdhui(); if(champs.etat!=="presente") d.relance="";
+        if(champs.etat!=="accepte") d.rdv="";            // plus d'accord : plus de rendez-vous à prendre. Les règlements notés, eux, restent.
+      }
     }
     if("depuis" in champs){ if(!jourValide(champs.depuis) || champs.depuis>aujourdhui()) throw new Error("Vérifiez la date : elle ne peut pas être dans le futur."); d.depuis=champs.depuis; }
     if("relance" in champs){ if(champs.relance && (!jourValide(champs.relance) || champs.relance>aujourdhui())) throw new Error("Vérifiez la date de relance : elle ne peut pas être dans le futur."); d.relance=champs.relance||""; }
@@ -93,9 +117,29 @@
       d.montant=m;
     }
     if("note" in champs) d.note=texte(champs.note, 200);
+    if("acompte" in champs){
+      var ac=montant(champs.acompte);
+      if(ac==="" && String(champs.acompte==null?"":champs.acompte).trim()!=="") throw new Error("Acompte non compris. Écrivez par exemple 300 ou 300,50.");
+      if(ac!=="" && d.montant!=="" && ac>d.montant) throw new Error("L’acompte dépasse le montant du devis ("+dire(d.montant)+").");
+      d.acompte=ac>0 ? ac : "";
+    }
+    if("regles" in champs) d.regles=reglesPropres(champs.regles);                 // sert à revenir en arrière
+    if("regle" in champs){                                                         // un règlement reçu, ajouté aux autres
+      var x=champs.regle||{}, somme=montant(x.s), jour=x.j||aujourdhui();
+      if(MOYENS.indexOf(x.q)<0) throw new Error("Indiquez si le règlement est reçu au cabinet ou par virement.");
+      if(!(somme>0)) throw new Error("Écrivez le montant reçu, par exemple 300 ou 300,50.");
+      if(!jourValide(jour) || jour>aujourdhui()) throw new Error("Vérifiez la date : elle ne peut pas être dans le futur.");
+      if(d.montant!=="" && cents(dejaRegle(d)+somme)>d.montant) throw new Error("Ce règlement dépasse ce qui reste à régler ("+dire(Math.max(0, cents(d.montant-dejaRegle(d))))+").");
+      if(d.regles.length>=MAX_REGLES) throw new Error("Ce devis compte déjà "+MAX_REGLES+" règlements : retirez-en un avant d’en noter un autre.");
+      d.regles=d.regles.concat([{ q:x.q, s:somme, j:jour }]);
+    }
+    if("rdv" in champs){
+      if(champs.rdv && champs.rdv!==A_PRENDRE && (!jourValide(champs.rdv) || champs.rdv>aujourdhui())) throw new Error("Vérifiez la date du rendez-vous pris : elle ne peut pas être dans le futur.");
+      d.rdv=d.etat==="accepte" ? (champs.rdv||"") : "";
+    }
     if(JSON.stringify(d)!==avant){
       var vieux=JSON.parse(avant), t=Math.max(Date.now(), d.maj+1);
-      PARTIES.forEach(function(k){ if(CHAMPS[k].some(function(c){ return d[c]!==vieux[c]; })) d.m[k]=t; });
+      PARTIES.forEach(function(k){ if(CHAMPS[k].some(function(c){ return JSON.stringify(d[c])!==JSON.stringify(vieux[c]); })) d.m[k]=t; });
       d.maj=t; poser(e);
     }
     return d;
@@ -117,6 +161,25 @@
   function joursDepuis(jour, maintenant){ return Math.floor((new Date(iso(maintenant||Date.now())+"T12:00:00")-new Date(jour+"T12:00:00"))/JOUR); }
   /* Sans réponse depuis 15 jours (comptés depuis le devis, ou depuis la dernière relance). */
   function aRelancer(d, maintenant){ return d.etat==="presente" && joursDepuis(d.relance>d.depuis ? d.relance : d.depuis, maintenant)>=RELANCE; }
+  /* ---------- l'argent et le rendez-vous d'un devis accepté ---------- */
+  function dejaRegle(d){ return cents((d.regles||[]).reduce(function(t,x){ return t+x.s; }, 0)); }
+  /* Ce qui reste à régler sur le devis ; "" si son montant n'est pas saisi. */
+  function resteARegler(d){ return d.montant==="" ? "" : Math.max(0, cents(d.montant-dejaRegle(d))); }
+  /* Ce qui manque encore à l'acompte convenu. 0 s'il n'y en a pas, ou s'il est réglé. */
+  function acompteDu(d){ return (d.etat==="accepte" && d.acompte!=="") ? Math.max(0, cents(d.acompte-dejaRegle(d))) : 0; }
+  /* L'acompte proposé à l'accord : 30 % du devis, à l'euro. "" si le montant n'est pas saisi. Toujours modifiable. */
+  function acompteConseille(d){ return d.montant==="" ? "" : Math.max(1, Math.round(d.montant*PART_ACOMPTE)); }
+  /* « À faire aujourd'hui » : un rendez-vous à prendre, un acompte attendu, une relance. Une tâche par devis et par raison. */
+  function aFaire(maintenant){
+    var rdv=[], acompte=[], relance=[];
+    liste().forEach(function(d){
+      if(d.etat==="accepte" && d.rdv===A_PRENDRE) rdv.push({ type:"rdv", d:d });
+      if(acompteDu(d)>0) acompte.push({ type:"acompte", d:d, somme:acompteDu(d) });
+      if(aRelancer(d, maintenant)) relance.push({ type:"relance", d:d, jours:joursDepuis(d.relance>d.depuis ? d.relance : d.depuis, maintenant) });
+    });
+    relance.sort(function(a,b){ return b.jours-a.jours; });
+    return rdv.concat(acompte, relance);
+  }
   /* Les devis REÇUS pendant un mois, et ce qu'ils sont devenus. Aucun nom ici : seulement des nombres. */
   function bilan(mois){
     var b={ mois:mois, recus:0, acceptes:0, refuses:0, attente:0, montantRecus:0, montantAcceptes:0, sansMontant:0 };
@@ -268,6 +331,7 @@
     CLE:CLE, DOSSIER:DOSSIER, RELANCE:RELANCE, ETATS:ETATS, NOMS:NOMS,
     liste:liste, trouver:trouver, chercher:chercher, ajouter:ajouter, modifier:modifier, retirer:retirer, remettre:remettre,
     aRelancer:aRelancer, joursDepuis:joursDepuis, bilan:bilan, montant:montant,
+    MOYENS:MOYENS, A_PRENDRE:A_PRENDRE, dejaRegle:dejaRegle, resteARegler:resteARegler, acompteDu:acompteDu, acompteConseille:acompteConseille, aFaire:aFaire,
     attendu:attendu, apercu:apercu, classer:classer, renvoyer:renvoyer, fichierClasse:fichierClasse,
     synchroniser:synchroniser, etatPartage:function(){ return dit; }
   };

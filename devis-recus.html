@@ -66,6 +66,16 @@
   .msg:empty{margin:0}
   .msg.bon{color:var(--adia-success-text)}
 
+  /* À faire aujourd'hui : un rendez-vous à prendre, un acompte attendu, une relance */
+  .afaire{margin-top:24px}
+  .afaire .entete{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .afaire .combien{font-size:0.875rem;line-height:1.25rem;color:var(--adia-text-2)}
+  .tache{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 16px;padding:12px 20px;border-top:1px solid var(--adia-separator)}
+  .tache:first-child{border-top:0}
+  .tache .puce{margin:0 0 4px}
+  .tache b{display:block;font-size:1rem;line-height:1.375rem;font-weight:600;overflow-wrap:break-word}
+  .tache small{display:block;font-size:0.875rem;line-height:1.25rem;color:var(--adia-text-2)}
+
   /* Trois nombres, sans mise en scène */
   .chiffres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:24px 0 0;background:var(--adia-card);border:1px solid var(--adia-line);border-radius:var(--adia-radius)}
   .chiffres div{padding:14px 20px;border-left:1px solid var(--adia-separator);min-width:0}
@@ -95,6 +105,7 @@
   .puce{display:inline-block;font-size:0.75rem;line-height:1rem;font-weight:700;border-radius:var(--adia-radius-pill);padding:4px 10px;white-space:nowrap;background:var(--adia-separator);color:var(--adia-text-2);margin-top:4px}
   .puce.accepte{background:var(--adia-success-bg);color:var(--adia-success-text)}
   .puce.relancer{background:var(--adia-warning-bg);color:var(--adia-warning-text)}
+  .qui .puce+.puce{margin-left:6px}
   .vide{margin:16px 0 0;padding:24px;background:var(--adia-card);border:1px dashed var(--champ);border-radius:var(--adia-radius);color:var(--adia-text-2);max-width:none}
   .vide b{display:block;font-size:1.125rem;line-height:1.5rem;color:var(--adia-text);margin-bottom:4px}
   .vide ol{margin:12px 0 0;padding-left:20px;max-width:70ch}
@@ -110,6 +121,36 @@
   .champ{display:grid;gap:4px;font-size:0.875rem;line-height:1.25rem;font-weight:600;color:var(--adia-text-2)}
   .champ input,.champ select{min-height:48px;border:1px solid var(--champ);border-radius:var(--adia-radius-sm);padding:0 12px;font-size:1rem;font-weight:400;color:var(--adia-text);background:#fff;width:100%}
   .champ small{font-weight:400;color:var(--adia-muted)}
+  dialog .aide{margin:0;font-size:0.875rem;line-height:1.25rem;color:var(--adia-text-2)}
+  .champ.court input{max-width:240px}
+  /* Un choix parmi deux ou trois, visible d'un coup d'œil */
+  .choix{border:0;margin:0;padding:0;min-width:0}
+  .choix legend{padding:0;margin:0 0 4px;font-size:0.875rem;line-height:1.25rem;font-weight:600;color:var(--adia-text-2)}
+  .choix div{display:flex;flex-wrap:wrap;gap:8px}
+  .choix label{position:relative;display:inline-flex}
+  .choix input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+  .choix span{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--champ);border-radius:var(--adia-radius-pill);background:#fff;color:var(--adia-text-2);font-size:0.875rem;font-weight:600;transition:background-color .15s,border-color .15s}
+  .choix input:hover+span{background:var(--adia-surface-alt)}
+  .choix input:checked+span{background:var(--adia-action-soft);border-color:var(--adia-action);box-shadow:inset 0 0 0 1px var(--adia-action);color:var(--adia-action)}
+  .choix input:focus-visible+span{outline:3px solid var(--adia-focus);outline-offset:2px}
+  .cache{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .case{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+  .case input{width:22px;height:22px;flex:none;margin:0}
+  #reglSaisie{display:grid;gap:12px}
+  /* Le compte d'un devis accepté, puis ce qui a été noté */
+  .compte{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;border:1px solid var(--adia-line);border-radius:var(--adia-radius-sm)}
+  .compte div{padding:10px 12px;border-left:1px solid var(--adia-separator);min-width:0}
+  .compte div:first-child{border-left:0}
+  .compte dt{font-size:0.875rem;line-height:1.25rem;color:var(--adia-text-2)}
+  .compte dd{margin:2px 0 0;font-size:1.125rem;line-height:1.5rem;font-weight:700}
+  .mouvements{list-style:none;margin:0;padding:0;border:1px solid var(--adia-line);border-radius:var(--adia-radius-sm)}
+  .mouvements li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 12px;padding:8px 12px;border-top:1px solid var(--adia-separator)}
+  .mouvements li:first-child{border-top:0}
+  .mouvements b{font-weight:600}
+  .mouvements .somme{text-align:right;font-weight:600;white-space:nowrap}
+  .mouvements small{font-size:0.875rem;line-height:1.25rem;color:var(--adia-text-2)}
+  .mouvements .lien{justify-self:end;padding:0 4px}
+  .mouvements .rien{grid-column:1 / -1;color:var(--adia-text-2)}
   dialog .pied{display:flex;gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--adia-separator);background:var(--adia-surface-alt)}
   dialog .pied .bouton{flex:1 1 0}
   dialog .pied .bouton.danger{flex:0 0 auto}
@@ -132,10 +173,16 @@
     .chiffres div:first-child{border-top:0}
     .ligne{grid-template-columns:minmax(0,1fr) auto;padding:12px 16px}
     .ligne .gestes{grid-column:1 / -1;justify-content:flex-start}
+    .tache{grid-template-columns:minmax(0,1fr);padding:12px 16px}
+    .tache .bouton{justify-self:start}
+    .compte{grid-template-columns:1fr}
+    .compte div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-left:0;border-top:1px solid var(--adia-separator)}
+    .compte div:first-child{border-top:0}
+    .compte dd{margin:0}
     dialog .deux{grid-template-columns:1fr}
   }
   @media (prefers-reduced-motion:reduce){ *,*::before,*::after{animation:none !important;transition:none !important} }
-  @media print{ .haut nav,.arrivee,.filtres,.gestes,.annonce{display:none !important} body{background:#fff} .liste,.chiffres{box-shadow:none} }
+  @media print{ .haut nav,.arrivee,.filtres,.gestes,.annonce,.tache .bouton{display:none !important} body{background:#fff} .liste,.chiffres{box-shadow:none} }
 </style>
 </head>
 <body>
@@ -154,6 +201,11 @@
     <h2 id="arriveeTitre" hidden>Devis qui attend dans le Connecteur</h2>
     <div id="arriveeCorps" aria-live="polite"><p class="calme">Lecture du Connecteur…</p></div>
     <p class="msg" id="arriveeMsg" role="alert"></p>
+  </section>
+
+  <section class="afaire" id="afaire" aria-labelledby="afaireTitre" hidden>
+    <div class="entete"><h2 id="afaireTitre">À faire aujourd’hui</h2><span class="combien" id="afaireNombre"></span></div>
+    <ul class="liste" id="afaireListe"></ul>
   </section>
 
   <dl class="chiffres" aria-label="Où en sont les devis">
@@ -208,6 +260,68 @@
       <button type="button" class="bouton danger" id="fRetirer">Retirer du suivi</button>
       <button type="button" class="bouton" id="fAnnuler">Annuler</button>
       <button type="submit" class="bouton plein">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgAccord" aria-labelledby="accordTitre">
+  <form method="dialog" id="accordForm" novalidate>
+    <div>
+      <h2 id="accordTitre">Devis accepté</h2>
+      <p class="ident" id="accordQui"></p>
+    </div>
+    <div class="dedans">
+      <fieldset class="choix">
+        <legend>Acompte</legend>
+        <div>
+          <label><input type="radio" name="accordAcompte" value="cabinet"><span>Réglé au cabinet</span></label>
+          <label><input type="radio" name="accordAcompte" value="plus-tard"><span>À régler plus tard</span></label>
+          <label><input type="radio" name="accordAcompte" value="aucun"><span>Pas d’acompte</span></label>
+        </div>
+      </fieldset>
+      <label class="champ court" id="accordMontantBloc">Montant de l’acompte, en euros
+        <input id="accordMontant" inputmode="decimal" autocomplete="off" placeholder="300" aria-describedby="accordAide accordMsg"></label>
+      <p class="aide" id="accordAide"></p>
+      <label class="case"><input type="checkbox" id="accordRdv"><span>Le rendez-vous est déjà pris</span></label>
+      <p class="msg" id="accordMsg" role="alert"></p>
+    </div>
+    <div class="pied">
+      <button type="button" class="bouton" id="accordAnnuler">Annuler</button>
+      <button type="submit" class="bouton plein" id="accordEnregistrer">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgRegl" aria-labelledby="reglTitre">
+  <form method="dialog" id="reglForm" novalidate>
+    <div>
+      <h2 id="reglTitre">Règlements</h2>
+      <p class="ident" id="reglQui"></p>
+    </div>
+    <div class="dedans">
+      <dl class="compte">
+        <div><dt>Devis</dt><dd id="reglDevis"></dd></div>
+        <div><dt>Déjà réglé</dt><dd id="reglRegle"></dd></div>
+        <div><dt>Reste à régler</dt><dd id="reglReste"></dd></div>
+      </dl>
+      <ul class="mouvements" id="reglListe"></ul>
+      <div id="reglSaisie">
+        <label class="champ court">Noter un règlement reçu, en euros
+          <input id="reglMontant" inputmode="decimal" autocomplete="off" placeholder="300" aria-describedby="reglAide reglMsg"></label>
+        <fieldset class="choix">
+          <legend class="cache">Où le règlement est reçu</legend>
+          <div>
+            <label><input type="radio" name="reglMoyen" value="cabinet"><span>Au cabinet</span></label>
+            <label><input type="radio" name="reglMoyen" value="virement"><span>Par virement</span></label>
+          </div>
+        </fieldset>
+        <p class="aide" id="reglAide">Le règlement s’encaisse et se saisit dans le logiciel du cabinet, comme d’habitude : ADIA Fiches note seulement qu’il est reçu.</p>
+      </div>
+      <p class="msg" id="reglMsg" role="alert"></p>
+    </div>
+    <div class="pied">
+      <button type="button" class="bouton" id="reglFermer">Fermer</button>
+      <button type="submit" class="bouton plein" id="reglNoter">Noter le règlement</button>
     </div>
   </form>
 </dialog>
@@ -319,8 +433,27 @@
       return true;
     });
   }
+  /* Ce qu'un devis accepté a déjà reçu, et ce qui manque à son acompte. */
+  function argent(d){
+    var regle=V.dejaRegle(d), du=V.acompteDu(d), puce="", petit="";
+    if(regle>0){
+      var seul=d.regles.length===1 && d.acompte!=="" && regle===d.acompte;
+      puce='<span class="puce accepte">'+esc(d.montant!=="" && regle>=d.montant ? "Réglé en totalité"
+        : seul ? (d.regles[0].q==="cabinet" ? "Acompte réglé au cabinet" : "Acompte réglé par virement") : euros(regle)+" réglés")+'</span>';
+    }
+    if(du>0) petit='<small>Acompte demandé : '+esc(euros(d.acompte))+' · '+(regle>0 ? "il manque "+esc(euros(du)) : "pas encore réglé")+'</small>';
+    return { puce:puce, petit:petit };
+  }
+  /* Une ligne de « À faire aujourd'hui ». Le bouton fait la chose, ou ouvre la fenêtre qui la fait. */
+  function tache(t){
+    var d=t.d, quoi, texte, bouton;
+    if(t.type==="rdv"){ quoi='<span class="puce accepte">Accord</span>'; texte="Devis accepté le "+jourCourt(d.depuis)+". Rendez-vous à prendre."; bouton='<button type="button" class="bouton petit" data-faire="rdv">Rendez-vous pris</button>'; }
+    else if(t.type==="acompte"){ quoi='<span class="puce">Acompte</span>'; texte=(V.dejaRegle(d)>0 ? "Il manque "+euros(t.somme)+" sur l’acompte de "+euros(d.acompte)+"." : "Acompte de "+euros(t.somme)+" pas encore réglé."); bouton='<button type="button" class="bouton petit" data-faire="reglements">Règlements</button>'; }
+    else{ quoi='<span class="puce relancer">À relancer</span>'; texte="Sans réponse depuis "+t.jours+" jours."; bouton='<button type="button" class="bouton petit" data-faire="relance">Relance faite</button>'; }
+    return '<li class="tache" data-id="'+d.id+'"><div class="qui">'+quoi+'<b>'+esc(nomComplet(d))+'</b><small>'+esc(texte)+'</small></div>'+(lectureSeule() ? "" : bouton)+'</li>';
+  }
   function ligne(d){
-    var relancer=V.aRelancer(d), puce, gestes="", lu=lectureSeule();
+    var relancer=V.aRelancer(d), puce, gestes="", petit="", lu=lectureSeule();
     if(d.etat==="presente"){
       var j=V.joursDepuis(d.relance>d.depuis ? d.relance : d.depuis);
       puce=relancer ? '<span class="puce relancer">À relancer · '+j+' jours sans réponse</span>'
@@ -328,10 +461,15 @@
       if(!lu) gestes='<button type="button" class="bouton petit" data-faire="accepte">Accepté</button><button type="button" class="bouton petit" data-faire="refuse">Refusé</button>'
             +(relancer ? '<button type="button" class="bouton petit" data-faire="relance">Relance faite</button>' : '');
     }
-    else puce='<span class="puce '+(d.etat==="accepte" ? "accepte" : "")+'">'+esc(V.NOMS[d.etat])+' le '+esc(jourCourt(d.depuis))+'</span>';
+    else if(d.etat==="accepte"){
+      var a=argent(d); petit=a.petit;
+      puce='<span class="puce accepte">Accepté le '+esc(jourCourt(d.depuis))+'</span>'+a.puce+(d.rdv===V.A_PRENDRE ? '<span class="puce relancer">Rendez-vous à prendre</span>' : '');
+      gestes='<button type="button" class="lien" data-faire="reglements">Règlements</button>';
+    }
+    else puce='<span class="puce">'+esc(V.NOMS[d.etat])+' le '+esc(jourCourt(d.depuis))+'</span>';
     return '<li class="ligne" data-id="'+d.id+'">'
       +'<div class="qui"><b>'+esc(nomComplet(d))+'</b><small>Dossier n° '+esc(d.dossier)+' · devis du '+esc(jourCourt(d.recu.slice(0,10)))+'</small>'
-      +(d.note ? '<small class="note">'+esc(d.note)+'</small>' : '')+puce+'</div>'
+      +(d.note ? '<small class="note">'+esc(d.note)+'</small>' : '')+petit+puce+'</div>'
       +'<div class="somme">'+(d.montant==="" ? (lu ? "" : '<button type="button" class="lien" data-faire="corriger">Ajouter le montant</button>') : esc(euros(d.montant)))+'</div>'
       +'<div class="gestes">'+gestes+'<button type="button" class="lien" data-faire="voir">Voir le devis</button>'+(lu ? "" : '<button type="button" class="lien" data-faire="corriger">Corriger</button>')+'</div></li>';
   }
@@ -344,6 +482,9 @@
     var b=V.bilan(aujourdhui().slice(0,7));
     $("nMois").innerHTML=b.recus+(b.recus ? '<small>'+b.acceptes+(b.acceptes>1 ? " acceptés" : " accepté")+", "+b.attente+" en attente"+'</small>' : "");
     [].forEach.call(document.querySelectorAll(".filtres button"), function(x){ x.setAttribute("aria-pressed", String(x.dataset.filtre===filtre && !$("cherche").value.trim())); });
+    var taches=V.aFaire();
+    $("afaire").hidden=!taches.length; $("afaireNombre").textContent=taches.length>1 ? taches.length+" tâches" : "1 tâche";
+    $("afaireListe").innerHTML=taches.map(tache).join("");
     $("liste").innerHTML=l.map(ligne).join("");
     var v=$("vide"); v.hidden=l.length>0;
     if(!l.length){
@@ -365,18 +506,28 @@
   }
   $("annonceAnnuler").addEventListener("click", function(){ var f=defaire; defaire=null; clearTimeout(minuterie); $("annonce").hidden=true; if(f){ try{ f(); }catch(e){} afficher(); partager(); } });
 
-  $("liste").addEventListener("click", function(e){
+  /* Ce qu'un devis était avant un geste, pour pouvoir y revenir avec « Annuler ». */
+  function copie(d){ return { etat:d.etat, depuis:d.depuis, relance:d.relance, acompte:d.acompte, regles:d.regles.slice(), rdv:d.rdv }; }
+  function retablir(id, a){ V.modifier(id, { etat:a.etat }); V.modifier(id, { depuis:a.depuis, relance:a.relance, acompte:a.acompte, regles:a.regles, rdv:a.rdv }); }
+  function fenetreOuverte(){ return $("dlg").open || $("dlgAccord").open || $("dlgRegl").open; }
+
+  function surGeste(e){
     var b=e.target.closest("button[data-faire]"); if(!b) return;
-    var id=b.closest(".ligne").dataset.id, d=V.trouver(id), quoi=b.dataset.faire; if(!d) return afficher();
+    var id=b.closest("[data-id]").dataset.id, d=V.trouver(id), quoi=b.dataset.faire; if(!d) return afficher();
     if(quoi==="corriger") return ouvrirCorrection(id);
     if(quoi==="voir") return voirClasse(d);
-    var avant={ etat:d.etat, depuis:d.depuis, relance:d.relance }, retour=function(){ V.modifier(id, { etat:avant.etat }); V.modifier(id, { depuis:avant.depuis, relance:avant.relance }); };
+    if(quoi==="accepte") return ouvrirAccord(id);
+    if(quoi==="reglements") return ouvrirReglements(id);
+    var avant=copie(d), retour=function(){ retablir(id, avant); };
     try{
       if(quoi==="relance"){ V.modifier(id, { relance:aujourdhui() }); annoncer(nomComplet(d)+" : relance notée aujourd’hui.", retour); }
-      else{ V.modifier(id, { etat:quoi }); annoncer(nomComplet(d)+" : devis "+(quoi==="accepte" ? "accepté" : "refusé")+".", retour); }
+      else if(quoi==="rdv"){ V.modifier(id, { rdv:aujourdhui() }); annoncer(nomComplet(d)+" : rendez-vous pris.", retour); }
+      else{ V.modifier(id, { etat:"refuse" }); annoncer(nomComplet(d)+" : devis refusé.", retour); }
     }catch(x){ annoncer(String(x.message||x)); }
     afficher(); partager();
-  });
+  }
+  $("liste").addEventListener("click", surGeste);
+  $("afaireListe").addEventListener("click", surGeste);
   async function voirClasse(d){
     var w=window.open("", "_blank");
     try{
@@ -425,6 +576,91 @@
     if(d) annoncer(nomComplet(d)+" : retiré du suivi. Le PDF reste dans son dossier.", function(){ V.remettre(d); });
   });
 
+  /* ---------- devis accepté : l'acompte et le rendez-vous, en deux clics ---------- */
+  var enAccord="";
+  function choisi(nom){ var c=document.querySelector('input[name="'+nom+'"]:checked'); return c ? c.value : ""; }
+  function choisir(nom, valeur){ document.querySelector('input[name="'+nom+'"][value="'+valeur+'"]').checked=true; }
+  function nombreDit(n){ return n==="" ? "" : String(n).replace(".",","); }
+  function majAccord(){
+    var c=choisi("accordAcompte");
+    $("accordMontantBloc").hidden=c==="aucun";
+    $("accordAide").textContent={ cabinet:"L’acompte s’encaisse sur le terminal de carte du cabinet et se saisit dans le logiciel du cabinet, comme d’habitude.",
+      "plus-tard":"L’acompte reste dans « À faire aujourd’hui » jusqu’à ce que vous notiez son règlement, au cabinet ou par virement.",
+      aucun:"Aucun acompte n’est attendu pour ce devis." }[c]||"";
+    $("accordMsg").textContent="";
+  }
+  function ouvrirAccord(id){
+    var d=V.trouver(id); if(!d) return;
+    enAccord=id;
+    $("accordQui").textContent=nomComplet(d)+" · dossier n° "+d.dossier+" · devis du "+jourCourt(d.recu.slice(0,10))+(d.montant==="" ? "" : " · "+euros(d.montant));
+    /* Acompte proposé : 30 % du devis, à corriger au besoin. Sans montant saisi, rien n'est proposé. */
+    var conseil=V.acompteConseille(d);
+    choisir("accordAcompte", conseil==="" ? "aucun" : "cabinet"); $("accordMontant").value=nombreDit(conseil);
+    $("accordRdv").checked=true; majAccord();
+    $("dlgAccord").showModal(); $("accordEnregistrer").focus();
+  }
+  [].forEach.call(document.querySelectorAll('input[name="accordAcompte"]'), function(i){ i.addEventListener("change", function(){ majAccord(); if(choisi("accordAcompte")!=="aucun" && !$("accordMontant").value) $("accordMontant").focus(); }); });
+  $("accordAnnuler").addEventListener("click", function(){ $("dlgAccord").close(); });
+  $("accordForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var d=V.trouver(enAccord); if(!d){ $("dlgAccord").close(); return afficher(); }
+    var c=choisi("accordAcompte"), somme="";
+    if(c!=="aucun"){
+      somme=V.montant($("accordMontant").value);
+      if(!(somme>0)){ $("accordMsg").textContent="Écrivez le montant de l’acompte, par exemple 300, ou choisissez « Pas d’acompte »."; $("accordMontant").focus(); return; }
+      if(d.montant!=="" && somme>d.montant){ $("accordMsg").textContent="L’acompte ne peut pas dépasser le montant du devis ("+euros(d.montant)+")."; $("accordMontant").focus(); return; }
+    }
+    var avant=copie(d), id=d.id;
+    try{
+      V.modifier(id, { etat:"accepte" });
+      V.modifier(id, { acompte:somme });
+      if(c==="cabinet") V.modifier(id, { regle:{ q:"cabinet", s:somme } });
+      V.modifier(id, { rdv:$("accordRdv").checked ? aujourdhui() : V.A_PRENDRE });
+    }catch(x){ try{ retablir(id, avant); }catch(y){} $("accordMsg").textContent=String(x.message||x); return; }
+    $("dlgAccord").close(); afficher(); partager();
+    annoncer(nomComplet(d)+" : devis accepté"+(c==="cabinet" ? ", acompte de "+euros(somme)+" réglé au cabinet." : c==="plus-tard" ? ", acompte de "+euros(somme)+" à régler." : "."), function(){ retablir(id, avant); });
+  });
+
+  /* ---------- règlements d'un devis accepté ---------- */
+  var enRegl="";
+  function jourDit(j){ return j===aujourdhui() ? "Aujourd’hui" : "Le "+jourCourt(j); }
+  function ouvrirReglements(id){
+    var d=V.trouver(id); if(!d) return;
+    enRegl=id;
+    var regle=V.dejaRegle(d), reste=V.resteARegler(d), du=V.acompteDu(d), lu=lectureSeule();
+    $("reglQui").textContent=nomComplet(d)+" · dossier n° "+d.dossier+" · devis du "+jourCourt(d.recu.slice(0,10));
+    $("reglDevis").textContent=d.montant==="" ? "Non saisi" : euros(d.montant); $("reglRegle").textContent=euros(regle); $("reglReste").textContent=reste==="" ? "—" : euros(reste);
+    var l=d.regles.map(function(x, i){
+      return '<li><b>'+(x.q==="cabinet" ? "Réglé au cabinet" : "Virement reçu")+'</b><span class="somme">'+esc(euros(x.s))+'</span><small>'+esc(jourDit(x.j))+'</small>'
+        +(lu ? "" : '<button type="button" class="lien" data-retirer="'+i+'" aria-label="Retirer ce règlement de '+esc(euros(x.s))+'">Retirer</button>')+'</li>';
+    });
+    if(du>0) l.push('<li><b>Acompte</b><span class="somme">'+esc(euros(du))+'</span><small>'+esc(regle>0 ? "Reste de l’acompte de "+euros(d.acompte) : "Demandé le "+jourCourt(d.depuis))+' · pas encore réglé</small></li>');
+    if(!l.length) l.push('<li><span class="rien">Aucun règlement noté pour ce devis.</span></li>');
+    $("reglListe").innerHTML=l.join("");
+    var fini=lu || reste===0;
+    $("reglSaisie").hidden=fini; $("reglNoter").hidden=fini;
+    $("reglMontant").value=nombreDit(du>0 ? du : (reste==="" ? "" : reste)); choisir("reglMoyen", "cabinet"); $("reglMsg").textContent="";
+    $("dlgRegl").showModal(); (fini ? $("reglFermer") : $("reglNoter")).focus();
+  }
+  $("reglFermer").addEventListener("click", function(){ $("dlgRegl").close(); });
+  $("reglForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var d=V.trouver(enRegl); if(!d){ $("dlgRegl").close(); return afficher(); }
+    var id=d.id, avant=d.regles.slice(), moyen=choisi("reglMoyen"), somme=V.montant($("reglMontant").value);
+    try{ V.modifier(id, { regle:{ q:moyen, s:$("reglMontant").value } }); }
+    catch(x){ $("reglMsg").textContent=String(x.message||x); $("reglMontant").focus(); return; }
+    $("dlgRegl").close(); afficher(); partager();
+    annoncer(nomComplet(d)+" : "+euros(somme)+(moyen==="cabinet" ? " réglés au cabinet." : " reçus par virement."), function(){ V.modifier(id, { regles:avant }); });
+  });
+  $("reglListe").addEventListener("click", function(e){
+    var b=e.target.closest("button[data-retirer]"); if(!b) return;
+    var d=V.trouver(enRegl); if(!d){ $("dlgRegl").close(); return afficher(); }
+    var id=d.id, avant=d.regles.slice(), i=+b.dataset.retirer, x=avant[i]; if(!x) return;
+    V.modifier(id, { regles:avant.filter(function(_, k){ return k!==i; }) });
+    $("dlgRegl").close(); afficher(); partager();
+    annoncer(nomComplet(d)+" : règlement de "+euros(x.s)+" retiré.", function(){ V.modifier(id, { regles:avant }); });
+  });
+
   /* ---------- le suivi commun aux postes ---------- */
   function direPartage(r){
     var t={ oui:"Suivi commun aux postes du cabinet, par le dossier des patients. Rien ne passe par internet.",
@@ -435,13 +671,13 @@
             panne:"Le dossier des patients ne répond pas : le suivi reste sur ce poste et repartira dès qu’il sera de retour." }[r.etat]||"";
     $("partageTexte").textContent=t; $("partageBtn").hidden=r.etat!=="autoriser";
   }
-  async function partager(demander){ var r=await V.synchroniser(demander); direPartage(r); if(r.change && !$("dlg").open) afficher(); }
+  async function partager(demander){ var r=await V.synchroniser(demander); direPartage(r); if(r.change && !fenetreOuverte()) afficher(); }
   $("partageBtn").addEventListener("click", function(){ partager(true); });
 
   afficher(); afficherArrivee(); lireConnecteur(); partager();
   setInterval(function(){ if(document.visibilityState!=="visible") return; if(attendu.etat!=="absent") lireConnecteur(); partager(); }, 20000);
   document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible"){ lireConnecteur(); partager(); afficher(); } });
-  window.addEventListener("storage", function(e){ if(e.key===V.CLE && !$("dlg").open) afficher(); });
+  window.addEventListener("storage", function(e){ if(e.key===V.CLE && !fenetreOuverte()) afficher(); });
 
   if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
     window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
