@@ -97,6 +97,10 @@
   function ecrireStore(o){ try{ localStorage.setItem(STORE, JSON.stringify(o)); }catch(e){} }
   function lireGants(){ try{ return JSON.parse(localStorage.getItem(GANTS)||"{}")||{}; }catch(e){ return {}; } }
   function saisies(){ return lireStore()[F.cle(data)]||{}; }
+  /* Les gants retenus d'un patient à l'autre ne sont proposés que pour un soin du jour : la feuille d'un soin passé ne montre
+     que ce qui y a été noté, jamais le lot d'aujourd'hui. */
+  function duJour(){ var d=data && F.parseDateFr(data.date); return !d || F.fmtCourt(d)===F.fmtCourt(new Date()); }
+  function figerGants(o){ ["gant1","gant2"].forEach(function(id){ var z=doc.querySelector('[data-id="'+id+'"]'); if(z && !(id in o)) o[id]=texte(z).replace(/\u00a0/g," ").replace(/\n+$/,""); }); }
 
   function groupe(re){
     if(!data || !Array.isArray(data.materiel)) return null;          /* ancienne fiche : on ne sait pas */
@@ -110,7 +114,7 @@
 
   function zone(id, ph, cls, defaut){
     var s=saisies(), g=lireGants();
-    var val = (id in s) ? s[id] : (/^gant/.test(id) && (id in g) ? g[id] : (defaut||""));
+    var val = (id in s) ? s[id] : (/^gant/.test(id) && duJour() && (id in g) ? g[id] : (defaut||""));
     return '<div class="zone'+(cls?" "+cls:"")+'" contenteditable="true" data-id="'+esc(id)+'" data-ph="'+esc(ph||"Scanner ou coller l\u2019étiquette")+'">'+esc(val)+'</div>';
   }
   function champ(id, defaut, ph){
@@ -130,7 +134,7 @@
 
   function tete(d, n){
     return '<div class="tete"><span>TRAÇABILITÉ INTERVENTION DU '+esc(d?F.fmtLong(d):(data.date||""))+'</span><span>'+n+'</span></div>'
-      +'<p class="pat">Nom et prénom du patient : '+esc((data.nom||"").toUpperCase()+" "+(data.prenom||""))+'</p>'
+      +'<p class="pat">Nom et prénom du patient : '+esc((data.nom||"").toUpperCase()+" "+(data.prenom||""))+(data.dossier?' — dossier n° '+esc(data.dossier):'')+'</p>'
       +'<p class="acte">'+champ("acte", acteAuto(), "acte")+'</p>';
   }
 
@@ -167,7 +171,8 @@
     h+='<h3>Implant(s)</h3>';
     var imps=data.implants||[];
     if(!imps.length) h+='<div class="imp">'+zone("imp0")+'<div class="cote">Dent n° '+champ("imp0_dent","","__")+'<br>Serrage moteur : '+champ("imp0_n","","__")+' N<br>Clef : '+champ("imp0_clef","","__")+'</div></div>';
-    imps.forEach(function(i,k){
+    imps.forEach(function(i,rang){
+      var k=F.repereImplant(i,rang);
       var sp=F.parseSpec(i.spec), l=[];
       l.push([i.sys, (i.spec||"").replace(/\s*\/?\s*r[ée]f.*$/i,"").trim()].filter(Boolean).join(" "));
       if(sp.ref) l.push("REF "+sp.ref); if(sp.lot) l.push("LOT "+sp.lot);
@@ -175,6 +180,7 @@
         +'<div class="cote">Dent n° '+champ("imp"+k+"_dent", i.dent||"", "__")+'<br>Serrage moteur : '+champ("imp"+k+"_n","","__")+' N<br>Clef : '+champ("imp"+k+"_clef","","__")
         +(i.mua&&i.mua!=="non"?'<br>Pilier Multi-unit '+esc(i.mua==="angule"?"angulé":"droit")+' : '+champ("imp"+k+"_mua","","réf / lot"):'')+'</div></div>';
     });
+    h+=F.etiquettesSeules(saisies(),"imp",imps);
     h+='<h3>Autre</h3><div class="ligne c3">'+zone("a1")+zone("a2")+zone("a3")+'</div>';
     h+='<h3>Fils de suture</h3><div class="ligne c3">'+zone("suture")+'</div>';
     h+='</div>';
@@ -185,19 +191,20 @@
   function memoriser(el){
     var id=el.getAttribute("data-id"); if(!id) return;
     var txt=texte(el).replace(/\u00a0/g," ").replace(/\n+$/,"");
-    var o=lireStore(), k=F.cle(data); o[k]=o[k]||{}; o[k][id]=txt; ecrireStore(o);
-    if(/^gant/.test(id)){ var g=lireGants(); g[id]=txt; try{ localStorage.setItem(GANTS, JSON.stringify(g)); }catch(e){} }
+    var o=lireStore(), k=F.cle(data); o[k]=o[k]||{}; o[k][id]=txt; figerGants(o[k]); ecrireStore(o);
+    if(/^gant/.test(id) && duJour()){ var g=lireGants(); g[id]=txt; try{ localStorage.setItem(GANTS, JSON.stringify(g)); }catch(e){} }
   }
+  var doute="";
   function interpreter(el){
     var r=F.lireGs1(texte(el));
     if(!r) return false;
-    el.textContent=r.texte; memoriser(el); return true;
+    el.textContent=r.texte; memoriser(el); doute=r.doute; if(doute) bar.dire(doute); return true;
   }
   doc.addEventListener("input", function(e){ var el=e.target.closest("[data-id]"); if(el) memoriser(el); });
   doc.addEventListener("keydown", function(e){
     var el=e.target.closest(".zone"); if(!el) return;
     if(e.ctrlKey && e.key==="]"){ e.preventDefault(); document.execCommand("insertText", false, "\x1d"); return; }   /* séparateur GS1 envoyé par la douchette */
-    if(e.key==="Enter" && interpreter(el)){ e.preventDefault(); bar.dire("✓ Étiquette lue : "+el.textContent.replace(/\n/g," · ")); }
+    if(e.key==="Enter" && interpreter(el)){ e.preventDefault(); bar.dire((doute?"À vérifier : "+doute+" ":"✓ ")+"Étiquette lue : "+el.textContent.replace(/\n/g," · ")); }
   });
   doc.addEventListener("paste", function(e){ var el=e.target.closest(".zone"); if(el) setTimeout(function(){ interpreter(el); },0); });
 
@@ -211,6 +218,9 @@
     if(!confirm("Effacer les étiquettes saisies pour ce patient ? Les gants mémorisés sont conservés.")) return;
     var o=lireStore(); delete o[F.cle(data)]; ecrireStore(o); render(); bar.dire("Étiquettes effacées pour ce patient.");
   });
+  /* Imprimée ou classée : les gants montrés ce jour-là restent ceux de cette feuille. */
+  function garderGants(){ if(!data || !doc.querySelector('[data-id="gant1"]')) return; var o=lireStore(), k=F.cle(data); o[k]=o[k]||{}; figerGants(o[k]); ecrireStore(o); }
+  ["classerAdia","savefolder","word","print"].forEach(function(id){ var b=document.getElementById(id); if(b) b.addEventListener("click", garderGants, true); });
   render();
 })();
 </script>

@@ -17,10 +17,12 @@ window.ADIA_FICHES = (function(){
 
   function parseDateFr(s){
     s = String(s||"");
-    var m = s.match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/);
-    if(m){ var y=+m[3]; if(y<100) y+=2000; return new Date(y,+m[2]-1,+m[1]); }
-    var iso = s.match(/(\d{4})-(\d{2})-(\d{2})/);
-    if(iso) return new Date(+iso[1],+iso[2]-1,+iso[3]);
+    /* « 2027-01-04 » d'abord : lu de gauche à droite, « 27-01-04 » y ressemble à un 27 janvier 2004. Une date impossible n'est pas devinée. */
+    function vraie(y,mo,j){ var x=new Date(y,mo-1,j); return (x.getMonth()===mo-1 && x.getDate()===j) ? x : null; }
+    var iso = s.match(/(?:^|\D)(\d{4})[\/.\-](\d{1,2})[\/.\-](\d{1,2})(?!\d)/);
+    if(iso) return vraie(+iso[1],+iso[2],+iso[3]);
+    var m = s.match(/(?:^|\D)(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4}|\d{2})(?!\d)/);
+    if(m){ var y=+m[3]; if(y<100) y+=2000; return vraie(y,+m[2],+m[1]); }
     var txt = s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").match(/(\d{1,2})\s+([a-z]+)\s+(\d{4})/);
     if(txt){
       var noms = MOIS.map(function(x){ return x.normalize("NFD").replace(/[\u0300-\u036f]/g,""); });
@@ -47,12 +49,65 @@ window.ADIA_FICHES = (function(){
     return o;
   }
 
+  /* Un montant tapé à la main : « 1250,50 », « 1 250,50 € », « 1.250,50 », « 1'250 ». Rend { v:nombre ou null, faux:true si ce n'est pas un montant lisible }.
+     Jamais deviné : un total faux est pire qu'un total à vérifier. Un texte sans chiffre (« NR », « — ») n'est pas un montant, sans être une erreur. */
+  function montant(t){
+    var s=String(t==null?"":t).replace(/[\s\u00a0\u202f€'’]/g,"").replace(/eur(os?)?$/i,"");
+    if(!/\d/.test(s)) return { v:null, faux:false };
+    if(/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(s)) s=s.replace(/\./g,"");          // 1.250  ·  1.250,50
+    else if(/^\d{1,3}(,\d{3})+\.\d{1,2}$/.test(s)) s=s.replace(/,/g,"");            // 1,250.50
+    if(!/^\d+([.,]\d{1,2})?$/.test(s)) return { v:null, faux:true };
+    return { v:parseFloat(s.replace(",",".")), faux:false };
+  }
+
+  /* Taux de remboursement de l'Assurance Maladie obligatoire : 60 % jusqu'au 31/12/2026, 50 % à partir du 1er janvier 2027.
+     Il est rangé avec l'année où il a été réglé (« 60|2026 »). En 2027, un 60 % réglé avant ne compte plus, d'où qu'il vienne
+     (autre praticien, réglages chargés d'un fichier) ; un 60 % écrit en 2027 est un choix, il est gardé. */
+  function en2027(){ return Date.now()>=new Date(2027,0,1).getTime(); }
+  function lireTaux(cles){
+    for(var i=0;i<cles.length;i++){
+      var v=null; try{ v=localStorage.getItem(cles[i]); }catch(e){}
+      if(v===null || v==="") continue;
+      return valeurTaux(v, en2027() ? 50 : 60);
+    }
+    return en2027() ? 50 : 60;
+  }
+  function valeurTaux(v, defaut){
+    var p=String(v).split("|"), n=parseFloat(p[0].replace(/[\s%]/g,"").replace(",","."));
+    if(isNaN(n) || n<0 || n>100) return defaut;
+    return (en2027() && n===60 && !(+p[1]>=2027)) ? 50 : n;
+  }
+  function ecrireTaux(cle, v){ v=String(v||"").trim(); try{ localStorage.setItem(cle, v ? v+"|"+new Date().getFullYear() : ""); }catch(e){} }
+
+  /* Les saisies d'un implant suivent l'implant, pas son rang : retirer le premier ne décale plus les lots des autres.
+     Une fiche d'avant cette mise à jour garde ses repères d'origine (rang au moment de la mise à jour). */
+  function repereImplant(i, k){ var id=String((i&&i.id)||""); return /^r\d+$/.test(id) ? id.slice(1) : (id ? "_"+slug(id) : String(k)); }
+  /* Étiquettes dont l'implant n'est plus dans la fiche : montrées à part, jamais rattachées à un autre. */
+  function etiquettesSeules(saisies, prefixe, implants){
+    var pris={}, vus={}, re=new RegExp("^"+prefixe+"(_[A-Za-z0-9]+|\\d+)(?:_(?:dent|n|clef|mua))?$");
+    (implants||[]).forEach(function(i,k){ pris[repereImplant(i,k)]=1; }); if(!(implants||[]).length) pris["0"]=1;
+    Object.keys(saisies||{}).forEach(function(c){ var m=re.exec(c); if(m && !pris[m[1]] && String(saisies[c]||"").trim()) vus[m[1]]=1; });
+    var out=Object.keys(vus).map(function(r){
+      function v(f){ return String(saisies[prefixe+r+f]||"").trim().replace(/\n+/g," · "); }
+      return [v(""), v("_dent")&&"dent "+v("_dent"), v("_n")&&"serrage "+v("_n")+" N", v("_clef")&&"clef "+v("_clef"), v("_mua")&&"pilier "+v("_mua")].filter(Boolean).join(", "); });
+    return out.length ? '<div class="hint noprint" style="border:1px solid #f59e0b;background:#fef3d9;border-radius:8px;padding:8px 10px;margin:8px 0"><b>Étiquette d’un implant retiré ou remplacé dans la fiche</b>, non reprise ici : '+out.map(esc).join(" ; ")+'</div>' : "";
+  }
+
   /* Clé de rangement des saisies propres à un patient et une date (lots, étiquettes). */
   function cle(data){
     if(!data) return "";
     var d = parseDateFr(data.date);
     return [slug(data.dossier), slug(data.nom).toUpperCase(), slug(data.prenom), d?fmtIso(d):slug(data.date)].join("|");
   }
+
+  /* Avant la version 84, « 2026-12-15 » était lu 26 décembre 2015 : les saisies rangées sous cette fausse date reviennent sous la vraie. */
+  (function(){
+    var d=load(), m=d && /^\D*20(\d\d)-(\d\d)-(\d\d)(?!\d)/.exec(String(d.date||"")); if(!m) return;
+    var fausse=new Date(2000+(+m[3]),+m[2]-1,+m[1]), k=cle(d), vieille=k.slice(0,k.lastIndexOf("|")+1)+fmtIso(fausse); if(vieille===k) return;
+    ["omni-labo-v1","omni-consignes-v1","omni-tracabilite-v1","chir-consignes-v1","adia-tracabilite-v1","adia-passeport-v1"].forEach(function(s){
+      try{ var o=JSON.parse(localStorage.getItem(s)||"null"); if(!o || !o[vieille] || o[k]) return; o[k]=o[vieille]; delete o[vieille]; localStorage.setItem(s, JSON.stringify(o)); }catch(e){}
+    });
+  })();
 
   function titreFichier(data, suffixe){
     var parts=[]; if(data&&data.dossier) parts.push(slug(data.dossier)); if(data&&data.nom) parts.push(slug(data.nom).toUpperCase());
@@ -153,37 +208,47 @@ window.ADIA_FICHES = (function(){
     if(+mm<1||+mm>12) return v;
     return (jj==="00"?"":jj+"/")+mm+"/20"+p2(aa);
   }
+  function dateGs1Vraie(v){ return /^\d{6}$/.test(v) && +v.slice(2,4)>=1 && +v.slice(2,4)<=12 && +v.slice(4,6)<=31; }
+  /* Chiffre de contrôle d'un GTIN : le 14e chiffre se calcule à partir des 13 autres. */
+  function gtinVrai(v){ if(!/^\d{14}$/.test(v)) return false; var t=0; for(var i=0;i<13;i++) t+=(+v[i])*(i%2?1:3); return (10-t%10)%10===+v[13]; }
+  /* Un lot tapé à la main (« 10452 », « 1712A ») n'est PAS une étiquette : on ne l'interprète que si tout le code se lit, sans reste,
+     et porte une marque certaine : séparateur ou préfixe de la douchette, parenthèses, GTIN exact, ou date valable suivie d'un lot. */
   function lireGs1(brut){
-    var s = String(brut||"").trim().replace(/^\](d2|C1|Q3|e0)/,"");
-    var champs = {}, m;
-    if(/\(\d{2,4}\)/.test(s)){
+    var s = String(brut||"").trim(), prefixe=/^\](d2|C1|Q3|e0)/.test(s);
+    s = s.replace(/^\](d2|C1|Q3|e0)/,"");
+    var champs = {}, m, parentheses=/^\(\d{2,4}\)/.test(s), sep=s.indexOf("\x1d")>=0;
+    if(parentheses){
       var re=/\((\d{2,4})\)([^(]*)/g;
       while((m=re.exec(s))) champs[m[1]] = m[2].replace(/[\x1d\s]+$/,"");
     }else{
-      if(!/^\x1d?0[012]\d{14}/.test(s) && !/^\x1d?(10|11|17|21)/.test(s)) return null;
       var i=0, garde=0;
       while(i<s.length && garde++<30){
         if(s[i]==="\x1d"){ i++; continue; }
         var ai2=s.substr(i,2), ai3=s.substr(i,3);
-        if(GS1_FIXE[ai2]){ var n=GS1_FIXE[ai2]; champs[ai2]=s.substr(i+2,n); i+=2+n; continue; }
+        if(GS1_FIXE[ai2]){ var n=GS1_FIXE[ai2], val=s.substr(i+2,n); if(val.length!==n || !/^\d+$/.test(val)) return null; champs[ai2]=val; i+=2+n; continue; }
         var ai = GS1_VAR.indexOf(ai3)>=0 ? ai3 : (GS1_VAR.indexOf(ai2)>=0 ? ai2 : null);
-        if(!ai) break;
+        if(!ai) return null;
         var fin=s.indexOf("\x1d", i+ai.length); if(fin<0) fin=s.length;
+        if(fin===i+ai.length || /\s/.test(s.slice(i,fin))) return null;
         champs[ai]=s.slice(i+ai.length, fin); i=fin;
       }
+      if(["11","13","15","17"].some(function(c){ return champs[c] && !dateGs1Vraie(champs[c]); })) return null;
+      if(champs["01"] && !gtinVrai(champs["01"])) return null;
+      if(!prefixe && !sep && !champs["01"] && !((champs["17"]||champs["11"]) && (champs["10"]||champs["21"]))) return null;
     }
     if(!champs["01"] && !champs["10"] && !champs["17"]) return null;
-    var lignes=[];
+    var lignes=[], colle=champs["10"] && !champs["17"] && /17\d{6}$/.test(champs["10"]) && champs["10"].length>8 && dateGs1Vraie(champs["10"].slice(-6));
     if(champs["240"]) lignes.push("REF "+champs["240"]);
     if(champs["01"]) lignes.push("GTIN "+champs["01"]);
     if(champs["10"]) lignes.push("LOT "+champs["10"]);
     if(champs["21"]) lignes.push("N° série "+champs["21"]);
     if(champs["11"]) lignes.push("Fabrication "+dateGs1(champs["11"]));
     if(champs["17"]) lignes.push("Péremption "+dateGs1(champs["17"]));
-    return { champs:champs, lot:champs["10"]||"", lignes:lignes, texte:lignes.join("\n") };
+    return { champs:champs, lot:champs["10"]||"", lignes:lignes, texte:lignes.join("\n"), doute:colle?"Le lot et la date de péremption semblent collés : comparez avec l’étiquette.":"" };
   }
 
   return { OMNI:OMNI, HANDOFF:HANDOFF, MOIS:MOIS, JOURS:JOURS, load:load, esc:esc, slug:slug, parseDateFr:parseDateFr,
     fmtLong:fmtLong, fmtCourt:fmtCourt, fmtJourCourt:fmtJourCourt, arcade:arcade, dentsOf:dentsOf, parseSpec:parseSpec,
-    cle:cle, titreFichier:titreFichier, entete:entete, enteteSauvee:enteteSauvee, enteteHtml:enteteHtml, barre:barre, lireGs1:lireGs1 };
+    cle:cle, titreFichier:titreFichier, entete:entete, enteteSauvee:enteteSauvee, enteteHtml:enteteHtml, barre:barre, lireGs1:lireGs1,
+    montant:montant, lireTaux:lireTaux, valeurTaux:valeurTaux, ecrireTaux:ecrireTaux, en2027:en2027, repereImplant:repereImplant, etiquettesSeules:etiquettesSeules };
 })();

@@ -92,7 +92,7 @@
 (function(){
   "use strict";
   var F=window.ADIA_FICHES, esc=F.esc;
-  var STORE="adia-passeport-v1", TRACA="adia-tracabilite-v1";
+  var STORE="adia-passeport-v1", TRACA=F.OMNI?"omni-tracabilite-v1":"adia-tracabilite-v1";
   var doc=document.getElementById("doc");
   function texte(el){ return el.innerText!=null ? el.innerText : el.textContent; }
   var data=F.load();
@@ -111,6 +111,10 @@
 
   function labels(re){ var out=[]; (data.materiel||[]).forEach(function(g){ if(re.test(g.titre||"")) (g.items||[]).forEach(function(it){ out.push(it.label); }); }); return out; }
   function fabricantDe(label){ return /purgo/i.test(label)?"PURGO":(/creos/i.test(label)?"NOBEL BIOCARE":""); }
+  /* Étiquettes scannées dans la traçabilité : un cadre par produit en omnipratique, un cadre commun en implantologie. */
+  function scannes(re, commun){ var t=traca(); if(!F.OMNI) return t[commun]||"";
+    var out=[]; (data.materiel||[]).forEach(function(g){ if(re.test(g.titre||"")) (g.items||[]).forEach(function(it){ var v=t["p_"+F.slug(it.id||it.label)]; if(String(v||"").trim()) out.push(String(v).trim()); }); }); return out.join("\n"); }
+  function lotsDe(txt){ var out=[], re=/LOT\s*:?\s*([^\s·]+)/ig, m; while((m=re.exec(txt||""))) if(out.indexOf(m[1])<0) out.push(m[1]); return out.join(", "); }
   function nobel(sys){ return /nobel/i.test(sys||""); }
 
   function render(){
@@ -120,7 +124,7 @@
     }
     var d=F.parseDateFr(data.date), dateTxt=d?F.fmtJourCourt(d):(data.date||""), dateCourt=d?F.fmtCourt(d):(data.date||"");
     var imps=data.implants||[], comb=labels(/comblement/i), mem=labels(/membrane/i), prf=(data.prf||[]).length>0, tr=traca();
-    var lotComb=((tr.comblement||"").match(/LOT\s*:?\s*([^\s·]+)/i)||[])[1]||"";
+    var scComb=scannes(/comblement/i,"comblement"), scMem=scannes(/membrane/i,"membrane"), lotComb=lotsDe(scComb);
     var dents=[]; imps.forEach(function(i){ F.dentsOf(i.dent).forEach(function(x){ if(dents.indexOf(x)<0) dents.push(x); }); });
     var arcs={}; dents.forEach(function(x){ var a=F.arcade(x); if(a) arcs[a]=1; });
     var duree = (arcs.maxillaire&&arcs.mandibule) ? "6 mois (maxillaire) · 3 mois (mandibule)" : (arcs.maxillaire?"6 mois":(arcs.mandibule?"3 mois":""));
@@ -154,12 +158,13 @@
       +'</div></div>';
     g+='<div class="bloc"><div class="bande">Observations</div><div class="corps">'+zone("obs","","","obs")+'</div></div>';
     var etiq='';
-    imps.forEach(function(i,k){ var sp=F.parseSpec(i.spec), l=[[i.sys,(i.spec||"").replace(/\s*\/?\s*r[ée]f.*$/i,"").trim()].filter(Boolean).join(" ")];
-      if(sp.ref) l.push("REF "+sp.ref); if(sp.lot) l.push("LOT "+sp.lot); etiq+=zone("et_imp"+k, l.join("\n"), "Étiquette de l\u2019implant"); });
+    imps.forEach(function(i,rang){ var k=F.repereImplant(i,rang), vu=tr["imp"+k], sp=F.parseSpec(i.spec), l=[[i.sys,(i.spec||"").replace(/\s*\/?\s*r[ée]f.*$/i,"").trim()].filter(Boolean).join(" ")];
+      if(sp.ref) l.push("REF "+sp.ref); if(sp.lot) l.push("LOT "+sp.lot); etiq+=zone("et_imp"+k, String(vu||"").trim()||l.join("\n"), "Étiquette de l\u2019implant"); });
+    etiq+=F.etiquettesSeules(saisies(),"et_imp",imps);
     if(!imps.length) etiq+=zone("et_imp0","","Étiquette de l\u2019implant");
     g+='<div class="bloc"><div class="bande">Étiquettes <span style="font-weight:400">[à coller]</span></div><div class="corps"><div class="k b">Implant(s)</div>'+etiq
-      +(comb.length?'<div class="k b" style="margin-top:6px">Comblement '+esc(comb.join(", "))+' :</div>'+zone("et_comb", tr.comblement||"", "Étiquette du comblement"):'')
-      +(mem.length?'<div class="k b" style="margin-top:6px">Membrane '+esc(mem.join(", "))+' :</div>'+zone("et_mem", tr.membrane||"", "Étiquette de la membrane"):'')
+      +(comb.length?'<div class="k b" style="margin-top:6px">Comblement '+esc(comb.join(", "))+' :</div>'+zone("et_comb", scComb, "Étiquette du comblement"):'')
+      +(mem.length?'<div class="k b" style="margin-top:6px">Membrane '+esc(mem.join(", "))+' :</div>'+zone("et_mem", scMem, "Étiquette de la membrane"):'')
       +'</div></div>';
 
     /* ----- colonne droite ----- */
@@ -174,23 +179,23 @@
       +'</div></div>';
 
     r+='<div class="bloc"><div class="bande" style="font-size:15px">Pose chirurgicale</div><div class="sous">Implant(s) dentaire(s)</div><div class="corps">';
-    r+='<div class="l"><div class="k">Pose immédiate (après extraction)</div><div class="cases">'+cb("imm_oui","oui",data.avulsion==="oui")+cb("imm_non","non",data.avulsion!=="oui")+'</div></div>';
+    r+='<div class="l"><div class="k">Pose immédiate (après extraction)</div><div class="cases">'+cb("imm_oui","oui",data.avulsion==="oui")+cb("imm_non","non",data.avulsion==="non")+'</div></div>';
     r+=L("Date", ed("pose_date",dateTxt), true);
     var liste=imps.length?imps:[{}];
     liste.forEach(function(i,k){
-      var sp=F.parseSpec(i.spec), n=nobel(i.sys), p="i"+k+"_";
+      var r0=F.repereImplant(i,k), sp=F.parseSpec(i.spec), n=nobel(i.sys), p="i"+r0+"_";
       if(liste.length>1) r+='<div class="impn">Implant '+(k+1)+(i.dent?' — position '+esc(i.dent):'')+'</div>';
-      r+='<div class="l"><div class="k">Dénomination</div><div class="cases">'+cb(p+"endo","Endo-osseux",true)+cb(p+"cyl","Cylindrique")+cb(p+"cc","Cylindro-conique")+cb(p+"autre","Autre (préciser)")+'</div></div>'
+      r+='<div class="l"><div class="k">Dénomination</div><div class="cases">'+cb(p+"endo","Endo-osseux",imps.length>0)+cb(p+"cyl","Cylindrique")+cb(p+"cc","Cylindro-conique")+cb(p+"autre","Autre (préciser)")+'</div></div>'
         +L("Marque", ed(p+"marque", i.sys||""))
         +L("Fabricant / Mandataire", ed(p+"fab", n?"NOBEL BIOCARE":""))
         +L("Téléphone", ed(p+"tel", n?"01.49.60.46.00":""))
-        +L("N° de lot", ed(p+"lot", sp.lot||""))
+        +L("N° de lot", ed(p+"lot", (imps.length && lotsDe(tr["imp"+r0]))||sp.lot||""))
         +L("Position", ed(p+"pos", i.dent||""), true)
         +L("Longueur", ed(p+"long", sp.l!=null?String(sp.l).replace(".",","):""))
         +L("Diamètre", ed(p+"diam", sp.d!=null?String(sp.d).replace(".",","):""))
-        +'<div class="l"><div class="k b">Composition</div><div class="cases">'+cb(p+"ti","Titane",true)+cb(p+"compa","Autre (préciser)")+'</div></div>';
+        +'<div class="l"><div class="k b">Composition</div><div class="cases">'+cb(p+"ti","Titane",n)+cb(p+"compa","Autre (préciser)")+'</div></div>';
     });
-    r+='<div class="l" style="margin-top:4px"><div class="cases">'+cb("suivi","Suivi médical (fréquence à préciser)",true)+'</div><div class="v">'+ed("suivi_f","12 mois")+'</div></div>';
+    r+='<div class="l" style="margin-top:4px"><div class="cases">'+cb("suivi","Suivi médical (fréquence à préciser)",imps.length>0)+'</div><div class="v">'+ed("suivi_f",imps.length?"12 mois":"")+'</div></div>';
     r+='</div>';
 
     r+='<div class="sous">Greffe(s) osseuse(s)</div><div class="corps">'
@@ -205,9 +210,9 @@
       +'</div>';
 
     r+='<div class="sous">Mise en charge</div><div class="corps">'
-      +'<div class="cases">'+cb("mc_imm","immédiate")+cb("mc_dif","différée",true)+'</div>'
+      +'<div class="cases">'+cb("mc_imm","immédiate")+cb("mc_dif","différée")+'</div>'
       +L("Durée mise en nourrice / ostéo-intégration", ed("mc_duree", duree))
-      +L("Date", ed("mc_date", dateTxt), true)
+      +L("Date", ed("mc_date"), true)
       +'</div>';
 
     r+='<div class="sous">Pilier(s) transgingival(aux)</div><div class="corps">'

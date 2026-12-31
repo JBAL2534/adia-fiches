@@ -186,7 +186,7 @@
     });
     return ordre.map(function(k){
       var g=groupes[k];
-      return {disc:"Prothèse", acte:g.travail+(g.implant && !/implant/i.test(g.travail)?" sur implant":""), dent:g.dents.join(", "), note:g.mat, implant:g.implant};
+      return {disc:"Prothèse", acte:g.travail+(g.implant && !/implant/i.test(g.travail)?" sur implant":""), dent:g.dents.join(", "), note:g.mat, implant:g.implant, code:k};
     });
   }
   function depuisPlan(){
@@ -201,7 +201,7 @@
     }
     var d=F.parseDateFr(o.p.date);
     return { source:"plan", plan:o, seance:choix, seances:seances, nom:(o.p.nom||"").trim(), prenom:"", dossier:(o.p.dossier||"").trim(),
-      date:d?F.fmtCourt(d):F.fmtCourt(new Date()), correspondant:o.p.correspondant||"", actes:travauxPlan(o,choix), materiel:[], implants:[] };
+      date:d?F.fmtCourt(d):F.fmtCourt(new Date()), sansDate:!d, correspondant:o.p.correspondant||"", actes:travauxPlan(o,choix), materiel:[], implants:[] };
   }
   function aProthese(x){ return !!(x && (x.actes||[]).some(function(a){ return /proth/i.test(a.disc||""); })); }
   function charger(){
@@ -214,10 +214,53 @@
     if(aProthese(plan)) return plan;
     return fiche || plan;
   }
-  var data=charger();
+  var data=charger(); retrouver();
 
   function lire(k){ try{ return JSON.parse(localStorage.getItem(k)||"{}")||{}; }catch(e){ return {}; } }
-  function saisies(){ return lire(STORE)[F.cle(data)]||{}; }
+  /* Plan sans date : le bon est rangé sans date. La date du jour, seulement affichée, faisait disparaître la saisie le lendemain. */
+  function cleLabo(){ return !data ? "" : F.cle(data.sansDate ? {dossier:data.dossier, nom:data.nom, prenom:data.prenom, date:""} : data); }
+  function jourIso(){ var d=new Date(); return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2); }
+  /* Un bon commencé sous une date (avant cette mise à jour) ou sans date (plan daté ensuite) est retrouvé, sauf s'il a été terminé. */
+  function retrouver(){
+    if(!data || data.source!=="plan") return;
+    var o=lire(STORE), k=cleLabo(), debut=k.slice(0,k.lastIndexOf("|")+1), pris=null; if((o[k] && !(o[k]._fini && o[debut] && !data.sansDate)) || debut==="|||") return;
+    if(data.sansDate){
+      var limite=new Date(Date.now()-15*864e5); limite=limite.getFullYear()+"-"+("0"+(limite.getMonth()+1)).slice(-2)+"-"+("0"+limite.getDate()).slice(-2);
+      Object.keys(o).sort().forEach(function(c){ var j=c.slice(debut.length); if(c.indexOf(debut)===0 && /^\d{4}-\d\d-\d\d$/.test(j) && j>=limite && !o[c]._fini) pris=c; });
+      if(!pris) return; o[k]=JSON.parse(JSON.stringify(o[pris])); o[k]._commence=o[k]._commence||pris.slice(debut.length);
+    }else{ if(!o[debut] || o[debut]._fini) return;
+      if(o[k]){ var ecart=k, q=1; while(o[ecart]) ecart=k+"_"+(++q); o[ecart]=o[k]; } o[k]=o[debut]; delete o[debut]; }
+    ecrireLabo(o);
+  }
+  function ecrireLabo(o){ try{ localStorage.setItem(STORE, JSON.stringify(o)); }catch(e){} }
+  function saisies(){ return lire(STORE)[cleLabo()]||{}; }
+
+  /* ---- une ligne du bon = un acte et ses dents, jamais un rang ----
+     Les corrections (teinte, matériau…) suivent l'acte. Si les dents de cet acte changent dans le plan, ce sont celles du plan qui
+     s'affichent ; si plus aucune dent n'est commune, c'est un autre travail : les anciennes corrections ne s'appliquent plus. */
+  var dentsLigne={};
+  function reperes(liste, pre){
+    var vus={};
+    return liste.map(function(a){ var b=pre+"a_"+F.slug(a.code || [a.acte,a.dent].filter(Boolean).join(" ")); vus[b]=(vus[b]||0)+1; var id=vus[b]>1?b+"_n"+vus[b]:b; dentsLigne[id]=a.dent||""; return id; });
+  }
+  function lesDents(t){ return String(t||"").match(/\b[1-8][1-8]\b/g)||[]; }
+  function etatLigne(st, id){
+    var de=st[id+"__dents"], vers=dentsLigne[id]; if(de===undefined || de===vers) return "";
+    var a=lesDents(de), b=lesDents(vers); return a.some(function(x){ return b.indexOf(x)>=0; }) ? "dents" : "autre";
+  }
+  function valeur(st, id, champ, defaut){
+    var e=etatLigne(st, id); if(e==="autre" || (e==="dents" && champ==="dent") || !((id+"_"+champ) in st)) return defaut;
+    return st[id+"_"+champ];
+  }
+  function edL(st, id, champ, defaut){ return '<span class="ed" contenteditable="true" data-id="'+esc(id+"_"+champ)+'" data-de="'+esc(id)+'">'+esc(valeur(st,id,champ,defaut))+'</span>'; }
+  /* Corrections d'un bon commencé avant la mise à jour : rangées par rang, on ne sait plus à quel acte elles étaient. Montrées, jamais devinées. */
+  function anciennesLignes(st, seule){                   // seule : le repère de la ligne unique d'un bon écrit à la main, toujours en place
+    if(st._vieux) return "";
+    var t=[]; Object.keys(st).forEach(function(c){ if(seule && c.indexOf(seule+"_")===0) return;
+      if(/^(s(\d+|tout)_)?t\d+_on$/.test(c) && st[c]===false) t.push("un travail avait été décoché, à décocher de nouveau");
+      if(/^(s(\d+|tout)_)?t\d+_(dent|travail|mat|teinte|note)$/.test(c) && String(st[c]||"").trim()) t.push(String(st[c]).trim()); });
+    return t.length ? '<div class="hint noprint" style="border:1px solid #f59e0b;background:#fef3d9;border-radius:8px;padding:8px 10px;margin:8px 0"><b>Corrections saisies avant la mise à jour</b>, à recopier dans la bonne ligne : '+t.map(esc).join(" ; ")+' <button type="button" id="vieuxVu">C’est fait, ne plus l’afficher</button></div>' : "";
+  }
   function ed(id, defaut, ph){ var s=saisies(), v=(id in s)?s[id]:(defaut==null?"":defaut);
     return '<span class="ed" contenteditable="true" data-id="'+esc(id)+'" data-ph="'+esc(ph||"")+'">'+esc(v)+'</span>'; }
   function cb(id, libelle, defaut){ var s=saisies(), on=(id in s)?!!s[id]:!!defaut;
@@ -269,7 +312,8 @@
     var m=/^#carnet=([A-Za-z0-9_-]+)$/.exec(location.hash||""); if(!m) return;
     try{
       var recus=JSON.parse(deB64(m[1])); if(!Array.isArray(recus)) return;
-      var c=carnet();
+      var c=carnet(), dejaLa=recus.slice(0,30).map(propre).filter(function(r){ return r.nom.trim() && c.some(function(x){ return x.nom.trim().toLowerCase()===r.nom.trim().toLowerCase(); }); });
+      if(dejaLa.length && !confirm("Ce lien remplace les coordonnées de : "+dejaLa.map(function(r){ return r.nom; }).join(", ")+".\n\nN’acceptez que s’il vient d’un poste de votre cabinet. Continuer ?")){ history.replaceState(null,"",location.pathname+location.search); return; }
       recus.slice(0,30).forEach(function(r){ r=propre(r); if(!r.nom.trim()) return;
         var i=-1; c.forEach(function(x,j){ if(x.nom.trim().toLowerCase()===r.nom.trim().toLowerCase()) i=j; });
         if(i>=0){ r.id=c[i].id; c[i]=r; } else c.push(r); importe++; });
@@ -282,9 +326,10 @@
   function proth(a){ return /proth/i.test(a.disc||""); }
   function lignesActives(){
     var st=saisies(), planMode=data.source==="plan", pre=planMode?("s"+data.seance+"_"):"";
-    var out=(data.actes||[]).filter(proth).map(function(a,i){
-      var id=pre+"t"+i, on=!planMode || ((id+"_on" in st) ? !!st[id+"_on"] : !(a.implant && data.seance==="tout"));
-      function v(k,d){ return (id+"_"+k in st) ? st[id+"_"+k] : d; }
+    var garde=(data.actes||[]).filter(proth), ids=reperes(garde, pre);
+    var out=garde.map(function(a,i){
+      var id=ids[i], on=!planMode || !!valeur(st, id, "on", !(a.implant && data.seance==="tout"));
+      function v(k,d){ return valeur(st, id, k, d); }
       return { id:id, on:on, implant:!!a.implant, travailBrut:(a.acte||""),
         dent:v("dent",a.dent||""), travail:v("travail",(a.acte||"").replace(/\s*:\s*(pr[ée]paration et empreinte|pose)\s*$/i,"")),
         mat:v("mat", materiauDe(a.note)||(planMode?a.note:"")), teinte:v("teinte",teinteDe(a.note)),
@@ -443,6 +488,8 @@
     h+=choixLaboHtml();
     h+='<div class="hint noprint" style="margin:8px 0 0">Préparée depuis <b>'+(planMode?"le plan de traitement":"la fiche d’intervention")+'</b>.'
       +(autre?' <a href="#" id="autreSource" style="color:#123b63">Utiliser plutôt '+(planMode?"la fiche d’intervention":"le plan de traitement")+'</a>':'')+'</div>';
+    var sb=saisies(); h+=anciennesLignes(sb, (data.actes||[]).some(proth)?"":(planMode?"s"+data.seance+"_":"")+"t0");
+    if(data.sansDate && sb._commence && sb._commence!==jourIso()) h+='<div class="hint noprint" style="margin:6px 0 0">Bon commencé le '+esc(sb._commence.split("-").reverse().join("/"))+'. <button type="button" id="nouveauBon">Commencer un nouveau bon</button></div>';
     if(planMode){
       h+='<div class="hint noprint" style="margin:6px 0 0"><label>Travaux de : <select id="choixSeance" style="font-size:14px;padding:5px 8px;border-radius:7px;border:1px solid #9fb0c6">'
         +data.seances.map(function(n){ return '<option value="'+n+'"'+(data.seance===n?" selected":"")+'>Séance n° '+(n+1)+'</option>'; }).join("")
@@ -464,7 +511,7 @@
       var la=lignesActives();
       if(planMode && la.length){
         h+='<div class="hint noprint" style="margin:8px 0 0"><b>Travaux repris :</b> '
-          +la.map(function(x){ return '<label style="margin-right:14px;white-space:nowrap"><input type="checkbox" data-id="'+x.id+'_on" data-ligne="1"'+(x.on?" checked":"")+'> '+esc((x.dent?x.dent+" : ":"")+x.travail)+'</label>'; }).join("")+'</div>';
+          +la.map(function(x){ return '<label style="margin-right:14px;white-space:nowrap"><input type="checkbox" data-id="'+esc(x.id)+'_on" data-de="'+esc(x.id)+'" data-ligne="1"'+(x.on?" checked":"")+'> '+esc((x.dent?x.dent+" : ":"")+x.travail)+'</label>'; }).join("")+'</div>';
       }
       var s0=saisies();
       if("presc" in s0 || "odo" in s0) h+='<div class="hint noprint" style="margin:6px 0 0"><a href="#" id="reprendre" style="color:#123b63"><i class=ic-recharger aria-hidden=true></i>Reprendre le travail et les dents depuis le plan</a> (vos corrections du texte seront remplacées)</div>';
@@ -474,12 +521,12 @@
       return;
     }
     h+='<h3>Travail demandé</h3><table><tr>'+(planMode?'<th class="noprint" style="width:5%"></th>':'')+'<th style="width:13%">Dent(s)</th><th style="width:31%">Travail</th><th style="width:22%">Matériau</th><th style="width:12%">Teinte</th><th>Précision</th></tr>';
-    var lignes=travaux.length?travaux:[{acte:"",dent:"",note:""}], st=saisies();
+    var lignes=travaux.length?travaux:[{acte:"",dent:"",note:""}], st=saisies(), ids=travaux.length?reperes(lignes, pre):[pre+"t0"]; if(!travaux.length) dentsLigne[pre+"t0"]="";
     lignes.forEach(function(a,i){
-      var id=pre+"t"+i, on=!planMode || ((id+"_on" in st) ? !!st[id+"_on"] : !(a.implant && data.seance==="tout"));
-      h+='<tr'+(on?'':' class="exclu noprint"')+'>'+(planMode?'<td class="noprint" style="text-align:center"><input type="checkbox" data-id="'+id+'_on" data-ligne="1"'+(on?" checked":"")+' title="Envoyer ce travail au laboratoire maintenant"></td>':'')
-        +'<td>'+ed(id+"_dent", a.dent||"")+'</td><td>'+ed(id+"_travail", (a.acte||"").replace(/\s*:\s*(pr[ée]paration et empreinte|pose)\s*$/i,""))+'</td>'
-        +'<td>'+ed(id+"_mat", materiauDe(a.note)||(planMode?a.note:""))+'</td><td>'+ed(id+"_teinte", teinteDe(a.note))+'</td><td>'+ed(id+"_note", planMode?(a.implant&&!on?"différée : après ostéo-intégration":""):(a.note||""))+'</td></tr>';
+      var id=ids[i], on=!planMode || !!valeur(st, id, "on", !(a.implant && data.seance==="tout"));
+      h+='<tr'+(on?'':' class="exclu noprint"')+'>'+(planMode?'<td class="noprint" style="text-align:center"><input type="checkbox" data-id="'+esc(id)+'_on" data-de="'+esc(id)+'" data-ligne="1"'+(on?" checked":"")+' title="Envoyer ce travail au laboratoire maintenant"></td>':'')
+        +'<td>'+edL(st, id, "dent", a.dent||"")+'</td><td>'+edL(st, id, "travail", (a.acte||"").replace(/\s*:\s*(pr[ée]paration et empreinte|pose)\s*$/i,""))+'</td>'
+        +'<td>'+edL(st, id, "mat", materiauDe(a.note)||(planMode?a.note:""))+'</td><td>'+edL(st, id, "teinte", teinteDe(a.note))+'</td><td>'+edL(st, id, "note", planMode?(a.implant&&!on?"différée : après ostéo-intégration":""):(a.note||""))+'</td></tr>';
     });
     h+='<tr>'+(planMode?'<td class="noprint"></td>':'')+'<td>'+ed("tx_dent","")+'</td><td>'+ed("tx_travail","")+'</td><td>'+ed("tx_mat","")+'</td><td>'+ed("tx_teinte","")+'</td><td>'+ed("tx_note","")+'</td></tr>';
     h+='</table>';
@@ -510,7 +557,14 @@
 
   function memoriser(el){
     var id=el.getAttribute("data-id"); if(!id || !data) return;
-    var o=lire(STORE), k=F.cle(data); o[k]=o[k]||{};
+    var o=lire(STORE), k=cleLabo(), de=el.getAttribute("data-de"); o[k]=o[k]||{};
+    if(!o[k]._commence) o[k]._commence=jourIso();
+    if(de){                                              // les dents ont changé depuis la dernière correction : ce qui ne vaut plus s'en va
+      var e=etatLigne(o[k], de);
+      if(e==="autre") ["dent","travail","mat","teinte","note","on"].forEach(function(c){ delete o[k][de+"_"+c]; });
+      else if(e==="dents") delete o[k][de+"_dent"];
+      o[k][de+"__dents"]=dentsLigne[de];
+    }
     o[k][id] = el.type==="checkbox" ? el.checked : texte(el).replace(/ /g," ").replace(/\n+$/,"");
     try{ localStorage.setItem(STORE, JSON.stringify(o)); if(id==="labo") localStorage.setItem(LABO, o[k][id]); }catch(e){}
   }
@@ -526,12 +580,12 @@
       o[k]=o[k]||{on:cur.on, travail:cur.travail===k?"":cur.travail, mat:cur.mat};
       o[k][ch] = ch==="on" ? e.target.checked : e.target.value.trim();
       try{ localStorage.setItem(REGL, JSON.stringify(o)); }catch(_){}
-      data=charger(); render(); return;
+      data=charger(); retrouver(); render(); return;
     }
     if(e.target.hasAttribute && e.target.hasAttribute("data-carnet")){
       var c=carnet(), i=+e.target.getAttribute("data-carnet"); if(!c[i]) return;
       var champ=e.target.getAttribute("data-champ"); c[i][champ]=e.target.value; garderCarnet(c);
-      var l0=laboChoisi(); if(l0 && l0.id===c[i].id){ var o0=lire(STORE), k0=F.cle(data); o0[k0]=o0[k0]||{}; o0[k0].labo=c[i].nom; try{ localStorage.setItem(STORE, JSON.stringify(o0)); localStorage.setItem(LABO, c[i].nom); }catch(_){} }
+      var l0=laboChoisi(); if(l0 && l0.id===c[i].id){ var o0=lire(STORE), k0=cleLabo(); o0[k0]=o0[k0]||{}; o0[k0].labo=c[i].nom; try{ localStorage.setItem(STORE, JSON.stringify(o0)); localStorage.setItem(LABO, c[i].nom); }catch(_){} }
       if(champ!=="modele" && champ!=="nom") return;
       setTimeout(function(){ var f=document.activeElement, sel=null;
         if(f && f.hasAttribute && f.hasAttribute("data-carnet")) sel='[data-carnet="'+f.getAttribute("data-carnet")+'"][data-champ="'+f.getAttribute("data-champ")+'"]';
@@ -539,14 +593,14 @@
       return;
     }
     if(e.target.id==="choixLabo"){
-      var v=e.target.value, o1=lire(STORE), k1=F.cle(data), lb=null; o1[k1]=o1[k1]||{}; o1[k1].labo_id=v;
+      var v=e.target.value, o1=lire(STORE), k1=cleLabo(), lb=null; o1[k1]=o1[k1]||{}; o1[k1].labo_id=v;
       carnet().forEach(function(x){ if(x.id===v) lb=x; });
       if(lb) o1[k1].labo=lb.nom;
       try{ localStorage.setItem(STORE, JSON.stringify(o1)); localStorage.setItem(CHOIX, v); if(lb) localStorage.setItem(LABO, lb.nom); }catch(_){}
       render(); return;
     }
     if(e.target.id==="choixAnon"){ try{ localStorage.setItem(ANON, e.target.value); }catch(_){} render(); return; }
-    if(e.target.id==="choixSeance"){ try{ sessionStorage.setItem("omni-labo-seance", e.target.value); }catch(_){} data=charger(); render(); return; }
+    if(e.target.id==="choixSeance"){ try{ sessionStorage.setItem("omni-labo-seance", e.target.value); }catch(_){} data=charger(); retrouver(); render(); return; }
     if(e.target.matches("input[type=checkbox][data-id]")){ memoriser(e.target); if(e.target.hasAttribute("data-ligne")) render(); }
   });
   doc.addEventListener("click", function(e){
@@ -562,20 +616,25 @@
       else prompt("Copiez ce lien :", url);
       return; }
     var dt=t.closest && t.closest("td[data-dent]");
-    if(dt){ var o=lire(STORE), k=F.cle(data), cur=dentsDe(), n2=dt.getAttribute("data-dent"), j=cur.indexOf(n2);
+    if(dt){ var o=lire(STORE), k=cleLabo(), cur=dentsDe(), n2=dt.getAttribute("data-dent"), j=cur.indexOf(n2);
       if(j>=0) cur.splice(j,1); else cur.push(n2);
       o[k]=o[k]||{}; o[k].odo=cur.sort().join(" "); try{ localStorage.setItem(STORE, JSON.stringify(o)); }catch(_){} render(); return; }
-    if(t.id==="reprendre"){ e.preventDefault(); var o3=lire(STORE), k3=F.cle(data); if(o3[k3]){ delete o3[k3].presc; delete o3[k3].odo; try{ localStorage.setItem(STORE, JSON.stringify(o3)); }catch(_){} } render(); return; }
+    if(t.id==="vieuxVu"){ var ov=lire(STORE), kv=cleLabo(); if(ov[kv]){ ov[kv]._vieux=1; ecrireLabo(ov); } render(); return; }
+    if(t.id==="nouveauBon"){
+      if(!confirm("Commencer un nouveau bon de laboratoire pour ce patient ? Le précédent est gardé sur ce poste, mais ne s’affichera plus ici.")) return;
+      var on=lire(STORE), kn=cleLabo(), an=on[kn], c2n=kn+(an._commence||jourIso()), nn=c2n, q=1; while(on[nn]) nn=c2n+"_"+(++q);
+      an._fini=1; on[nn]=an; delete on[kn]; Object.keys(on).forEach(function(c){ if(c.indexOf(kn)===0) on[c]._fini=1; }); ecrireLabo(on); render(); return; }
+    if(t.id==="reprendre"){ e.preventDefault(); var o3=lire(STORE), k3=cleLabo(); if(o3[k3]){ delete o3[k3].presc; delete o3[k3].odo; try{ localStorage.setItem(STORE, JSON.stringify(o3)); }catch(_){} } render(); return; }
     if(e.target.id!=="autreSource") return; e.preventDefault();
     try{ sessionStorage.setItem("omni-labo-source", data.source==="plan"?"fiche":"plan"); }catch(_){}
     if(/[?&]source=plan\b/.test(location.search)){ location.href="labo-omnipratique.html"; return; }
-    data=charger(); render();
+    data=charger(); retrouver(); render();
   });
 
   var bar=F.barre({
     titre:function(){ return F.titreFichier(anonymat()==="nom" ? data : {dossier:data.dossier, date:data.date}, "Fiche_laboratoire"); },
     dossier:function(){ return data&&data.dossier; },
-    recharger:function(){ data=charger(); render(); bar.dire(data?"✓ Données rechargées.":"Aucune donnée dans le plan ni dans la fiche d’intervention."); }
+    recharger:function(){ data=charger(); retrouver(); render(); bar.dire(data?"✓ Données rechargées.":"Aucune donnée dans le plan ni dans la fiche d’intervention."); }
   });
   render();
   if(importe) bar.dire("✓ "+importe+" laboratoire"+(importe>1?"s":"")+" ajouté"+(importe>1?"s":"")+" au carnet de ce poste. Choisissez le laboratoire dans « Laboratoire ».");
