@@ -260,7 +260,13 @@
     try{
       var q=new URLSearchParams(location.search);
       var keys=["dentiste","cabinet","specialite","adresse","telephone","email"];
-      if(keys.some(function(k){return q.has(k);})){
+      /* Un lien ne change jamais l'en-tête en silence : ce qu'il propose est montré, et rien n'est gardé sans accord. */
+      var propose=keys.concat(["logo"]).filter(function(k){ return q.has(k); }), accepte=false;
+      if(propose.length){
+        accepte=confirm("Ce lien propose de remplacer l\u2019en-tête du cabinet sur ce poste par :\n\n"+propose.map(function(k){ return k+" : "+String(q.get(k)).slice(0,120); }).join("\n")+"\n\nN\u2019acceptez que si vous connaissez l\u2019origine de ce lien. Remplacer ?");
+        try{ var u=new URL(location.href); propose.forEach(function(k){ u.searchParams.delete(k); }); history.replaceState(null,"",u.pathname+u.search+u.hash); }catch(_){}
+      }
+      if(accepte && keys.some(function(k){return q.has(k);})){
         var cur=getEntete()||{};
         var e={dentiste:cur.dentiste||ORIG.dentiste, cabinet:cur.cabinet||ORIG.cabinet, specialite:cur.specialite||"",
                adresse:cur.adresse||"", telephone:cur.telephone||"", email:cur.email||"", logo:cur.logo||"", logoW:cur.logoW||0, logoH:cur.logoH||0};
@@ -268,7 +274,7 @@
         localStorage.setItem(ENTETE_KEY, JSON.stringify(e)); try{ window.__ADIA_ENTETE__=e; }catch(_){}
       }
       var lg=q.get("logo");
-      if(lg && !/^[a-z]+:|^\/\//i.test(lg) && lg.indexOf("..")<0){
+      if(accepte && lg && !/^[a-z]+:|^\/\//i.test(lg) && lg.indexOf("..")<0){
         fetch(lg).then(function(r){ return r.ok?r.blob():null; }).then(function(blob){
           if(!blob) return; var img=new Image();
           img.onload=function(){ var max=420, sc=Math.min(1,max/Math.max(img.width,img.height));
@@ -291,7 +297,7 @@
     return CHEZ_ORIGINE ? null : NEUTRE_ENTETE;
   }
   function bakeEntete(e){
-    var want='window.__ADIA_ENTETE__='+JSON.stringify(e)+';';
+    var want='window.__ADIA_ENTETE__='+JSON.stringify(e).replace(/</g,'\\u003c')+';';
     var sc=document.getElementById('adia-entete-data');
     if(sc && sc.textContent===want) return;   // idempotent : aucune mutation inutile
     if(!sc){ sc=document.createElement('script'); sc.id='adia-entete-data'; (document.head||document.documentElement).appendChild(sc); }

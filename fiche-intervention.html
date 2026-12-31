@@ -255,7 +255,7 @@
     <details class="aide">
       <summary><i class=ic-livre aria-hidden=true></i>Vocabulaire personnalisé<span id="vocabCount"></span></summary>
       <p style="margin:8px 0 6px; color:#333">Un nom par ligne (correspondants, noms de patients, marques…). La dictée corrigera automatiquement ce qu'elle entend vers ces orthographes, dans les champs Correspondant / NOM / Prénom, la description et les ajouts.</p>
-      <textarea id="vocabTa" rows="5" placeholder="Dr Bonnaud&#10;WEILL&#10;Straumann…"></textarea>
+      <textarea id="vocabTa" rows="5" placeholder="Dr Exemple&#10;DUMONT&#10;Straumann…"></textarea>
       <div class="row addrow" style="margin-top:6px"><button id="vocabSave" type="button" class="addbtn">Enregistrer le vocabulaire</button><span id="vocabMsg" style="font-size:13px;color:var(--ok)"></span></div>
     </details>
     <div id="warn" class="warn" style="display:none"></div>
@@ -425,13 +425,19 @@
     try{
       var q=new URLSearchParams(location.search);
       var keys=["dentiste","cabinet","specialite","adresse","telephone","email"];
-      if(keys.some(function(k){return q.has(k);})){
+      /* Un lien ne change jamais l'en-tête en silence : ce qu'il propose est montré, et rien n'est gardé sans accord. */
+      var propose=keys.concat(["logo"]).filter(function(k){ return q.has(k); }), accepte=false;
+      if(propose.length){
+        accepte=confirm("Ce lien propose de remplacer l\u2019en-tête du cabinet sur ce poste par :\n\n"+propose.map(function(k){ return k+" : "+String(q.get(k)).slice(0,120); }).join("\n")+"\n\nN\u2019acceptez que si vous connaissez l\u2019origine de ce lien. Remplacer ?");
+        try{ var u=new URL(location.href); propose.forEach(function(k){ u.searchParams.delete(k); }); history.replaceState(null,"",u.pathname+u.search+u.hash); }catch(_){}
+      }
+      if(accepte && keys.some(function(k){return q.has(k);})){
         var e=getEntete();
         keys.forEach(function(k){ if(q.has(k)) e[k]=q.get(k); });
         saveEntete(e);
       }
       var lg=q.get("logo");
-      if(lg && !/^[a-z]+:|^\/\//i.test(lg) && lg.indexOf("..")<0){
+      if(accepte && lg && !/^[a-z]+:|^\/\//i.test(lg) && lg.indexOf("..")<0){
         fetch(lg).then(function(r){ return r.ok?r.blob():null; }).then(function(blob){
           if(!blob) return; var img=new Image();
           img.onload=function(){ var max=420, sc=Math.min(1,max/Math.max(img.width,img.height));
@@ -456,7 +462,7 @@
     if(!toks.length) return {nom:"",prenom:""};
     // Convention des logiciels dentaires : le NOM est en MAJUSCULES, le prénom
     // en casse normale. On repère le(s) token(s) tout-majuscules comme nom,
-    // OÙ QU'ILS SOIENT (« Agnes HEUILLARD » comme « HEUILLARD Agnes »).
+    // OÙ QU'ILS SOIENT (« DUMONT Claire » comme « Claire DUMONT »).
     function isUpper(t){ return /[A-ZÀ-Ý]/.test(t) && t===t.toUpperCase() && t!==t.toLowerCase(); }
     var nom=[], prenom=[];
     toks.forEach(function(t){ (isUpper(t)?nom:prenom).push(t); });
@@ -782,7 +788,12 @@
   var ISTORE="fiche-intervention-implants-v1";
   var implants=[];
   try{ implants=JSON.parse(localStorage.getItem(ISTORE)||"[]"); }catch(e){ implants=[]; }
-  function saveImplants(){ try{ localStorage.setItem(ISTORE, JSON.stringify(implants)); }catch(e){} }
+  /* Chaque implant a son repère : traçabilité et passeport rattachent le lot à l'implant, pas à son rang.
+     Fiche d'avant la mise à jour : le rang d'origine sert de repère (r0, r1…). */
+  if(!Array.isArray(implants)) implants=[];
+  implants.forEach(function(it,k){ if(it && !it.id && !implants.some(function(x){ return x && x.id==="r"+k; })) it.id="r"+k; });
+  function repererImplants(){ implants.forEach(function(it){ if(!it.id) it.id=Date.now().toString(36)+Math.random().toString(36).slice(2,7); }); }
+  function saveImplants(){ repererImplants(); try{ localStorage.setItem(ISTORE, JSON.stringify(implants)); }catch(e){} }
   var SYSKEY="fiche-systemes-v1";
   function saveSystemes(){ try{ localStorage.setItem(SYSKEY, JSON.stringify(SYSTEMES)); }catch(e){} }
   var SYSTEMES=(function(){
@@ -862,7 +873,33 @@
   var FAVKEY="fiche-implants-favoris-v1";
   var favoris=(function(){ try{ var a=JSON.parse(localStorage.getItem(FAVKEY)); if(Array.isArray(a)) return a; }catch(e){} return []; })();
   function saveFavoris(){ try{ localStorage.setItem(FAVKEY, JSON.stringify(favoris)); }catch(e){} }
-  function favIndex(it){ var sp=String(it.spec||"").trim().toLowerCase(); for(var i=0;i<favoris.length;i++){ if(favoris[i].sys===it.sys && String(favoris[i].spec||"").trim().toLowerCase()===sp && (favoris[i].plat||"auto")===(it.plat||"auto")) return i; } return -1; }
+  /* Un favori retient le système, la taille et au plus la référence : jamais un lot, qui appartient à un seul implant. */
+  function specFavori(spec){
+    var c=couperSpec(spec), m=c.reste.replace(/(n\s*°\s*(de\s*)?)?\blot[^\/]*?(?=\/|\br[ée]f|$)/ig,"").split("/").map(function(x){ return x.trim(); }).filter(Boolean);
+    var sures=m.filter(function(x){ return /r[ée]f/i.test(x) || /^(NP|RP|WP)$/i.test(x); });
+    return joindreSpec(c.taille, (sures.length?sures:m.slice(0,1).filter(function(x){ return m.length>1 || /^\d{4,6}$/.test(x); })).join(" / "));
+  }
+  (function(){ var change=false; favoris.forEach(function(f){ var n=specFavori(f.spec); if(n!==String(f.spec||"").trim()){ f.spec=n; change=true; } }); if(change) saveFavoris(); })();
+  /* Système ou taille changés : la référence et le lot saisis étaient ceux de l'autre implant. On les retire, on le dit,
+     et ils reviennent si l'on revient au choix précédent. */
+  var refsAvant={};
+  function avisImplant(t){
+    var a=document.getElementById("impAvis"), box=document.getElementById("implantList");
+    if(!a){ if(!box) return; a=document.createElement("div"); a.id="impAvis"; a.className="noprint"; a.setAttribute("role","status"); a.style.cssText="color:#8a5a00;font-size:14px;margin:6px 0"; box.parentNode.insertBefore(a, box.nextSibling); }
+    a.textContent=t;
+  }
+  function refSuit(it, sysAvant, specAvant){
+    repererImplants();
+    var av=couperSpec(specAvant), ap=couperSpec(it.spec), de=sysAvant+"|"+av.taille, vers=it.sys+"|"+ap.taille;
+    if(de===vers) return;
+    if(sysAvant===it.sys && !av.taille) return;                 // première taille choisie : rien à défaire
+    /* C'est un autre implant : nouveau repère, pour que l'étiquette déjà scannée ne passe pas au remplaçant. */
+    var m=refsAvant[it.id]||{}; m[de]={ reste:av.reste, id:it.id };
+    var n=(m[vers]||{}).reste||""; it.spec=joindreSpec(ap.taille, n);
+    it.id=(m[vers]||{}).id||""; repererImplants(); refsAvant[it.id]=m;
+    avisImplant(av.reste && !n ? "Implant modifié : la référence et le lot « "+av.reste+" » ont été retirés. Saisissez ceux du nouvel implant." : "");
+  }
+  function favIndex(it){ var sp=specFavori(it.spec).toLowerCase(); for(var i=0;i<favoris.length;i++){ if(favoris[i].sys===it.sys && String(favoris[i].spec||"").trim().toLowerCase()===sp && (favoris[i].plat||"auto")===(it.plat||"auto")) return i; } return -1; }
   function renderFavoris(){
     var box=document.getElementById("favList"); if(!box) return; box.innerHTML="";
     var t=document.createElement("span"); t.style.cssText="font-size:13px;color:#667;font-weight:600"; box.appendChild(t);
@@ -900,9 +937,10 @@
         if(o===it.sys) op.selected=true; sel.appendChild(op);
       });
       sel.addEventListener("change", function(){
-        var avant=implants[idx].sys;
+        var avant=implants[idx].sys, specAvant=implants[idx].spec;
         implants[idx].sys=sel.value; noterSysteme(sel.value);
         implants[idx].spec=equivalentNP(avant, sel.value, implants[idx].spec);
+        refSuit(implants[idx], avant, specAvant);
         saveImplants(); renderImplants();
       });
       var dent=document.createElement("input"); dent.type="text"; dent.className="sm";
@@ -916,15 +954,16 @@
         var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; if(o[0]===cs.taille) op.selected=true; taille.appendChild(op); });
       var spec=document.createElement("input"); spec.type="text";
       spec.placeholder="réf / lot"; spec.value=cs.reste;
-      function majSpec(){ implants[idx].spec=joindreSpec(taille.value==="__autre"?"":taille.value, spec.value); saveImplants(); }
+      function majSpec(){ if(document.getElementById("impAvis")) avisImplant(""); implants[idx].spec=joindreSpec(taille.value==="__autre"?"":taille.value, spec.value); saveImplants(); }
       taille.addEventListener("change", function(){
         if(taille.value==="__autre"){
           var v=prompt("Diamètre × longueur de l'implant "+(implants[idx].sys||"")+" (exemple : 4,3 x 10)", "");
           var t=normTaille(v);
           if(!t){ if(v) alert("Taille non reconnue. Écrivez le diamètre puis la longueur, séparés par x (exemple : 4,3 x 10)."); taille.value=cs.taille; return; }
-          retenirTaille(implants[idx].sys, t); implants[idx].spec=joindreSpec(t, spec.value); saveImplants(); renderImplants(); return;
+          retenirTaille(implants[idx].sys, t); var sa=joindreSpec(cs.taille, spec.value); implants[idx].spec=joindreSpec(t, spec.value); refSuit(implants[idx], implants[idx].sys, sa); saveImplants(); renderImplants(); return;
         }
-        retenirTaille(implants[idx].sys, taille.value); majSpec(); cs.taille=taille.value;
+        var av=joindreSpec(cs.taille, spec.value);
+        retenirTaille(implants[idx].sys, taille.value); majSpec(); refSuit(implants[idx], implants[idx].sys, av); spec.value=couperSpec(implants[idx].spec).reste; saveImplants(); cs.taille=taille.value;
       });
       spec.addEventListener("input", majSpec);
       // Plateforme prothétique (pilote la fiche de liaison). « auto » = déduite du Ø.
@@ -954,7 +993,7 @@
         var cur=implants[idx], k=favIndex(cur);
         if(k>=0){ favoris.splice(k,1); }
         else { if(!String(cur.spec||"").trim()){ alert("Choisissez d'abord la taille (Ø × L) dans le menu ; ajoutez la référence si vous voulez, sans numéro de lot : le favori les retiendra."); taille.focus(); return; }
-          favoris.push({sys:cur.sys, spec:String(cur.spec).trim(), plat:cur.plat||"auto"}); }
+          favoris.push({sys:cur.sys, spec:specFavori(cur.spec), plat:cur.plat||"auto"}); }
         saveFavoris(); renderFavoris(); majFav(); });
       row.appendChild(taille); row.appendChild(spec); row.appendChild(plat); row.appendChild(mua); row.appendChild(fav); row.appendChild(del);
       box.appendChild(row);
@@ -1493,13 +1532,14 @@
   // qui calcule plateformes, transferts, scan bodies, analogues et délais.
   var HANDOFF="adia-fiches-handoff-v1";
   function buildHandoff(){
+    repererImplants();
     function v(id){ var el=document.getElementById(id); return el?el.value.trim():""; }
     return { version:1, exporte:new Date().toISOString(),
       nom:v("nom"), prenom:v("prenom"), dossier:v("dossier"), date:v("date"), correspondant:v("correspondant"),
       description:v("description"),
       alertes:(typeof alertModel!=="undefined" && alertModel ? alertModel : []).filter(function(it){ var c=document.getElementById(it.id); return c&&c.checked; }).map(function(it){ return it.label; }),
       avulsion:(document.getElementById("avul_oui")||{}).checked?"oui":((document.getElementById("avul_non")||{}).checked?"non":""),
-      implants:implants.map(function(i){ return {sys:i.sys||"", dent:i.dent||"", spec:i.spec||"", plat:i.plat||"auto", mua:i.mua||""}; }),
+      implants:implants.map(function(i){ return {id:i.id||"", sys:i.sys||"", dent:i.dent||"", spec:i.spec||"", plat:i.plat||"auto", mua:i.mua||""}; }),
       materiel:matModel.map(function(g){ return {titre:g.title||"", items:g.items.filter(function(it){ var e=document.getElementById(it.id); return e&&e.checked; }).map(function(it){ return {id:it.id, label:it.label}; })}; }).filter(function(g){ return g.items.length; }),
       prf:prfModel.filter(function(it){ var e=document.getElementById(it.id); return e&&e.checked; }).map(function(it){ return {label:it.label, n:v(it.id+"_n")}; }) };
   }

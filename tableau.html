@@ -845,7 +845,7 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
     if(p && p.reserve){ P.reprendre(id).then(function(){ tout(); ouvrirFormulaire(id); }, function(err){ tout(); dire(err.message, 12000); }); return; }
     enCours=p?p.id:null;
     var sansPraticien=p && !nomPraticien(p.praticien);
-    $("fPraticien").innerHTML=(sansPraticien?'<option value="">Non précisé</option>':"")+prats.map(function(x){ return '<option value="'+x.id+'">'+esc(x.nom)+'</option>'; }).join("");
+    $("fPraticien").innerHTML=(sansPraticien?'<option value="">Non précisé</option>':"")+prats.map(function(x){ return '<option value="'+esc(x.id)+'">'+esc(x.nom)+'</option>'; }).join("");
     $("fPraticien").value=p ? (sansPraticien ? "" : p.praticien) : moi;
     $("dlgPatientTitre").textContent=p?"Corriger le patient":"Nouveau patient";
     $("fNom").value=p?p.nom:""; $("fPrenom").value=p?p.prenom:""; $("fHeure").value=p?p.heure:""; $("fJour").value=p?p.jour:P.aujourdhui();
