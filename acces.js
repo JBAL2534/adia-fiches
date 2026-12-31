@@ -556,3 +556,22 @@
   window.addEventListener("pageshow", verifier); window.addEventListener("focus", verifier);
   document.addEventListener("visibilitychange", verifier);
 })();
+
+/* ---------- La liste des correspondants suit dans le plan ----------
+   Le plan garde, avec chaque patient, une copie de la liste (même vide) : une liste chargée par « Mes réglages »
+   n'y arrivait pas. À l'ouverture d'un plan, avant son affichage, la liste du poste remplace cette copie.
+   Le correspondant déjà choisi pour ce patient reste proposé, même s'il n'est plus dans la liste. */
+(function(){
+  "use strict";
+  var page = (location.pathname.split("/").pop() || "").toLowerCase(), m = /^plan-(omnipratique|de-traitement)(\.html)?$/.exec(page);
+  if(!m) return;
+  var cle = m[1] === "omnipratique" ? "omni_plan_current" : "bitton_fiche_current";
+  try {
+    var liste = JSON.parse(localStorage.getItem("bitton_correspondents")), plan = JSON.parse(localStorage.getItem(cle));
+    if(!Array.isArray(liste) || !plan || typeof plan !== "object") return;
+    var choisi = String((plan.p && plan.p.correspondant) || "");
+    if(choisi.trim() && liste.indexOf(choisi) < 0) liste = liste.concat(choisi);
+    if(JSON.stringify(plan.correspondents) === JSON.stringify(liste)) return;
+    plan.correspondents = liste; localStorage.setItem(cle, JSON.stringify(plan));
+  } catch(e){}
+})();
